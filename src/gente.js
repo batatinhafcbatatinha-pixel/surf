@@ -9,6 +9,8 @@ export async function carregarCorpo() {
   const [j, b] = await Promise.all([fetch('dados/corpo.json').then(r => r.json()), fetch('dados/corpo.bin').then(r => r.arrayBuffer())]);
   const t = { p: Int16Array, n: Int8Array, o: Uint8Array, i: Uint16Array }, p = {};
   for (const k in j.partes) { const [o, n] = j.partes[k], T = /osso|peso|pinta/.test(k) ? t.o : k.startsWith('gp_') ? t.p : k.startsWith('gn_') ? t.n : k[0] === 'g' ? t.i : t[k[0]]; p[k] = new T(b, o, n); }
+  // a sombra gravada na curva da sola parecia um furo: embaixo do pe, fica clara
+  for (let v = 0; v < p.pinta.length / 4; v++) { const y = p.p_homem[v * 3 + 1] / 16383.5, k = clamp((0.10 - y) / 0.03, 0, 1) * clamp((-p.n_homem[v * 4 + 1] / 127 - 0.05) / 0.3, 0, 1); if (k > 0) p.pinta[v * 4] = Math.max(p.pinta[v * 4], mix(p.pinta[v * 4], 236, k)); }
   return DADOS = { n: j.n, p, povo: j.povo, juntas: preparar(j.juntas) };
 }
 

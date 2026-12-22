@@ -151,7 +151,7 @@ export function construir(praia, leve = false) {
     m.morro(-640, 40, 90, 80, 34, 12, 0.5); m.cilindro(-640, 34, 52, 2.2, 1.6, 18, [0.72, 0.70, 0.66]); m.caixa(-640, 52, 52, 2.4, 2, 2.4, [1, 0.9, 0.7], MAT.luz); // Morro do Farol
     for (let i = 0; i < 90; i++) { const x = (r() - 0.5) * 900, z = 118 + r() * 130; m.arvore(x, solo(x, z) - 0.2, z, 7 + r() * 7, r, [0.045, 0.080, 0.030]); }
     for (let i = 0; i < 64; i++) { const x = -110 + i * 5.2 + r() * 3, z = 172 + 10 * Math.sin(x * 0.02) + r() * 5; m.arvore(x, solo(x, z) - 0.2, z, 9 + r() * 6, r, [0.042, 0.075, 0.030]); } // renque de casuarinas do parque
-    malhaIlha(m, leve, MAT); for (let i = 0; i < 24 * 6; i++) r();
+    malhaIlha(m, MAT); for (let i = 0; i < 24 * 6; i++) r();
   } else {
     plataforma(m, -118, r, solo);
     const fx = 330, fz = 250, fy = solo(fx, fz); // farol em espiral vermelha e branca

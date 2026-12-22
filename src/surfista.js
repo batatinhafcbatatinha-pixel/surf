@@ -13,6 +13,39 @@ export function malhaPrancha() { // z para o bico; 1,85 m
 }
 
 
+// Cordinha: pontos soltos presos um ao outro. Pesa no ar, boia e arrasta na agua, e nao atravessa a prancha.
+const NC = 20, LADOS = 5, CORDA = [0.05, 0.34, 0.42], TIRA = [0.018, 0.018, 0.022], PUNHO = 12;
+export const VERT_CORDA = ((NC - 1) * LADOS + PUNHO * 3) * 6;
+export class Cordinha {
+  constructor() { this.p = null; this.v = new Float32Array(VERT_CORDA * 10); }
+  // rabeta e tornozelo: pontos no mundo; prancha: matriz; piso(x, z): [agua, chao]
+  passo(dt, rabeta, tornozelo, prancha, piso) {
+    const D = Math.hypot(...V.men(rabeta, tornozelo)); let p = this.p;
+    if (!p || Math.hypot(...V.men(rabeta, p[0])) > 4) { p = this.p = Array.from({ length: NC }, (_, i) => V.mix(rabeta, tornozelo, i / (NC - 1))); this.a = p.map(q => [...q]); }
+    const L = Math.max(1.75, D * 1.01) / (NC - 1), X = prancha.slice(0, 3), Y = prancha.slice(4, 7), Z = prancha.slice(8, 11), O = prancha.slice(12, 15), pisos = p.map(q => piso(q[0], q[2])), n = clamp(Math.ceil(dt * 60), 1, 4), h = Math.min(dt, 0.066) / n;
+    for (let k = 0; k < n && dt > 0; k++) {
+      p.forEach((q, i) => { const molha = q[1] < pisos[i][0], c = Math.exp(-(molha ? 5 : 0.9) * h), a = this.a[i], v = [0, 1, 2].map(j => clamp(q[j] - a[j], -0.5, 0.5) * c); this.a[i] = [...q]; q[0] += v[0]; q[1] += v[1] + (molha ? 1.5 : -9.8) * h * h; q[2] += v[2]; });
+      for (let r = 0; r < 12; r++) {
+        p[0] = [...rabeta]; p[NC - 1] = [...tornozelo];
+        for (let i = 0; i + 1 < NC; i++) { const d = V.men(p[i + 1], p[i]), l = Math.hypot(...d) || 1e-4, f = Math.max(0, l - L) / l * 0.5; for (let j = 0; j < 3; j++) { p[i][j] += d[j] * f; p[i + 1][j] -= d[j] * f; } }
+      }
+      for (const v of [p.map(q => [...q])]) for (let i = 1; i < NC - 1; i++) for (let j = 0; j < 3; j++) p[i][j] += ((v[i - 1][j] + v[i + 1][j]) / 2 - v[i][j]) * 0.35; // e de borracha: nao faz quina
+      for (let i = 1; i < NC - 1; i++) { const q = p[i], o = V.men(q, O), u = V.esc(o, Y), z = V.esc(o, Z); if (Math.abs(V.esc(o, X)) < 0.23 && Math.abs(z) < 0.9 && Math.abs(u) < 0.055) { const e = (u < -0.02 ? -0.055 : 0.055) - u; for (let j = 0; j < 3; j++) q[j] += Y[j] * e; } q[1] = Math.max(q[1], pisos[i][1] + 0.012); }
+    }
+    p[0] = [...rabeta]; p[NC - 1] = [...tornozelo];
+  }
+  // eixo e centro da tira no tornozelo; grossa: raio que ainda aparece de longe
+  malha(centro, eixo, grossa) {
+    const { v, p } = this; let o = 0; const poe = (q, n, c) => { v[o++] = q[0]; v[o++] = q[1]; v[o++] = q[2]; v[o++] = n[0]; v[o++] = n[1]; v[o++] = n[2]; v[o++] = c[0]; v[o++] = c[1]; v[o++] = c[2]; v[o++] = 0; };
+    const quad = (a, b, c, d, C) => { for (const [q, n] of [a, b, c, a, c, d]) poe(q, n, C); };
+    let lado = [0, 1, 0]; const an = p.map((q, i) => { const t = V.uni(V.men(p[Math.min(NC - 1, i + 1)], p[Math.max(0, i - 1)])); let x = V.men(lado, V.vez(t, V.esc(lado, t))); if (Math.hypot(...x) < 0.1) x = V.cru(t, [1, 0.2, 0]); x = lado = V.uni(x); const y = V.cru(t, x); return Array.from({ length: LADOS }, (_, k) => { const g = k / LADOS * 6.2832, n = V.mais(V.vez(x, Math.cos(g)), V.vez(y, Math.sin(g))); return [V.mais(q, V.vez(n, grossa)), n]; }); });
+    for (let i = 0; i + 1 < NC; i++) for (let k = 0; k < LADOS; k++) { const m = (k + 1) % LADOS; quad(an[i][k], an[i][m], an[i + 1][m], an[i + 1][k], CORDA); }
+    const x = V.uni(V.cru(eixo, Math.abs(eixo[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0])), y = V.cru(eixo, x), aro = (k, r, h) => { const g = k / PUNHO * 6.2832, n = V.mais(V.vez(x, Math.cos(g)), V.vez(y, Math.sin(g))); return [V.mais(V.mais(centro, V.vez(n, r)), V.vez(eixo, h)), n]; };
+    for (let k = 0; k < PUNHO; k++) for (const [r0, h0, r1, h1] of [[0.040, -0.026, 0.053, -0.022], [0.053, -0.022, 0.053, 0.022], [0.053, 0.022, 0.040, 0.026]]) quad(aro(k, r0, h0), aro(k + 1, r0, h0), aro(k + 1, r1, h1), aro(k, r1, h1), TIRA);
+    return v;
+  }
+}
+
 function dobra(a, b, l1, l2, para) { // junta do meio entre a e b
   const d = V.men(b, a), D = clamp(Math.hypot(...d), 0.05, (l1 + l2) * 0.995), u = V.uni(d), x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
   const p = V.uni(V.men(para, V.vez(u, V.esc(para, u)))); return V.mais(V.mais(a, V.vez(u, x)), V.vez(p, h));
@@ -53,6 +86,7 @@ export function pose(s, t, mem, mar, dt) {
     hip = [0, 0.935 - 0.035 * n * (1 + Math.cos(2 * f)) / 2 * 0.4 - 0.03 * n * Math.abs(sn), 0]; pei = [0, 1.37, 0.01 + 0.04 * n]; cab = [0, 1.65, 0.04 + 0.05 * n];
     latH = [1, 0, 0.12 * n * sn]; latP = [1, 0, -0.10 * n * sn]; olha = [0, -0.06, 1]; joelho = [0, 0.1, 1];
     peF = [0.10, 0.075 + 0.13 * n * Math.max(0, cs), 0.30 * n * sn]; peT = [-0.10, 0.075 + 0.13 * n * Math.max(0, -cs), -0.30 * n * sn];
+    for (const pe of [peF, peT]) if (s.chao) { const q = P(pe); pe[1] += clamp(s.chao(q[0], q[2]) - s.y, -0.16, 0.30); } // o pe acha a pedra ou a areia
     maoF = [0.375, 0.805, 0.08]; maoT = [-0.27, 0.80, 0.05 + 0.26 * n * sn]; cotF = [1, 0.1, -0.35]; cotT = [-0.2, 0, -1]; Pc = P; mem.quadril = mem.peito = mem.cabeca = mem.maoF = mem.maoT = null;
   } else if (s.modo === 'remando' || caldo) {
     if (caldo) {

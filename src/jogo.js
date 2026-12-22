@@ -2,12 +2,12 @@ import { Mar, MAX_ONDAS, PRAIAS, clamp, mix, suave, curva } from './onda.js';
 import { Prancha, piloto } from './prancha.js';
 import { Clima, TEMPOS } from './clima.js';
 import { construir, gerador, moveis, PLAT } from './mundo.js';
-import { ILHA, bando, lugar, malhaLobo } from './ilha.js';
+import { ILHA, bando, chaoIlha, lugar, malhaLobo, mapaIlha, margemIlha } from './ilha.js';
 import { DENSIDADES, atlas, povo, mover } from './multidao.js';
 import { Som } from './som.js';
 import { M, V, programa, por, ruido, rendaEspuma } from './gl.js';
 import * as S from './shaders.js';
-import { malhaPrancha, pose } from './surfista.js';
+import { malhaPrancha, pose, Cordinha, VERT_CORDA } from './surfista.js';
 import { DADOS, PESSOAS, carregarCorpo, carregarPessoas, esqueleto, mistura } from './gente.js';
 
 const $ = id => document.getElementById(id), url = new URLSearchParams(location.search);
@@ -40,7 +40,11 @@ function objeto(dados, partes, dinamico) {
   const passo = partes.reduce((s, n) => s + n, 0) * 4; let o = 0; partes.forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, passo, o); o += n * 4; });
   gl.bindVertexArray(null); return { a, b, n: (dados.length ?? dados / 4) / (passo / 4) };
 }
-const gPrancha = objeto(malhaPrancha(), [3, 3, 4]), cenas = {};
+const gPrancha = objeto(malhaPrancha(), [3, 3, 4]), cenas = {}, corda = new Cordinha(), gCorda = objeto(new Float32Array(VERT_CORDA * 10), [3, 3, 4], true);
+let mapa = null; function mapaDaIlha() { // altura da pedra e distancia ate a agua, presa na unidade 7
+  if (mapa) return mapa.area; mapa = mapaIlha(); const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, mapa.w, mapa.h, 0, gl.RG, gl.FLOAT, mapa.v);
+  for (const [q, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, q, v); gl.activeTexture(gl.TEXTURE0); return mapa.area;
+}
 const cena = p => { const k = nomeNivel === 'baixa' ? 'leve' : 'cheia'; return cenas[p + k] ||= objeto(new Float32Array(construir(p, k === 'leve').v), [3, 3, 4]); };
 const MAXP = 2200, dPart = new Float32Array(MAXP * 8), gPart = objeto(dPart, [4, 4], true), NF = 60, dFita = new Float32Array(NF * 6 * 8 * 2), gFita = objeto(dFita, [4, 4], true);
 
@@ -103,9 +107,20 @@ function condicoes() { const t = $('tempo').value, h = $('hora').value; clima.fi
 // ---------- respingos ----------
 function solta(p, v, tam, vida, peso, alfa = 0.8, gota = 0) { if (parts.length < nivel.part) parts.push({ p, v, tam, vida, t: 0, peso, alfa, gota, s: Math.random() }); }
 const sai = (a = 1) => (Math.random() - 0.5) * a;
+let perto = [], pertoT = 0;
+function pedras(dt) { // a ondulacao chega, enche e explode na pedra
+  if ((pertoT -= dt) < 0) { pertoT = 0.5; perto = margemIlha().filter(m => Math.hypot(m[0] - cam.p[0], m[1] - cam.p[2]) < 130); }
+  const A = mar.forcaLargo, w = clima.ventoDir, vm = clima.ventoMs; let n = perto.length ? dt * Math.min(perto.length, 160) * (nivel.part / 900) * 5 : 0; n = Math.floor(n + Math.random());
+  while (n-- > 0) {
+    const [x, z, nx, nz, ex] = perto[Math.floor(Math.random() * perto.length)], a = mar.largo(x, z), b = mar.largo(x, z, 0.5); if (a < 0.25 * A || b > a + 0.05 * A || b < a - 0.35 * A) continue; // so quando a crista acaba de chegar
+    const f = ex * clamp(a / A, 0, 1) * Math.random(), k = Math.sqrt(A / 0.3), y = a + 0.1; if (f < 0.12) continue;
+    const sobe = (1.2 + 5.2 * f) * k; for (let i = 0; i < 2 + 4 * f; i++) solta([x - nx * 0.8 + sai(1.4), y, z - nz * 0.8 + sai(1.4)], [-nx * 0.9 + sai(1.6) + w[0] * vm * 0.1, sobe * (0.55 + Math.random() * 0.5), -nz * 0.9 + sai(1.6) + w[1] * vm * 0.1], (0.25 + 0.7 * f * Math.random()) * k, 0.6 + 0.6 * f + Math.random() * 0.4, 0.8, 0.55);
+    for (let i = 0; i < 3 + 8 * f; i++) solta([x - nx * 0.6 + sai(1.2), y, z - nz * 0.6 + sai(1.2)], [sai(3.2), sobe * (0.6 + Math.random() * 0.75), sai(3.2)], 0.015 + Math.random() * 0.035, 0.7 + Math.random() * 0.6, 1, 0.9, 1);
+  }
+}
 let resto = 0;
 function respingos(dt) {
-  maos(dt);
+  maos(dt); if (praia === 'torres' && Math.hypot(cam.p[0] - ILHA.x, cam.p[2] - ILHA.z) < 320) pedras(dt);
   const w = clima.ventoDir, vm = clima.ventoMs;
   if (surf.jato > 0.05 && surf.modo !== 'ar') { // leque da borda na curva
     resto += dt * surf.jato * 260 * (nivel.part / 900); const f = [Math.sin(surf.rumo), 0, Math.cos(surf.rumo)], r = [-f[2], 0, f[0]], l = -Math.sign(surf.inclina || 1);
@@ -175,6 +190,7 @@ let soltei = false;
 function camera(dt) {
   const s = surf; let p, a, fov = 1.12, rig = 4;
   if (!jogando && !auto && naIlha()) { const u = 1.2 + tempo * 0.03; p = [ILHA.x + Math.cos(u) * 150, 8, ILHA.z + Math.sin(u) * 160]; a = [ILHA.x + Math.cos(u) * 10, 0.5, ILHA.z]; fov = 0.8; rig = 1.2; }
+  else if (!jogando && !auto && visita === 'areia') { const u = tempo * 0.05, x = (praia === 'torres' ? -22 : 20) + Math.sin(u) * 22; p = [x, 2.1, curva(x) + 1]; a = [x + 8 * Math.cos(u), 1.2, 24]; fov = 0.85; rig = 1.2; }
   else if (!jogando && !auto) { // abertura: passeio lento olhando a onda quebrar
     const u = tempo * 0.045, H = mar.cenario.altura_quebra_estimada_m; if (cam.mar !== mar) { cam.mar = mar; cam.zb = -600; while (cam.zb < -40 && mar.prof(cam.zb) > H / 0.78) cam.zb++; }
     p = [Math.sin(u) * 24 - 6, 1.7 + H * 0.45 + Math.sin(u * 1.7) * 0.4, cam.zb + 27 + Math.cos(u * 0.8) * 5]; a = [p[0] - 30 - 10 * Math.cos(u * 0.6), 1.2, cam.zb - 8]; fov = 0.85; rig = 1.2;
@@ -205,7 +221,7 @@ function camera(dt) {
     const agua = mar.altura(p[0], p[2]).y; p[1] = Math.min(agua + 0.78 + 0.05 * H, Math.max(s.y + 0.7 * H, agua + 0.6)); a = tubo > 0 ? [s.x, s.y + 0.55, s.z] : [s.x + d[0] * 3.4, s.y + 0.35 + 0.26 * H, s.z + d[2] * 2.2 - 0.9];
     fov = tubo > 0 ? 0.80 : 0.86 + clamp((v - 5) / 9, 0, 1) * 0.07; rig = 14;
   }
-  const lz = p[2] - curva(p[0]), y0 = lz < 3 ? mar.altura(p[0], p[2]).y + 0.55 : lz * 0.028 + 0.5; p[1] = Math.max(p[1], y0);
+  const lz = p[2] - curva(p[0]), y0 = lz < 3 ? mar.altura(p[0], p[2]).y + 0.55 : lz * 0.028 + 0.5; p[1] = Math.max(p[1], y0, lz < -1000 && praia === 'torres' ? chaoIlha(p[0], p[2]) + 0.7 : -9);
   // acompanha o surfista e so amortece a posicao em relacao a ele
   const s0 = [s.x, s.y, s.z]; if (cam.ant && cam.pronta && (jogando || auto) && camModo !== 3) { const m = V.men(s0, cam.ant); if (Math.hypot(...m) < 3) { cam.p = V.mais(cam.p, [m[0], m[1] * 0.5, m[2]]); cam.a = V.mais(cam.a, [m[0], m[1] * 0.5, m[2]]); } } cam.ant = s0;
   const k = cam.pronta ? 1 - Math.exp(-rig * dt) : 1; cam.p = V.mix(cam.p, p, k); cam.a = V.mix(cam.a, a, cam.pronta ? 1 - Math.exp(-rig * 1.6 * dt) : 1); cam.fov = mix(cam.fov, fov, k); cam.pronta = true;
@@ -237,7 +253,7 @@ function ossosDoCorpo(c) {
 }
 
 // ---------- gente na praia ----------
-let lobos = null, visita = false; const naIlha = () => visita && praia === 'torres';
+let lobos = null, visita = ''; const naIlha = () => visita === 'ilha' && praia === 'torres';
 let dens = 'media', praiaCheia = null, multi = null, ocupa = null;
 function montarGente() {
   if (!multi) {
@@ -266,10 +282,11 @@ function montarGente() {
 const quantoOcupa = () => clamp((1 - clima.noite) * (1 - 1.05 * suave(0.1, 0.6, clima.v.chuva)) * (1 - 0.45 * suave(0.55, 0.95, clima.v.nuvens)), 0, 1);
 function verGente(fr) { if (!praiaCheia) return null; ocupa = ocupa === null ? quantoOcupa() : mix(ocupa, quantoOcupa(), 0.01); const eu = jogando || auto ? [surf.x, surf.y, surf.z] : [1e4, 0, 1e4]; return mover(praiaCheia, tempo, mar, cam.p, fr, eu, Math.min(1, ocupa * 1.02), clima.sol, nomeNivel === 'baixa' ? 0 : 7, Math.hypot(1, alvo.w / alvo.h) * Math.tan(cam.fov / 2) * 1.1); }
 
+const UM = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 function desenhar(nPart, nFita) {
   dimensionar(); const { w, h } = alvo, asp = w / h, treme = surf.modo === 'surfando' && jogando ? surf.veloc * 0.0011 : 0;
   const alvoC = V.mais(cam.a, [sai(treme * 6), sai(treme * 6), 0]), fr = V.uni(V.men(alvoC, cam.p)), dir = V.uni(V.cru(fr, [0, 1, 0])), ver = M.olhar(cam.p, alvoC, V.mais([0, 1, 0], V.vez(dir, cam.rola || 0))), pr = M.persp(asp < 0.8 ? Math.min(1.5, cam.fov * 1.25) : cam.fov, asp, 0.12, 9000), VP = M.mul(pr, ver);
-  const visto = jogando || auto; corpo = visto ? pose(surf, tempo, mem, mar, clamp(tempo - poseT, 0, 0.1)) : corpo; poseT = tempo;
+  const visto = jogando || auto; corpo = visto ? pose(surf, tempo, mem, mar, clamp(tempo - poseT, 0, 0.1)) : corpo; const dtCorda = clamp(tempo - poseT, 0, 0.1), esq = visto && malha ? ossosDoCorpo(corpo) : null; poseT = tempo;
   const ossos = corpo ? { uOA: corpo.A, uOB: corpo.B, uCentro: [...corpo.centro, 1.35], uOlha: corpo.olha, uTopo: corpo.topo, uPix: 2 * Math.tan(cam.fov / 2) / h } : {}, uSurf = [surf.x, surf.y + 0.4, surf.z, visto ? 1 : 0];
   const c = clima, base = limpa ? COR.torresLimpa : COR[praia], sujo = suave(0.2, 1, c.v.chuva), cor = { agua: V.mix(base.agua, COR[praia].agua, sujo), ambar: V.mix(base.ambar, COR[praia].ambar, sujo) }, H = mar.cenario.altura_quebra_estimada_m;
   const comum = { uVP: VP, uIVP: M.inv(VP), uCam: cam.p, uT: tempo % 3600, uSol: c.sol, uSolCor: c.solCor, uZenite: c.zenite, uHoriz: c.horiz, uAmb: c.amb, uNeblina: c.neblina, uNuvens: c.v.nuvens, uEscuro: c.v.escuro, uClarao: c.clarao, uChuva: c.v.chuva, uNoite: c.noite, uNebD: c.maresia(H), uVento: V.vez([...c.ventoDir, 0], c.ventoMs).slice(0, 2), uDesl: desl, uEixo: eixo, uCeu: ceu, uRuido: 0, uEsp: 4, uLuaDir: c.lua, uDet: nivel.det, uLeve: nomeNivel === 'baixa' ? 1 : 0, uEspumaCor: base.espuma, uMolhado: c.v.chuva, uAlt: h };
@@ -278,14 +295,15 @@ function desenhar(nPart, nFita) {
   const cx = cam.p[0]; for (let i = 0; i < nivel.nx; i++) grade.d[i] = cx + grade.xs[i]; grade.d.set(linhasZ(cam.p[2] - curva(cx), mar.ondas), grade.w);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, grade.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, grade.w, 2, gl.RED, gl.FLOAT, grade.d); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texRuido);
   const bc = mar.praia.bancos, cm = mar.comps;
-  const onda = { uGrade: 1, uForma: 2, uTinta: 3, uNX: nivel.nx, uNZ: nivel.nz, uO1: o1, uO2: o2, uNO: mar.ondas.length, uM1: cm.flatMap(m => m.slice(0, 4)), uM2: cm.map(m => m[4]), uA: mar.praia.A, uSurf, uBate: dBate, uIni: mar.ini, uBancos: [...bc[0], ...(bc[1] || [0, 0, 1])] };
+  const fases = cm.map(m => (m[4] - m[3] * (mar.t - tempo % 3600)) % (2 * Math.PI)); // o relogio do mar nao e o do desenho
+  const onda = { uGrade: 1, uForma: 2, uTinta: 3, uNX: nivel.nx, uNZ: nivel.nz, uO1: o1, uO2: o2, uNO: mar.ondas.length, uM1: cm.flatMap(m => m.slice(0, 4)), uM2: fases, uA: mar.praia.A, uSurf, uBate: dBate, uIni: mar.ini, uBancos: [...bc[0], ...(bc[1] || [0, 0, 1])] };
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, grade.f); gl.viewport(0, 0, nivel.nx, nivel.nz); gl.useProgram(P.forma.p); por(gl, P.forma, comum); por(gl, P.forma, onda); gl.bindVertexArray(vazio); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindFramebuffer(gl.FRAMEBUFFER, alvo.fm || alvo.f); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
   const usa = (p, extra) => { gl.useProgram(p.p); por(gl, p, comum); if (extra) por(gl, p, extra); };
   gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
 
   // cenario e surfista
-  usa(P.coisa, { uM: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }); const g = cena(praia); gl.bindVertexArray(g.a); gl.drawArrays(gl.TRIANGLES, 0, g.n);
+  usa(P.coisa, { uM: UM, uLg: cm.slice(5).flatMap(m => m.slice(0, 4)), uLgF: fases.slice(5) }); const g = cena(praia); gl.bindVertexArray(g.a); gl.drawArrays(gl.TRIANGLES, 0, g.n);
   const gente = verGente(fr);
   if (gente && praiaCheia.mov) { gl.bindVertexArray(praiaCheia.mov.a); const meia = Math.hypot(1, asp) * Math.tan(cam.fov / 2), perto = nomeNivel === 'baixa' ? 65 : nivel.det ? 190 : 110;
     for (const q of praiaCheia.trechos) { // pula o que esta atras ou fora da tela
@@ -293,9 +311,14 @@ function desenhar(nPart, nFita) {
       q.cortes.forEach((cs, i) => { if (i && d - 32 > perto) return; let n = 0; for (const [v, o] of cs) { if (o > ocupa * 1.02) break; n = v; } if (n) gl.drawArrays(gl.TRIANGLES, q.ini[i], n); });
     } }
   gl.bindVertexArray(gPrancha.a); if (jogando || auto) { por(gl, P.coisa, { uM: corpo.prancha }); gl.drawArrays(gl.TRIANGLES, 0, gPrancha.n); }
+  if (esq) { // a cordinha prende a rabeta no tornozelo direito, o de tras
+    const o = 7 * 12, J = malha.J.tornozeloR, no = q => [0, 1, 2].map(k => esq[o + k * 4] * q[0] + esq[o + k * 4 + 1] * q[1] + esq[o + k * 4 + 2] * q[2] + esq[o + k * 4 + 3]), centro = no([J[0], J[1] + 0.055, J[2] - 0.004]), eixo = V.uni(V.men(no([J[0], J[1] + 0.3, J[2]]), no(J))), m = corpo.prancha, rab = [0, 1, 2].map(k => m[12 + k] + m[4 + k] * 0.055 - m[8 + k] * 0.80), tr = V.uni(V.men(rab, centro)), sai_ = V.uni(V.men(tr, V.vez(eixo, V.esc(tr, eixo))));
+    corda.passo(dtCorda, rab, V.mais(centro, V.vez(sai_, 0.055)), m, (x, z) => [surf.modo === 'andando' && z - curva(x) > 2 ? -9 : mar.altura(x, z).y, surf.chao(x, z)]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gCorda.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, corda.malha(centro, eixo, Math.max(0.0055, Math.hypot(...V.men(cam.p, centro)) * cam.fov / h * 0.75))); por(gl, P.coisa, { uM: UM }); gl.bindVertexArray(gCorda.a); gl.drawArrays(gl.TRIANGLES, 0, VERT_CORDA); gl.bindVertexArray(gPrancha.a);
+  }
   if (praia === 'torres' && Math.hypot(cam.p[0] - ILHA.x, cam.p[2] - ILHA.z) < 650) { // lobos e leoes-marinhos
-    lobos ||= { m: [0, 1, 2].map(p => [0, 1, 2].map(k => objeto(new Float32Array(malhaLobo(p, k)), [3, 3, 4]))), b: bando() };
-    for (const l of lobos.b) { const [x, y, z, r, b] = lugar(l, tempo, mar), e = l.esc, f = [Math.sin(r) * Math.cos(b), Math.sin(b), Math.cos(r) * Math.cos(b)], lado = [Math.cos(r), 0, -Math.sin(r)], o = lobos.m[l.pose][l.pelo]; por(gl, P.coisa, { uM: M.base(V.vez(lado, e), V.vez(V.cru(f, lado), e), V.vez(f, e), [x, y, z]) }); gl.bindVertexArray(o.a); gl.drawArrays(gl.TRIANGLES, 0, o.n); }
+    lobos ||= { m: [0, 1, 2].map(p => [0, 1, 2].map(k => objeto(new Float32Array(malhaLobo(p, k)), [3, 3, 4]))), b: bando() }; surf.bichos = lobos.b; const eu = visto ? [surf.x, surf.y, surf.z] : null;
+    for (const l of lobos.b) { const [x, y, z, r, b] = lugar(l, tempo, mar, eu), e = l.esc, f = [Math.sin(r) * Math.cos(b), Math.sin(b), Math.cos(r) * Math.cos(b)], lado = [Math.cos(r), 0, -Math.sin(r)], o = lobos.m[l.pose][l.pelo]; por(gl, P.coisa, { uM: M.base(V.vez(lado, e), V.vez(V.cru(f, lado), e), V.vez(f, e), [x, y, z]) }); gl.bindVertexArray(o.a); gl.drawArrays(gl.TRIANGLES, 0, o.n); }
     gl.bindVertexArray(gPrancha.a);
   }
   if (gente) for (const [x, y, z, r] of gente.pranchas) { const f = [Math.sin(r), 0, Math.cos(r)]; por(gl, P.coisa, { uM: M.base([f[2], 0, -f[0]], [0, 1, 0], f, [x, y, z]) }); gl.drawArrays(gl.TRIANGLES, 0, gPrancha.n); }
@@ -305,7 +328,7 @@ function desenhar(nPart, nFita) {
   }
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   for (const [u, t] of [[2, grade.ta], [3, grade.tb]]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); } gl.activeTexture(gl.TEXTURE0);
-  usa(P.mar, { ...onda, uIlha: praia === 'torres' ? [ILHA.x, ILHA.z, ILHA.rx, ILHA.rz] : [0, 0, 0, 0], uIlhaG: [Math.cos(ILHA.giro), Math.sin(ILHA.giro)], uAgua: cor.agua, uAmbar: cor.ambar, ...ossos, uVf: c.ventoMs });
+  usa(P.mar, { ...onda, uIlha: praia === 'torres' ? [ILHA.x, ILHA.z, ILHA.rx, ILHA.rz] : [0, 0, 0, 0], uIlhaT: 7, uIlhaR: praia === 'torres' ? mapaDaIlha() : [0, 0, 1, 1], uAgua: cor.agua, uAmbar: cor.ambar, ...ossos, uVf: c.ventoMs });
   gl.bindVertexArray(grade.a); gl.drawElements(gl.TRIANGLES, grade.n, gl.UNSIGNED_INT, 0);
   gl.disable(gl.BLEND); usa(P.ceu); gl.bindVertexArray(vazio); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); // ceu so onde sobrou
   if (gente) { // depois do mar: a agua ja escreveu a profundidade e cobre o que esta submerso
@@ -314,7 +337,7 @@ function desenhar(nPart, nFita) {
   }
   if (visto && malha) { // o corpo e fechado, entao so a frente das faces
     const J = malha.J, leve = nomeNivel === 'baixa', g = leve ? malha.baixa : malha.alta, cam_ = nivel.det ? 22 : leve ? 5 : 10; gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
-    usa(P.corpo, { ...ossos, uOs: ossosDoCorpo(corpo), uGola: J.pescoco[1] + 0.012, uOlhoM: V.mix(J.olhoR, J.olhoL, 0.5), uOlhoR: [...J.olhoR, J.raio], uCamadas: 0, uFio: 0 }); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0);
+    usa(P.corpo, { ...ossos, uOs: esq, uGola: J.pescoco[1] + 0.012, uOlhoM: V.mix(J.olhoR, J.olhoL, 0.5), uOlhoR: [...J.olhoR, J.raio], uCamadas: 0, uFio: 0 }); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0);
     gl.disable(gl.CULL_FACE); por(gl, P.corpo, { uCamadas: cam_, uFio: 0.019 }); gl.bindVertexArray(malha.cabelo.a); gl.drawElementsInstanced(gl.TRIANGLES, malha.cabelo.n, gl.UNSIGNED_SHORT, 0, cam_); gl.enable(gl.BLEND);
   }
   gl.depthMask(false);
@@ -337,7 +360,7 @@ addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && !pausado) e.preventDefault();
   if (e.code === 'Escape' || e.code === 'KeyP') pausar(!pausado); if (e.repeat || pausado) return;
   if (e.code === 'KeyC') trocarCamera(camModo === 0 ? 1 : 0); if (e.code === 'KeyV') trocarCamera(camModo < 2 || camModo === 4 ? 2 : camModo + 1); if (e.code === 'KeyH') abrirGuia(!guiaAberta);
-  if (e.code === 'KeyR' && !e.repeat && !pausado) irAoPico(); if (e.code === 'KeyI' && !e.repeat && !pausado && jogando && praia === 'torres') { visita = true; surf.fim('saiu'); surf.ultima = null; reposicionar(); }
+  if (e.code === 'KeyR' && !e.repeat && !pausado) irAoPico(); if (e.code === 'KeyI' && !e.repeat && !pausado && jogando && praia === 'torres') ir('ilha'); if (e.code === 'KeyB' && !e.repeat && !pausado && jogando) ir('areia');
 });
 addEventListener('keyup', e => { teclas[e.code] = false; }); addEventListener('blur', () => { for (const k in teclas) teclas[k] = false; if (jogando && !auto) pausar(true); });
 // Camera livre: clicar na tela prende o mouse; Esc solta. Se o navegador negar, vale arrastar. No celular, arrastar o dedo.
@@ -368,7 +391,8 @@ for (const k of ['pointerup', 'pointercancel']) alav.addEventListener(k, () => {
 $('saltar').addEventListener('pointerdown', () => dedoPulo = true); for (const k of ['pointerup', 'pointercancel']) $('saltar').addEventListener(k, () => dedoPulo = false);
 $('deitar').addEventListener('pointerdown', () => dedoDeita = true); for (const k of ['pointerup', 'pointercancel']) $('deitar').addEventListener(k, () => dedoDeita = false);
 $('camera').onclick = () => trocarCamera(camModo === 0 ? 1 : 0); $('pico').onclick = () => irAoPico();
-function irAoPico() { visita = false; surf.fim('saiu'); surf.ultima = null; reposicionar(); }
+function ir(onde) { visita = onde; surf.fim('saiu'); surf.ultima = null; reposicionar(); }
+function irAoPico() { ir(''); }
 
 function comandos() {
   if (auto) return piloto(surf, tempo);
@@ -389,7 +413,7 @@ function comandos() {
   return { vira: clamp(-d * 2.6, -1, 1), frente: rema, pulo, ir: surf.modo === 'andando' && !rema ? null : ir };
 }
 let ref = null, botaoCam = false;
-function reposicionar() { surf.precisaVoltar = false; if (naIlha()) surf.irParaIlha(); else surf.voltar(); fitaP = []; cam.pronta = false; $('fim').hidden = fimT <= 0; ref = null; }
+function reposicionar() { surf.precisaVoltar = false; if (naIlha()) surf.irParaIlha(); else if (visita === 'areia') surf.irParaAreia(); else surf.voltar(); fitaP = []; cam.pronta = false; $('fim').hidden = fimT <= 0; ref = null; }
 
 // ---------- tela ----------
 const CARD = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'], num = (v, c = 1) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
@@ -412,7 +436,7 @@ function guia(ja) {
   const m = surf.modo === 'ar' ? 'surfando' : surf.modo, k = m + camModo + guiaAberta; if (k === guiaAntes && !ja) return; guiaAntes = k;
   $('guiaAbre').setAttribute('aria-expanded', guiaAberta); $('guiaLista').hidden = !guiaAberta; $('trocaCam').textContent = `Câmera: ${CAMERAS[camModo].toLowerCase()}`;
   document.body.dataset.modo = m; $('saltar').textContent = m === 'surfando' ? 'Saltar' : 'Furar'; $('camera').textContent = camModo === 0 ? 'Câmera livre' : 'Câmera atrás';
-  const l = temDedo() ? [...TOQUE[m], ...(camModo === 1 ? [null, ['Arrastar', 'Girar a câmera'], ['Pinça', 'Aproximar']] : [])] : [...(camModo && SOLTA[m] || GUIA[m]), null, ['C', camModo === 0 ? 'Câmera livre' : 'Câmera atrás'], ...(camModo === 1 ? [['Clique e mouse', 'Girar a câmera'], ['Roda', 'Aproximar']] : []), ['V', 'Ângulos de filmagem'], ['R', 'Ir para o pico'], ...(praia === 'torres' ? [['I', 'Ir para a Ilha dos Lobos']] : []), ['H', 'Esconder este guia'], ['Esc', 'Pausar']];
+  const l = temDedo() ? [...TOQUE[m], ...(camModo === 1 ? [null, ['Arrastar', 'Girar a câmera'], ['Pinça', 'Aproximar']] : [])] : [...(camModo && SOLTA[m] || GUIA[m]), null, ['C', camModo === 0 ? 'Câmera livre' : 'Câmera atrás'], ...(camModo === 1 ? [['Clique e mouse', 'Girar a câmera'], ['Roda', 'Aproximar']] : []), ['V', 'Ângulos de filmagem'], ['R', 'Ir para o pico'], ['B', 'Ir para a beira da praia'], ...(praia === 'torres' ? [['I', 'Ir para a Ilha dos Lobos']] : []), ['H', 'Esconder este guia'], ['Esc', 'Pausar']];
   $('guiaLista').replaceChildren(...l.map(i => { const e = document.createElement('li'); if (!i) { e.className = 'risco'; return e; } const b = document.createElement('kbd'), x = document.createElement('span'); b.textContent = i[0]; x.textContent = i[1]; e.append(b, x); return e; }));
 }
 
@@ -426,8 +450,9 @@ function painel(dt) {
   $('onda').classList.toggle('ver', !!v); if (v) { $('pontos').textContent = Math.round(v.pontos); $('veloc').textContent = `${Math.round(surf.veloc * 3.6)} km/h`; $('equilibrio').firstElementChild.style.transform = `scaleX(${surf.equilibrio})`; $('equilibrio').classList.toggle('fraco', surf.equilibrio < 0.4); }
   let d = ''; if (surf.modo === 'remando') {
     const zl = surf.z - curva(surf.x), vem = mar.ondas.filter(o => o.z < zl).sort((a, b) => b.z - a.z), o = vem.find(o => zl - o.zq > -9 && zl - o.zq < 14) || vem[0], f = o ? (zl - o.z) / o.c : 99, dd = o ? zl - o.zq : 0;
-    d = surf.naIlha ? (tempo % 40 < 12 ? 'Ilha dos Lobos: dê a volta remando. Desembarcar é proibido' : '') : !o ? '' : dd < -9 ? 'As ondas quebram mais perto da praia' : dd > 14 ? (dicaR > 0 ? (temDedo() ? 'Reme para o fundo. Furar passa por baixo da onda' : 'Reme para o fundo. Espaço fura a onda, R leva ao pico') : '') : f > 9 ? `Onda de ${num(o.H)} m em ${Math.ceil(f)} s` : Math.cos(surf.rumo) < 0.3 ? `Onda em ${Math.ceil(f)} s. Vire a prancha para a praia` : f < 3.6 ? 'Reme agora, para a praia' : `Onda de ${num(o.H)} m em ${Math.ceil(f)} s`; dicaR -= dd > 14 ? 0.12 : 0; if (dd <= 14) dicaR = 9;
-  } else if (v && v.tempo < 3 && dicaT < 3) d = 'Vire para o lado onde a parede ainda está em pé'; $('dica').textContent = d;
+    d = surf.naIlha ? (tempo % 40 < 12 ? 'Reme até as pedras para subir na ilha' : '') : !o ? '' : dd < -9 ? 'As ondas quebram mais perto da praia' : dd > 14 ? (dicaR > 0 ? (temDedo() ? 'Reme para o fundo. Furar passa por baixo da onda' : 'Reme para o fundo. Espaço fura a onda, R leva ao pico') : '') : f > 9 ? `Onda de ${num(o.H)} m em ${Math.ceil(f)} s` : Math.cos(surf.rumo) < 0.3 ? `Onda em ${Math.ceil(f)} s. Vire a prancha para a praia` : f < 3.6 ? 'Reme agora, para a praia' : `Onda de ${num(o.H)} m em ${Math.ceil(f)} s`; dicaR -= dd > 14 ? 0.12 : 0; if (dd <= 14) dicaR = 9;
+  } else if (surf.modo === 'andando' && surf.naIlha) d = tempo % 40 < 12 ? 'Chegue perto dos lobos com calma. Na vida real, desembarcar aqui é proibido' : '';
+  else if (v && v.tempo < 3 && dicaT < 3) d = 'Vire para o lado onde a parede ainda está em pé'; $('dica').textContent = d;
 }
 function resultado(u) {
   dicaT++; const M2 = { praia: 'Até a areia', saiu: 'Saiu da onda', fechou: 'A onda fechou', caldo: 'Caldo' }; $('fimTitulo').textContent = `${Math.round(u.pontos)} pontos`; let r = 0; try { r = +localStorage.getItem('recorde-' + praia) || 0; if (u.pontos > r) localStorage.setItem('recorde-' + praia, Math.round(u.pontos)); } catch { }
@@ -437,12 +462,12 @@ function resultado(u) {
 function pausar(p) { pausado = p; if (p && document.pointerLockElement) { soltei = true; document.exitPointerLock(); } $('pausa').hidden = !p; if (p) $('voltar').focus(); som.calar(p || calado); }
 let calado = false;
 for (const b of document.querySelectorAll('[data-praia]')) b.onclick = () => { marcar(b.dataset.praia); montar(b.dataset.praia, $('mar').value); condicoes(); };
-const marcar = p => document.querySelectorAll('[data-praia]').forEach(b => b.setAttribute('aria-checked', b.dataset.praia === p)) || ($('rotuloOnde').hidden = p !== 'torres');
+const marcar = p => { document.querySelectorAll('[data-praia]').forEach(b => b.setAttribute('aria-checked', b.dataset.praia === p)); const i = $('onde').querySelector('[value=ilha]'); i.hidden = i.disabled = p !== 'torres'; if (i.disabled && $('onde').value === 'ilha') $('onde').value = visita = ''; } ;
 $('mar').onchange = () => montar(praia, $('mar').value); $('tempo').onchange = $('hora').onchange = condicoes;
 $('qualidade').onchange = () => { const q = $('qualidade').value; livre = q === 'auto'; usarNivel(livre ? inicial() : q); try { localStorage.setItem('qualidade', q); } catch { } };
 $('gente').onchange = () => { dens = $('gente').value; try { localStorage.setItem('gente', dens); } catch { } montarGente(); };
-$('onde').onchange = () => { visita = $('onde').value === 'ilha'; cam.pronta = false; };
-$('entrar').onclick = () => { telaCheia(); som.ligar(); jogando = true; visita = $('onde').value === 'ilha'; document.body.classList.remove('menu'); $('entrar').blur(); reposicionar(); };
+$('onde').onchange = () => { visita = $('onde').value; cam.pronta = false; };
+$('entrar').onclick = () => { telaCheia(); som.ligar(); jogando = true; visita = $('onde').value; document.body.classList.remove('menu'); $('entrar').blur(); reposicionar(); };
 $('pausar').onclick = () => pausar(true); $('guiaAbre').onclick = () => { abrirGuia(!guiaAberta); $('guiaAbre').blur(); }; $('trocaCam').onclick = () => { trocarCamera(camModo === 0 ? 1 : 0); $('trocaCam').blur(); }; $('voltar').onclick = () => { telaCheia(); pausar(false); $('voltar').blur(); }; $('som').onclick = () => { calado = !calado; $('som').textContent = calado ? 'Som desligado' : 'Som ligado'; };
 $('sair').onclick = () => { pausar(false); jogando = false; surf.fim('saiu'); surf.ultima = null; $('fim').hidden = true; document.body.classList.add('menu'); cam.pronta = false; som.calar(true); }; const religar = som.ligar.bind(som); som.ligar = () => { religar(); som.calar(calado); };
 

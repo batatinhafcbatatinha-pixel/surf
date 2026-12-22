@@ -14,12 +14,34 @@ export function alturaIlha(x, z) {
   const a = x * 0.24 + z * 0.10, b = z * 0.30 - x * 0.07, laje = (sor(Math.floor(a), Math.floor(b)) - 0.4) * 0.9, fenda = Math.abs(ruido(x * 0.09 + 40, z * 0.13) - 0.5) < 0.035 ? 1.3 : 0; // lajes em degraus e canais
   return -2.6 + 4.0 * suave(1.12, 0.62, d) + laje * suave(1.1, 0.8, d) + (ruido(x * 0.35, z * 0.35) - 0.5) * 0.55 - fenda * 0.45;
 }
-export function malhaIlha(m, leve, MAT) {
-  const p = leve ? 3.4 : 2.0, faixa = (c, R) => Array.from({ length: Math.ceil(2 * R / p) + 1 }, (_, i) => c - R + i * p);
-  m.terreno(faixa(ILHA.x, 122), faixa(ILHA.z, 138), alturaIlha, (x, y, z, ny) => {
+// O chao desenhado, o que se pisa e a linha da agua saem da mesma grade: pe e pedra sempre combinam
+const P = 1.5, X0 = ILHA.x - 129, Z0 = ILHA.z - 141, NX = 173, NZ = 189; let grade = null;
+function pronta() {
+  if (grade) return grade; const y = new Float32Array(NX * NZ), d = new Float32Array(NX * NZ), k = (i, j) => i * NZ + j;
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) y[k(i, j)] = alturaIlha(X0 + i * P, Z0 + j * P);
+  const longe = dentro => { // distancia ate a linha da agua, em duas passadas
+    const e = Float32Array.from(y, v => (v > 0.05) === dentro ? 1e3 : 0), D = P * Math.SQRT2, ve = (i, j, a, b, c) => { if (a >= 0 && b >= 0 && a < NX && b < NZ) e[k(i, j)] = Math.min(e[k(i, j)], e[k(a, b)] + c); };
+    for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { ve(i, j, i - 1, j, P); ve(i, j, i, j - 1, P); ve(i, j, i - 1, j - 1, D); ve(i, j, i - 1, j + 1, D); }
+    for (let i = NX - 1; i >= 0; i--) for (let j = NZ - 1; j >= 0; j--) { ve(i, j, i + 1, j, P); ve(i, j, i, j + 1, P); ve(i, j, i + 1, j + 1, D); ve(i, j, i + 1, j - 1, D); }
+    return e;
+  }, fora = longe(false), dentro = longe(true); for (let i = 0; i < d.length; i++) d[i] = fora[i] - dentro[i];
+  const margem = []; // onde a onda bate: ponto, para fora, e quanto pega de frente o mar aberto
+  for (let i = 1; i < NX - 1; i++) for (let j = 1; j < NZ - 1; j++) { if (d[k(i, j)] < 0.5 || d[k(i, j)] > P * 1.2) continue; const a = d[k(i + 1, j)] - d[k(i - 1, j)], b = d[k(i, j + 1)] - d[k(i, j - 1)], l = Math.hypot(a, b) || 1; margem.push([X0 + i * P, Z0 + j * P, a / l, b / l, clamp(0.35 - 0.75 * b / l, 0.08, 1)]); }
+  return grade = { y, d, margem, k };
+}
+export const mapaIlha = () => { const g = pronta(), v = new Float32Array(NX * NZ * 2); for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { v[(j * NX + i) * 2] = g.y[g.k(i, j)]; v[(j * NX + i) * 2 + 1] = g.d[g.k(i, j)]; } return { v, w: NX, h: NZ, area: [X0 - P / 2, Z0 - P / 2, 1 / (NX * P), 1 / (NZ * P)] }; };
+export const margemIlha = () => pronta().margem;
+export function chaoIlha(x, z) {
+  const u = (x - X0) / P, w = (z - Z0) / P, i = Math.floor(u), j = Math.floor(w); if (!(i >= 0 && j >= 0 && i < NX - 1 && j < NZ - 1)) return -9;
+  const { y, k } = pronta(), a = y[k(i, j)], b = y[k(i, j + 1)], c = y[k(i + 1, j + 1)], d = y[k(i + 1, j)], f = u - i, g = w - j; return g >= f ? a + (b - a) * g + (c - b) * f : a + (d - a) * f + (c - d) * g;
+}
+export function malhaIlha(m, MAT) {
+  const { y, k } = pronta(), ponto = (i, j) => {
+    const x = X0 + i * P, z = Z0 + j * P, h = y[k(i, j)], e = (a, b) => y[k(clamp(a, 0, NX - 1), clamp(b, 0, NZ - 1))], n = V.uni([(e(i - 1, j) - e(i + 1, j)) / (2 * P), 1, (e(i, j - 1) - e(i, j + 1)) / (2 * P)]);
     const r = ruido(x * 0.22, z * 0.22), q = ruido(x * 0.9 + 5, z * 0.9), seca = [0.200 + 0.08 * r, 0.152 + 0.05 * r, 0.125 + 0.04 * r], alga = r > 0.5 ? [0.13, 0.135, 0.030] : [0.15, 0.10, 0.035], preta = [0.035, 0.032, 0.026];
-    const k = suave(0.75, 1.35, y + q * 0.5), w = suave(0.15, 0.6, y + q * 0.3); return [...seca.map((v, i) => mix(mix(preta[i], alga[i], w), v, k) * (0.8 + 0.35 * q)), MAT.laje];
-  });
+    const s = suave(0.75, 1.35, h + q * 0.5), w = suave(0.15, 0.6, h + q * 0.3); return [x, h, z, ...n, ...seca.map((v, c) => mix(mix(preta[c], alga[c], w), v, s) * (0.8 + 0.35 * q)), MAT.laje];
+  }, feito = new Map(), pt = (i, j) => { const c = k(i, j); if (!feito.has(c)) feito.set(c, ponto(i, j)); return feito.get(c); };
+  for (let i = 0; i < NX - 1; i++) for (let j = 0; j < NZ - 1; j++) { if (Math.max(y[k(i, j)], y[k(i, j + 1)], y[k(i + 1, j + 1)], y[k(i + 1, j)]) < -1.9) continue; const a = pt(i, j), b = pt(i, j + 1), c = pt(i + 1, j + 1), d = pt(i + 1, j); for (const q of [a, b, c, a, c, d]) m.v.push(...q); }
 }
 
 // ---- animais: corpo em aneis ao longo da espinha [frente, altura, largura, grossura]
@@ -41,13 +63,16 @@ export function malhaLobo(pose, pelo) {
 export function bando(sorte = Math.random) {
   const lista = [], n = 14 + Math.floor(sorte() * sorte() * 60), grupos = Array.from({ length: 4 }, () => [ILHA.x + (sorte() - 0.5) * 90, ILHA.z + (sorte() - 0.5) * 110]); // ficam juntos, em grupos
   for (let k = 0; k < 4000 && lista.length < n; k++) {
-    const g = grupos[k % 4], a = sorte() * 6.2832, r = Math.sqrt(sorte()) * 15, x = g[0] + Math.cos(a) * r, z = g[1] + Math.sin(a) * r, y = alturaIlha(x, z); if (y < 0.9 || lista.some(l => Math.hypot(l.x - x, l.z - z) < 1.7)) continue;
-    const pelo = sorte() < 0.45 ? 0 : sorte() < 0.72 ? 1 : 2; lista.push({ x, y: Math.max(y, alturaIlha(x + 0.6, z), alturaIlha(x - 0.6, z)) - 0.10, z, rumo: sorte() * 6.2832, pose: sorte() < 0.45 ? 0 : sorte() < 0.5 ? 1 : 2, pelo, esc: [0.80, 0.90, 1.18][pelo] * (0.88 + sorte() * 0.24), f: sorte() * 9 });
+    const g = grupos[k % 4], a = sorte() * 6.2832, r = Math.sqrt(sorte()) * 15, x = g[0] + Math.cos(a) * r, z = g[1] + Math.sin(a) * r, y = chaoIlha(x, z); if (y < 0.9 || lista.some(l => Math.hypot(l.x - x, l.z - z) < 1.7)) continue;
+    const pelo = sorte() < 0.45 ? 0 : sorte() < 0.72 ? 1 : 2; lista.push({ x, y: Math.max(y, chaoIlha(x + 0.6, z), chaoIlha(x - 0.6, z)) - 0.10, z, rumo: sorte() * 6.2832, pose: sorte() < 0.45 ? 0 : sorte() < 0.5 ? 1 : 2, pelo, esc: [0.80, 0.90, 1.18][pelo] * (0.88 + sorte() * 0.24), f: sorte() * 9 });
   }
   for (let i = 0; i < 6; i++) lista.push({ nada: 1, f: sorte() * 6.2832, r: 1.35 + sorte() * 0.35, v: (sorte() < 0.5 ? -1 : 1) * 0.012, pose: 0, pelo: i % 2, esc: 0.9 });
   return lista;
 }
-export function lugar(l, t, mar) { // devolve [x, y, z, rumo, balanco]
-  if (!l.nada) return [l.x, l.y, l.z, l.rumo + (l.pose === 1 ? 0 : 0.10 * Math.sin(t * 0.5 + l.f) + 0.05 * Math.sin(t * 1.3 + l.f * 3)), l.pose === 0 ? 0.035 * Math.sin(t * 0.8 + l.f * 2) : 0];
+export function lugar(l, t, mar, eu) { // devolve [x, y, z, rumo, balanco]
+  if (!l.nada && eu) { // quem chega perto e encarado: o bicho acordado vira devagar para olhar
+    const dx = eu[0] - l.x, dz = eu[2] - l.z, D = Math.hypot(dx, dz), g = Math.atan2(dx, dz) - l.rumo, quer = D < 9 && l.pose !== 1 ? clamp(Math.atan2(Math.sin(g), Math.cos(g)), -1.3, 1.3) : 0, dt = clamp(t - (l.ta ?? t), 0, 0.1); l.ta = t; l.gi = mix(l.gi || 0, quer, 1 - Math.exp(-1.6 * dt));
+  }
+  if (!l.nada) return [l.x, l.y, l.z, l.rumo + (l.gi || 0) + (l.pose === 1 ? 0 : 0.10 * Math.sin(t * 0.5 + l.f) + 0.05 * Math.sin(t * 1.3 + l.f * 3)), l.pose === 0 ? 0.035 * Math.sin(t * 0.8 + l.f * 2) : 0];
   const a = l.f + t * l.v, u = Math.cos(a) * l.r * ILHA.rx, w = Math.sin(a) * l.r * ILHA.rz, x = ILHA.x + u * C - w * S, z = ILHA.z + u * S + w * C; return [x, mar.altura(x, z).y - 0.86 - 0.35 * Math.max(0, Math.sin(t * 0.35 + l.f * 5)) ** 3 * 2, z, Math.atan2(-Math.sin(a) * ILHA.rx * C - Math.cos(a) * ILHA.rz * S, -Math.sin(a) * ILHA.rx * S + Math.cos(a) * ILHA.rz * C) + (l.v < 0 ? Math.PI : 0), 0];
 }

@@ -32,7 +32,7 @@ float prof(float z){float d=max(0.,-z),h=uA*pow(d+1e-6,.6666667);
   for(int i=0;i<2;i++){float k=(d-uBancos[i].x)/uBancos[i].z;h-=uBancos[i].y*exp(-k*k);}return max(h,.02);}`;
 
 export const ONDA = FUNDO + `
-uniform vec4 uO1[${MAX_ONDAS}], uO2[${MAX_ONDAS}]; uniform int uNO; uniform vec4 uM1[5]; uniform float uM2[5];
+uniform vec4 uO1[${MAX_ONDAS}], uO2[${MAX_ONDAS}]; uniform int uNO; uniform vec4 uM1[7]; uniform float uM2[7];
 uniform float uIni;
 float curva(float x){return 5.*sin(x/140.)+2.*sin(x/53.+1.);}
 struct Pt{vec3 p;float espuma,crista,sombra,branco;};
@@ -61,8 +61,8 @@ Pt ponto(float x,float q){
     r.crista=max(r.crista,e*arma*(1.-post)*smoothstep(.25,.9,e));
     r.sombra=max(r.sombra,arma*(1.-post)*smoothstep(0.,1.1*wf,d)*smoothstep(3.2*wf,1.2*wf,d)*(.35+.65*smoothstep(-.3,.6,b)));
   }
-  float f=1.-smoothstep(-25.,2.,q);
-  for(int i=0;i<5;i++)y+=f*uM1[i].z*sin(uM1[i].x*x+uM1[i].y*q-uM1[i].w*uT+uM2[i]);
+  float f=1.-smoothstep(-25.,2.,q),lg=q<-600.?smoothstep(-600.,-1300.,q):0.;
+  for(int i=0;i<7;i++)y+=(i<5?f:lg)*uM1[i].z*sin(uM1[i].x*x+uM1[i].y*q-uM1[i].w*uT+uM2[i]);
   r.p=vec3(x,y,q+dz+curva(x));return r;
 }`;
 
@@ -98,7 +98,7 @@ float sombraCorpo(vec3 p,vec3 l){vec3 o=p-uCentro.xyz;float b=dot(o,l),e=dot(o,o
   s=clamp(s,0.,1.);return s*s*(3.-2.*s);}
 `;
 export const MAR_F = CAB + FUNDO + OSSATURA + `
-uniform float uIni;uniform vec4 uIlha;uniform vec2 uIlhaG; // ilha: centro e raios; cosseno e seno do giro
+uniform float uIni;uniform vec4 uIlha,uIlhaR;uniform sampler2D uIlhaT; // ilha: centro; area do mapa; altura da pedra e distancia ate a linha da agua
 in vec3 vP,vN;in vec2 vQ;in vec4 vE;out vec4 cor;
 uniform vec3 uAgua,uAmbar,uEspumaCor;uniform vec4 uBate[8];uniform vec4 uSurf;uniform float uVf,uDet,uLeve;uniform vec3 uLuaDir;
 vec2 onduleta(vec2 p,float e){ // gradiente da textura de ruido
@@ -126,9 +126,11 @@ void main(){
   // agua turva: devolve luz difusa; longe da praia fica mais azul-acinzentada
   float fundo=smoothstep(uIni+130.,uIni-170.,vQ.y); // alem da arrebentacao, onde a areia nao levanta
   vec3 ag=mix(uAgua,uAgua*vec3(.55,.85,1.05)+vec3(.0,.012,.02),fundo);
-  float il=0.;if(uIlha.z>0.){vec2 o=vP.xz-uIlha.xy;o=vec2(o.x*uIlhaG.x+o.y*uIlhaG.y,-o.x*uIlhaG.y+o.y*uIlhaG.x)/uIlha.zw;float r=length(o);
-    if(r<4.){float n=texture(uRuido,vP.xz*.006).r-.5,m=texture(uRuido,vP.xz*.021+uT*.002).b-.5,mar_=.72+.28*smoothstep(.5,-.8,o.y/max(r,.1)),d=r+n*.55+m*.35;
-      il=smoothstep(mix(1.45,2.0,mar_),1.0,d)*mix(.85,1.,mar_)*(.82+.18*sin(uT*.55-d*8.+n*14.));ag=mix(ag,ag*vec3(.62,1.12,1.02)+vec3(0.,.02,.014),smoothstep(3.2,1.,d)*.55);}}
+  float il=0.;if(uIlha.z>0.){vec2 iu=(vP.xz-uIlhaR.xy)*uIlhaR.zw,ip=clamp(iu,0.,1.);vec2 tx=texture(uIlhaT,ip).rg;float d=tx.g+length((iu-ip)/uIlhaR.zw);
+    if(d<150.){float n=texture(uRuido,vP.xz*.0065).r-.5,m=texture(uRuido,vP.xz*.027+uT*.002).b,ex=smoothstep(.6,-.7,(vP.z-uIlha.y)/max(length(vP.xz-uIlha.xy),1.)),alc=mix(11.,34.,ex);
+      float o=fract((d+n*22.+(m-.5)*5.)/13.+uT*.115),frente=smoothstep(.0,.07,o)*exp(-o*2.7)*smoothstep(alc,alc*.15,d); // linhas de espuma que correm para a pedra
+      float sobra=smoothstep(alc*1.7,0.,d)*(.22+.42*m)*mix(.6,1.,ex),raso=smoothstep(.75,.05,vP.y-tx.r)*(.62+.45*m); // renda que fica boiando e agua rasa por cima da pedra
+      il=clamp(max(max(frente*mix(.7,1.1,ex),sobra),raso),0.,1.);ag=mix(ag,ag*vec3(.62,1.12,1.02)+vec3(0.,.02,.014),smoothstep(120.,4.,d)*.55);}}
   float dif=max(dot(N,uSol),0.);
   vec3 c=ag*(uAmb*(.95+.40*N.y)+uSolCor*(dif*.60+.10));
   c*=1.-.40*vE.z;refl*=1.-.45*vE.z;c+=ag*uAmb*.35*vE.z;
@@ -229,13 +231,20 @@ void main(){vec4 p=uM*vec4(aP,1.);vP=p.xyz;vL=aP;mat3 m=mat3(uM);vN=m*(aN/vec3(d
 
 // aC.a diz o material: 0 liso, 1 predio, 2 rocha, 3 areia, 4 mato, 5 luz acesa a noite
 export const COISA_F = CAB + `
-in vec3 vP,vN,vL;in vec4 vC;out vec4 cor;uniform float uMolhado;
+in vec3 vP,vN,vL;in vec4 vC;out vec4 cor;uniform float uMolhado;uniform vec4 uLg[2];uniform vec2 uLgF; // ondulacao que sobe nas pedras
 void main(){
   vec3 N=normalize(vN),b=vC.rgb;float t=vC.a*10.;vec3 luzNoite=vec3(0.);
   if(!gl_FrontFacing)N=-N;
-  if(t>5.5){float r=texture(uRuido,vP.xz*.021).r,f=texture(uRuido,vP.xz*.083).b,q=texture(uRuido,vP.xz*.31).r;vec2 u=(vP.xz+(vec2(f,q)-.5)*1.6)*vec2(.42,.62),g=floor(u);float d1=9.,d2=9.,qual=0.;for(int i=-1;i<2;i++)for(int k=-1;k<2;k++){vec2 o=g+vec2(i,k),w=o+vec2(h21(o),h21(o+7.3))-u;float d=dot(w,w);if(d<d1){d2=d1;d1=d;qual=h21(o+3.1);}else d2=min(d2,d);}
-    b*=(.42+.50*r+.40*f)*(.72+.5*qual)*mix(.38,1.,smoothstep(.0,.13,sqrt(d2)-sqrt(d1)))*(.85+.3*q); // manchas e rachaduras
-   b*=mix(.45,1.,smoothstep(.15,.9,vP.y+f*.4));}
+  if(t>5.5){float r=texture(uRuido,vP.xz*.021).r,f=texture(uRuido,vP.xz*.083).b,q=texture(uRuido,vP.xz*.31).r,fi=texture(uRuido,vP.xz*1.7+vP.y).b;
+   vec3 Nf=normalize(cross(dFdx(vP),dFdy(vP)));Nf*=sign(Nf.y+1e-4);N=normalize(mix(N,Nf,.55)); // basalto quebra em faces
+   vec2 a=vec2(1./256.,0.),ga=vec2(texture(uRuido,vP.xz*.31+a).r-q,texture(uRuido,vP.xz*.31+a.yx).r-q)*2.6+vec2(texture(uRuido,vP.xz*1.7+vP.y+a).b-fi,texture(uRuido,vP.xz*1.7+vP.y+a.yx).b-fi)*1.5;N=normalize(N-vec3(ga.x,0.,ga.y));
+   float d1=9.,d2=9.,qual=0.;vec2 u=(vP.xz+(vec2(f,q)-.5)*.5)*vec2(.62,.95),g=floor(u);for(int i=-1;i<2;i++)for(int k=-1;k<2;k++){vec2 o=g+vec2(i,k),w=o+vec2(h21(o),h21(o+7.3))-u;float d=dot(w,w);if(d<d1){d2=d1;d1=d;qual=h21(o+3.1);}else d2=min(d2,d);}
+    float fd=sqrt(d2)-sqrt(d1);b=mix(b,vec3(dot(b,vec3(.33))),.45)*(.30+.42*r+.36*f)*(.72+.5*qual)*mix(.30,1.,smoothstep(.0,.055+.05*q,fd))*(.62+.5*q+.35*fi); // manchas, blocos e fendas
+   float w0=uLg[0].z*sin(dot(uLg[0].xy,vP.xz)-uLg[0].w*uT+uLgF.x)+uLg[1].z*sin(dot(uLg[1].xy,vP.xz)-uLg[1].w*uT+uLgF.y),am2=uLg[0].z+uLg[1].z;
+   float topo=w0*1.25+.10+(.25+am2)*(f*.9+q*.5-.35),alto_=vP.y-topo,mo=smoothstep(1.25,.15,vP.y-am2*1.1-f*.5); // a agua lambe a pedra e escorre
+   b*=mix(1.,.42,mo);vec4 e=texture(uEsp,vP.xz*.21+vec2(0.,uT*.02));float ren=bolhas(e),fr=smoothstep(.13,.0,abs(alto_))*smoothstep(.34,.62,ren+.10),fio=smoothstep(.55,.0,alto_)*smoothstep(.62,.80,ren+(q-.5)*.3)*mo;
+   b=mix(b,vec3(.60,.58,.53),clamp(max(fr,fio*.7),0.,1.)*.9);
+   vec3 Vv=normalize(uCam-vP),R=reflect(-Vv,normalize(N+vec3(f-.5,0.,q-.5)*.5));R.y=abs(R.y);luzNoite=(ceuBase(R)*(.03+.5*pow(1.-max(dot(N,Vv),0.),4.))+uSolCor*pow(max(dot(R,uSol),0.),60.)*.35)*max(mo,uMolhado*.6)*(1.-fr);}
   else if(t>.5&&t<1.5){
     vec2 u=vec2(abs(N.x)>.5?vP.z:vP.x,vP.y)/vec2(3.1,3.);vec2 f=fract(u),g=floor(u);
     float j=step(.2,f.x)*step(f.x,.8)*step(.28,f.y)*step(f.y,.78)*step(abs(N.y),.5);
@@ -259,7 +268,7 @@ void main(){
   float w=max(dot(N,uSol),0.);
   vec3 am=mix(vec3(dot(uAmb,vec3(.3,.5,.2)))*vec3(1.04,1.,.92),uAmb,.45);
   vec3 c=b*(am*(.66+.34*N.y)+uSolCor*(w*.95+.09*(1.-abs(N.y)))); // a areia clara devolve luz para a pedra
-  c+=t>2.5&&t<3.5?luzNoite:luzNoite*max(uNoite,uEscuro*.5);
+  c+=t>2.5&&t<3.5||t>5.5?luzNoite:luzNoite*max(uNoite,uEscuro*.5);
   cor=vec4(tom(nevoa(c,vP)),1.);
 }`;
 

@@ -28,6 +28,7 @@ Abra http://localhost:5173. A primeira abertura demora mais, porque a placa de v
 | C | Câmera atrás do surfista ou livre (clique na tela e mexa o mouse; a roda aproxima) | igual |
 | V | Ângulos de filmagem | igual |
 | R / H / Esc | Ir para o pico / guia de botões / pausa | igual |
+| B | Ir para a beira da praia | igual |
 | I | Em Torres, ir para a Ilha dos Lobos | igual |
 
 O jogo não muda o surfista de lugar sozinho: depois de um caldo ou de chegar à areia, dá para voltar remando e andando, ou apertar R.
@@ -36,7 +37,7 @@ No celular, jogue com a tela deitada: alavanca à esquerda, Furar ou Saltar, Dei
 
 **Gente na praia** vai de Ninguém a Carnaval. Quanto mais cheia, mais pesa: em computador fraco, use Pouca ou Média.
 
-Em Torres, a **Ilha dos Lobos** fica no lugar e no tamanho reais (OpenStreetMap), a cerca de 3 km da Guarita. Dá para ir remando, em uns 27 minutos, ou escolher "Começar em" na tela inicial. Os lobos-marinhos variam de quantidade a cada partida. Na vida real, o desembarque é proibido.
+Em Torres, a **Ilha dos Lobos** fica no lugar e no tamanho reais (OpenStreetMap), a cerca de 3 km da Guarita. Dá para ir remando, em uns 27 minutos, ou escolher "Começar em" na tela inicial. Os lobos-marinhos variam de quantidade a cada partida. No jogo dá para subir nas pedras e chegar perto deles; na vida real, o desembarque é proibido.
 
 Também aceita controle. Mar, tempo e hora são sorteados, ou escolhidos na tela inicial. Em **Imagem**, "Automática" escolhe pela placa de vídeo.
 

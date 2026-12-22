@@ -1,5 +1,5 @@
 // Fisica do surfista. Sem desenho aqui: da para testar com node.
-import { dentroIlha, ILHA } from './ilha.js';
+import { chaoIlha, ILHA } from './ilha.js';
 import { G, clamp, mix, suave, curva } from './onda.js';
 
 const angulo = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -24,9 +24,14 @@ export class Prancha {
 
   get naIlha() { return this.mar.praia.nome === 'Torres' && Math.hypot(this.x - ILHA.x, this.z - ILHA.z) < 400; }
 
-  // Ao lado da Ilha dos Lobos, de frente para ela. Desembarcar e proibido, como na vida real
+  // Ao lado da Ilha dos Lobos, de frente para ela. No jogo da para subir nas pedras; na vida real o desembarque e proibido
   irParaIlha() {
     this.voltar(); this.x = ILHA.x + 100; this.z = ILHA.z + 48; this.y = this.mar.altura(this.x, this.z).y; this.rumo = Math.atan2(ILHA.x - this.x, ILHA.z - this.z); this.s = this.mar.sonda(this.x, this.z);
+  }
+
+  // Na beira, de frente para quem esta na areia
+  irParaAreia() {
+    this.voltar(); this.x = this.mar.praia.nome === 'Torres' ? -22 : 20; this.z = curva(this.x) + 5; this.y = this.chao(this.x, this.z); this.rumo = 0; this.modo = 'andando'; this.s = this.mar.sonda(this.x, this.z);
   }
 
   comecar() {
@@ -48,15 +53,16 @@ export class Prancha {
   cair() { if (this.modo === 'caldo') return; this.fim('caldo'); this.modo = 'caldo'; this.tempo = 0; this.avisos.push(['caldo', 0]); }
 
   // Altura do chao: fundo do mar ou areia seca
-  chao(x, z) { const l = z - curva(x); return l > 0 ? l * 0.028 : -this.mar.prof(l); }
+  chao(x, z) { if (z < -1000 && this.mar.praia.nome === 'Torres') { const y = chaoIlha(x, z); if (y > -9) return Math.max(y, -this.mar.prof(z)); } const l = z - curva(x); return l > 0 ? l * 0.028 : -this.mar.prof(l); }
 
   // Ate onde da para ir: a areia antes das dunas, o mar aberto e, em Torres, o pe do Morro das Furnas
   cerca() {
-    const torres = this.mar.praia.nome === 'Torres'; if (torres && this.z < -1000) { // as pedras da ilha
-      const d = dentroIlha(this.x, this.z), k = 1.3 / Math.max(d, 0.1); if (d < 1.3) { this.x = ILHA.x + (this.x - ILHA.x) * k; this.z = ILHA.z + (this.z - ILHA.z) * k; this.vx *= 0.5; this.vz *= 0.5; }
+    const torres = this.mar.praia.nome === 'Torres'; if (torres && this.z < -1000) for (const b of this.bichos || []) { // nao atravessa os bichos
+      if (b.nada) continue; const dx = this.x - b.x, dz = this.z - b.z, D = Math.hypot(dx, dz), r = 0.95 * b.esc + 0.25; if (D < r) { this.x = b.x + dx / (D || 1) * r; this.z = b.z + dz / (D || 1) * r; }
     }
-    const l = this.z - curva(this.x), mi = torres ? -2100 : this.mar.ini + 60, x = this.x;
-    if (l > 22) { this.z -= l - 22; this.vz = Math.min(0, this.vz); } else if (l < mi) { this.z += mi - l; this.vz = Math.max(0, this.vz); }
+    // na areia vai ate o pe das dunas; em Torres, so entre os dois morros
+    const l = this.z - curva(this.x), mi = torres ? -2100 : this.mar.ini + 60, x = this.x, ma = torres ? (x > 64 ? 22 : 58) : 82;
+    if (l > ma) { this.z -= l - ma; this.vz = Math.min(0, this.vz); } else if (l < mi) { this.z += mi - l; this.vz = Math.max(0, this.vz); }
     this.x = clamp(x, torres ? (l > -60 ? -108 : -2950) : -1200, 1200); if (this.x !== x) this.vx = 0;
   }
 
@@ -71,7 +77,7 @@ export class Prancha {
     this.vx = mix(this.vx, Math.sin(this.rumo) * v, k); this.vz = mix(this.vz, Math.cos(this.rumo) * v + leva, k); this.vy = 0;
     this.passada += (Math.sign(anda) || 1) * Math.hypot(this.vx, this.vz - leva) * dt * 4.2; this.inclina = 0; this.fundo = 0;
     this.mover(dt, 0, 0); this.cerca(); this.y = mix(this.y, this.chao(this.x, this.z), 1 - Math.exp(-14 * dt));
-    if (l < -16 || h > 1.0 && l < -6) { this.modo = 'remando'; this.tempo = 0; this.vx = Math.sin(this.rumo) * 1.2; this.vz = Math.cos(this.rumo) * 1.2; }
+    if (this.z < -1000 ? h > 1.05 : l < -16 || h > 1.0 && l < -6) { this.modo = 'remando'; this.tempo = 0; this.vx = Math.sin(this.rumo) * 1.2; this.vz = Math.cos(this.rumo) * 1.2; }
   }
 
   // entrada: { vira: -1..1 (direita positiva), frente: -1..1, pulo: bool, deita: bool, ir: rumo no mundo ou null }
@@ -91,7 +97,7 @@ export class Prancha {
     if (this.modo === 'caldo') {
       const k = Math.exp(-1.6 * dt), nada = this.tempo > 1 && (ent.ir ?? null) !== null ? 2.2 * dt : 0; this.vx *= k; this.vz = mix(s.b > 1 ? s.uz * 0.5 : 0, this.vz, k);
       this.vx += Math.sin(ent.ir) * nada || 0; this.vz += Math.cos(ent.ir) * nada || 0;
-      this.mover(dt, ax * 0.2, az * 0.2); this.y = mix(this.y, m.altura(this.x, this.z).y - 0.5 * Math.max(0, 1 - this.tempo / 2.2), 1 - Math.exp(-6 * dt)); this.cerca();
+      this.mover(dt, ax * 0.2, az * 0.2); this.y = mix(this.y, Math.max(this.chao(this.x, this.z), m.altura(this.x, this.z).y - 0.5 * Math.max(0, 1 - this.tempo / 2.2)), 1 - Math.exp(-6 * dt)); this.cerca();
       // volta para cima da prancha ali mesmo, onde a onda largou
       if (this.tempo > 2.4) { this.modo = 'remando'; this.tempo = 0; this.precisaVoltar = true; this.fundo = 0; }
       return;
@@ -113,7 +119,7 @@ export class Prancha {
       const paraPraia = fz > 0.3, desce = s.onda && s.d > 0 && s.b > -9 && (s.b < 1.05 ? s.nz > 0.17 : s.nz > 0.10); // na espuma tambem da para levantar
       if (rema > 0.2 && paraPraia && desce && this.fundo < 0.3 && this.vz > s.onda.c * (s.b < 1.05 ? 0.62 : 0.5) && s.H > 0.35) { this.vz = Math.max(this.vz, s.onda.c * 0.98); this.comecar(); }
       const zr = this.z - curva(this.x); if (zr > -9) this.precisaVoltar = true;
-      if (zr > -11 && s.y - this.chao(this.x, this.z) < 0.8) { this.modo = 'andando'; this.tempo = 0; }
+      if ((zr > -11 || this.z < -1000) && s.y - this.chao(this.x, this.z) < (this.z < -1000 ? 0.6 : 0.8)) { this.modo = 'andando'; this.tempo = 0; }
       return;
     }
 

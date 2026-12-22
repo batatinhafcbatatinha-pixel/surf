@@ -106,17 +106,23 @@ export class Mar {
   // Marola do vento: some de componentes; a mesma lista vai para o shader.
   marola(x, z) {
     let y = 0; const f = suave(2, -25, z);
-    for (const m of this.comps) y += m[2] * Math.sin(m[0] * x + m[1] * z - m[3] * this.t + m[4]);
-    return y * f;
+    const c = this.comps; for (let i = 0; i < 5; i++) { const m = c[i]; y += m[2] * Math.sin(m[0] * x + m[1] * z - m[3] * this.t + m[4]); }
+    return y * f + (z < -600 ? this.largo(x, z) : 0);
   }
 
+  // Ondulacao em mar aberto, ainda sem quebrar: e ela que sobe e desce nas pedras da Ilha dos Lobos
+  largo(x, z, depois = 0) { const c = this.comps, g = suave(-600, -1300, z); let y = 0; for (let i = 5; i < 7; i++) { const m = c[i]; y += m[2] * Math.sin(m[0] * x + m[1] * z - m[3] * (this.t + depois) + m[4]); } return y * g; }
+  get forcaLargo() { const c = this.comps; return c[5][2] + c[6][2]; }
+
   get comps() {
-    if (this._v === this.vento && this._d === this.ventoDir[0]) return this._c;
+    if (this._v === this.vento && this._d === this.ventoDir[0] && this._n === this.cenario) return this._c; this._n = this.cenario;
     this._v = this.vento; this._d = this.ventoDir[0];
     const a = Math.atan2(this.ventoDir[1], this.ventoDir[0]), f = clamp(this.vento / 10, 0.12, 1.7);
     this._c = [[14, 0.0, 0.062], [9.1, 0.5, 0.045], [6.3, -0.45, 0.032], [4.2, 0.9, 0.018], [2.9, -0.8, 0.011]].map(([L, da, amp], i) => {
       const k = 2 * Math.PI / L; return [k * Math.cos(a + da), k * Math.sin(a + da), amp * f, Math.sqrt(G * k), i * 1.7];
     });
+    const T = this.cenario.periodo_s, A = clamp(this.cenario.altura_quebra_estimada_m * 0.16, 0.12, 0.6);
+    for (const [Ti, da, amp] of [[T, 0.12, A], [T * 0.72, -0.26, A * 0.5]]) { const w = 2 * Math.PI / Ti, k = w * w / G; this._c.push([k * Math.sin(da), k * Math.cos(da), amp, w, amp * 9]); }
     return this._c;
   }
 
