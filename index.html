@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Surf Gaúcho</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="menu">
+<canvas id="tela"></canvas>
+
+<section id="inicio" aria-label="Início">
+  <h1>Surf<br>Gaúcho</h1>
+  <div class="praias" role="radiogroup" aria-label="Praia">
+    <button data-praia="torres" role="radio"><b>Torres</b><span>Praia da Guarita</span></button>
+    <button data-praia="cidreira" role="radio"><b>Cidreira</b><span>Plataforma</span></button>
+  </div>
+  <div class="ajustes">
+    <label>Mar<select id="mar"><option value="">Como vier</option><option value="pequeno">Pequeno</option><option value="tipico">Dia comum</option><option value="grande">Grande</option><option value="ressaca">Ressaca</option></select></label>
+    <label>Tempo<select id="tempo"><option value="">Como vier</option><option value="sol">Sol</option><option value="nuvens">Sol e nuvens</option><option value="nublado">Nublado</option><option value="chuva">Chuva</option><option value="temporal">Temporal</option><option value="cerracao">Cerração</option></select></label>
+    <label>Hora<select id="hora"><option value="">Como vier</option><option value="5.6">Amanhecer</option><option value="9">Manhã</option><option value="14">Tarde</option><option value="18.7">Fim de tarde</option><option value="22.5">Noite</option></select></label>
+    <label>Imagem<select id="qualidade"><option value="auto">Automática</option><option value="baixa">Leve</option><option value="media">Média</option><option value="alta">Alta</option></select></label>
+  </div>
+  <button id="entrar">Entrar no mar</button>
+</section>
+
+<section id="hud" aria-live="off">
+  <p id="boletim"></p>
+  <p id="aviso"></p>
+  <div id="onda"><b id="pontos">0</b><span id="veloc"></span><i id="equilibrio"><em></em></i></div>
+  <p id="dica"></p>
+  <button id="pausar" aria-label="Pausar">II</button>
+</section>
+
+<section id="fim" hidden>
+  <h2 id="fimTitulo"></h2>
+  <dl id="fimDados"></dl>
+</section>
+
+<section id="pausa" hidden>
+  <h2>Pausado</h2>
+  <button id="voltar">Voltar para a água</button>
+  <button id="som">Som ligado</button>
+  <button id="sair">Trocar de praia</button>
+  <table>
+    <tr><th>W ou ↑</th><td>Remar para a onda. Em pé: acelerar</td></tr>
+    <tr><th>S ou ↓</th><td>Remar para fora. Em pé: frear</td></tr>
+    <tr><th>A D ou ← →</th><td>Virar</td></tr>
+    <tr><th>Espaço</th><td>Saltar perto da crista</td></tr>
+    <tr><th>C</th><td>Trocar a câmera</td></tr>
+    <tr><th>R</th><td>Voltar ao pico</td></tr>
+  </table>
+</section>
+
+<div id="toque"><div id="alavanca"><i></i></div><button id="saltar">Saltar</button></div>
+<p id="erro" hidden></p>
+<script type="module" src="src/jogo.js"></script>
+</body>
+</html>

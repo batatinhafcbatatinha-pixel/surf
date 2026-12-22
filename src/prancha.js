@@ -1,0 +1,164 @@
+// Fisica do surfista. Sem desenho aqui: da para testar com node.
+import { G, clamp, mix, suave, curva } from './onda.js';
+
+const angulo = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+export class Prancha {
+  constructor(mar, sorte = Math.random) { this.mar = mar; this.sorte = sorte; this.avisos = []; this.voltar(); }
+
+  // Volta para o outside, perto do pico da proxima onda boa
+  voltar() {
+    const m = this.mar, H = m.cenario.altura_quebra_estimada_m;
+    const chega = o => (o.zq - o.z) / o.cq; // segundos ate quebrar
+    const vem = m.ondas.filter(o => chega(o) > 6 && chega(o) < 26).sort((a, b) => b.H - a.H)[0];
+    let zq = -300; while (zq < -15 && m.prof(zq) > H / 0.78) zq++;
+    const lado = this.sorte() < 0.5 ? -1 : 1, base = vem ? vem.x0 : 0;
+    this.x = base + lado * 6; this.z = (vem ? vem.zq : zq) - 5 + curva(this.x); m.foco = clamp(this.x, -70, 70);
+    this.y = m.altura(this.x, this.z).y; this.vx = this.vy = this.vz = 0;
+    this.rumo = Math.PI; // rumo 0 aponta para +z (praia); PI olha para o mar
+    this.modo = 'remando'; this.inclina = 0; this.agacha = 0; this.equilibrio = 1; this.tempo = 0;
+    this.remada = 0; this.girado = 0; this.jato = 0; this.tubo = 0; this.onda = null; this.s = m.sonda(this.x, this.z);
+  }
+
+  comecar() {
+    this.modo = 'surfando'; this.tempo = 0; this.equilibrio = 1; this.onda = this.s.onda;
+    this.volta = { pontos: 0, tempo: 0, dist: 0, max: 0, tubo: 0, manobras: [], altura: this.s.H };
+    this.arco = 0; this.multi = 1; this.avisos.push(['em pé', 0]);
+  }
+
+  ponto(nome, v) {
+    if (!this.volta) return; const p = Math.round(v * this.multi);
+    this.volta.pontos += p; this.volta.manobras.push(nome); this.multi = Math.min(3, this.multi + 0.2); this.avisos.push([nome, p]);
+  }
+
+  fim(motivo) {
+    const v = this.volta; this.volta = null; this.onda = null;
+    if (v) { if (motivo === 'caldo') v.pontos = Math.round(v.pontos * 0.6); v.motivo = motivo; this.ultima = v; }
+  }
+
+  cair() { if (this.modo === 'caldo') return; this.fim('caldo'); this.modo = 'caldo'; this.tempo = 0; this.avisos.push(['caldo', 0]); }
+
+  // entrada: { vira: -1..1 (direita positiva), frente: -1..1, pulo: bool }
+  passo(dt, ent) {
+    const m = this.mar, s = this.s = m.sonda(this.x, this.z); this.tempo += dt; this.jato = 0;
+    const fx = Math.sin(this.rumo), fz = Math.cos(this.rumo);
+    const vh = Math.hypot(this.vx, this.vz);
+    this.veloc = Math.hypot(vh, this.vy);
+    if (this.modo === 'ar') return this.voo(dt, ent, s);
+
+    // gravidade ao longo da superficie
+    let ax = G * s.ny * s.nx, az = G * s.ny * s.nz;
+    let rx = this.vx, rz = this.vz - s.uz;
+    let ao = rx * fx + rz * fz, la = rx * fz - rz * fx;
+
+    if (this.modo === 'caldo') {
+      const k = Math.exp(-1.6 * dt); this.vx *= k; this.vz = mix(s.b > 1 ? s.uz * 0.5 : 0, this.vz, k);
+      this.mover(dt, ax * 0.2, az * 0.2); this.y = mix(this.y, m.altura(this.x, this.z).y - 0.5 * Math.max(0, 1 - this.tempo / 2.2), 1 - Math.exp(-6 * dt));
+      return;
+    }
+
+    if (this.modo === 'remando') {
+      const rema = clamp(ent.frente, 0, 1); this.remada += dt * rema * 5;
+      this.rumo = angulo(this.rumo - ent.vira * 1.9 * dt);
+      // braco humano: cerca de 2 m/s no maximo; o resto quem da e a onda
+      ao += (rema * 5 * clamp(1 - ao / 2.3, 0, 1) - 0.12 * ao - 0.045 * ao * Math.abs(ao)) * dt; la *= Math.exp(-2.5 * dt);
+      this.inclina = mix(this.inclina, ent.vira * 0.15, 1 - Math.exp(-5 * dt));
+      this.vx = ao * fx + la * fz; this.vz = ao * fz - la * fx + s.uz;
+      this.mover(dt, ax, az); this.assentar(dt, true);
+      // a onda pegou a prancha: levanta
+      const paraPraia = fz > 0.3, desce = s.nz > 0.17 && s.onda && s.d > 0 && s.b < 1.05 && s.b > -9;
+      if (paraPraia && desce && this.vz > s.onda.c * 0.62 && s.H > 0.35) { this.vz = Math.max(this.vz, s.onda.c * 0.98); this.comecar(); }
+      if (this.z - curva(this.x) > -9) this.precisaVoltar = true;
+      return;
+    }
+
+    // surfando
+    const o = this.onda, v = this.volta, c = o ? o.c : 5;
+    v.tempo += dt; v.dist += vh * dt; v.max = Math.max(v.max, this.veloc);
+    let vira = ent.vira;
+    if (Math.abs(vira) < 0.08 && o) { // sem comando, a prancha procura a linha da onda
+      const lado = Math.sign(Math.abs(fx) > 0.15 ? fx : this.x - o.x0 || 1);
+      const alvoZ = clamp(c + (s.e - 0.5) * 5.5, 0.5, 14), sen = clamp(alvoZ / Math.max(vh, 4), -0.25, 0.92);
+      const alvo = lado * Math.acos(sen); vira = clamp(-angulo(alvo - this.rumo) * 1.5, -0.55, 0.55);
+    }
+    const giro = vira * clamp(0.9 + 0.27 * Math.abs(ao), 1.1, 3.1) * (ent.frente < -0.3 ? 1.25 : 1);
+    this.rumo = angulo(this.rumo - giro * dt);
+    const f2x = Math.sin(this.rumo), f2z = Math.cos(this.rumo);
+    ao = rx * f2x + rz * f2z; la = rx * f2z - rz * f2x;
+    const antes = Math.hypot(ao, la), solta = la * (1 - Math.exp(-8 * dt)); la -= solta;
+    // a borda devolve quase toda a velocidade lateral para a frente
+    ao = Math.sign(ao || 1) * Math.sqrt(Math.max(0, antes * antes - la * la)) - Math.abs(solta) * 0.10 * Math.sign(ao || 1);
+    const arrasto = ent.frente > 0.3 ? 0.030 : ent.frente < -0.3 ? 0.11 : 0.040;
+    ao -= (arrasto * ao * Math.abs(ao) + 0.12 * ao) * dt;
+    if (ent.frente > 0.3 && s.e > 0.25 && s.nz > 0.1) ao += 1.3 * dt; // bombear a prancha na parede
+    this.vx = ao * f2x + la * f2z; this.vz = ao * f2z - la * f2x + s.uz;
+    this.inclina = mix(this.inclina, clamp(vira * (0.45 + 0.05 * Math.abs(ao)), -1, 1), 1 - Math.exp(-9 * dt));
+    this.agacha = mix(this.agacha, clamp(Math.abs(vira) * 0.6 + (ent.frente > 0.3 ? 0.5 : 0) + (this.tubo > 0 ? 0.8 : 0), 0, 1), 1 - Math.exp(-8 * dt));
+    this.jato = Math.abs(vira) * clamp((Math.abs(ao) - 3) / 6, 0, 1);
+
+    const subindo = this.vy; this.mover(dt, ax, az);
+    const novo = m.altura(this.x, this.z), livre = this.y + subindo * dt - 0.5 * G * dt * dt;
+    const pulo = ent.pulo && !this.pulou && s.e > 0.55; this.pulou = ent.pulo;
+    if (pulo || (subindo > 1.5 && livre > novo.y + 0.03 && s.e > 0.8)) {
+      this.modo = 'ar'; this.tempo = 0; this.girado = 0; this.vy = Math.max(subindo, 0) + (pulo ? 2.1 : 0.4); this.y += 0.03; return;
+    }
+    this.assentar(dt, false);
+
+    // manobras: soma o arco enquanto vira para o mesmo lado
+    if (Math.sign(giro) === Math.sign(this.arco) && Math.abs(vira) > 0.35 && Math.abs(ent.vira) > 0.08) this.arco += giro * dt;
+    else {
+      const g = Math.abs(this.arco);
+      if (g > 1.25 && this.veloc > 3) this.ponto(this.arcoAlto > 0.72 ? 'batida' : g > 2 ? 'cutback' : 'rasgada', 60 * g * (0.6 + this.arcoAlto) * Math.max(0.6, s.H));
+      this.arco = Math.abs(ent.vira) > 0.08 ? giro * dt : 0; this.arcoAlto = 0;
+    }
+    this.arcoAlto = Math.max(this.arcoAlto || 0, s.e);
+
+    // tubo
+    if (o && s.b > 0.1 && s.b < 1.25 && s.d > 0 && s.d < 2.6 * s.H && m.teto(this.x, this.z, s.q, s.y, s.H)) { this.tubo += dt; v.tubo += dt; }
+    else { if (this.tubo > 0.45) this.ponto(`tubo ${this.tubo.toFixed(1)} s`, 260 * this.tubo); this.tubo = 0; }
+
+    // espuma derruba quem fica nela; velocidade ajuda a segurar
+    const naEspuma = o && s.onda === o && s.b > 1.15 && s.d > -1.2 * s.H && s.d < 1.7 * s.H;
+    this.equilibrio = clamp(this.equilibrio + (naEspuma ? -(0.34 + 0.16 * s.H) : 0.35) * dt, 0, 1);
+    if (this.equilibrio <= 0) return this.cair();
+    v.pontos += dt * (6 + this.veloc);
+    const zl = this.z - curva(this.x);
+    if (zl > -13) { this.fim('praia'); this.precisaVoltar = true; this.modo = 'remando'; }
+    else if (!o || !m.ondas.includes(o) || zl < o.z - 2.6 * s.H - 1.5 || zl > o.z + 24 || (vh < 1.3 && v.tempo > 1.5)) { this.fim('saiu'); this.modo = 'remando'; this.tempo = 0; }
+  }
+
+  voo(dt, ent, s) {
+    this.rumo = angulo(this.rumo - ent.vira * 4.4 * dt); this.girado += ent.vira * 4.4 * dt; this.vy -= G * dt;
+    this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt; this.inclina *= Math.exp(-3 * dt); this.agacha = mix(this.agacha, 0.8, 1 - Math.exp(-6 * dt));
+    const chao = this.mar.altura(this.x, this.z).y; if (this.y > chao) return;
+    this.y = chao; const queda = -this.vy, ar = this.tempo; this.modo = 'surfando';
+    const erro = Math.abs(angulo(Math.atan2(this.vx, this.vz) - this.rumo));
+    this.s = s; this.vy = 0; this.jato = 1;
+    if (erro > 1.25 && erro < 2.3 || queda > 9) return this.cair();
+    if (erro >= 2.3) this.rumo = angulo(this.rumo + Math.PI); // aterrissou de costas: troca a base
+    this.equilibrio = Math.max(0.25, this.equilibrio - queda * 0.05);
+    if (ar > 0.35) { const g = Math.round(Math.abs(this.girado) / Math.PI) * 180; this.ponto(g ? `aéreo ${g}` : 'aéreo', 180 * ar + g * 0.9); }
+  }
+
+  mover(dt, ax, az) { this.vx += ax * dt; this.vz += az * dt; this.x += this.vx * dt; this.z += this.vz * dt; }
+
+  assentar(dt, macio) {
+    const y = this.mar.altura(this.x, this.z).y, vy = clamp((y - this.y) / dt, -9, 9);
+    this.vy = mix(this.vy, vy, 1 - Math.exp(-(macio ? 10 : 25) * dt)); this.y = macio ? mix(this.y, y, 1 - Math.exp(-18 * dt)) : y;
+  }
+}
+
+// Piloto simples: usado nos testes e na tela de abertura
+export function piloto(p, t) {
+  const e = { vira: 0, frente: 0, pulo: false }, m = p.mar, zl = p.z - curva(p.x);
+  if (p.modo === 'remando') {
+    const o = m.ondas.filter(o => o.z < zl + 1 && Math.abs(zl - o.zq) < 11).sort((a, b) => b.z - a.z)[0]; if (!o) return e;
+    const falta = (zl - o.z) / o.c;
+    if (falta < 5.5) { const d = angulo(0.0 - p.rumo); e.vira = clamp(-d * 2, -1, 1); if (falta < 3.2 && Math.abs(d) < 0.5) e.frente = 1; }
+  } else if (p.modo === 'surfando') {
+    const lado = Math.sign(p.onda ? p.x - p.onda.x0 || 1 : 1);
+    if (p.volta.tempo < 1.6) e.vira = clamp(-angulo(lado * 1.05 - p.rumo) * 2, -1, 1);
+    e.frente = p.s.b > 0.4 ? 1 : 0;
+  }
+  return e;
+}

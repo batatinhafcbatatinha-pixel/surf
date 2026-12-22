@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Mar, curva } from '../src/onda.js';
+const C = JSON.parse(readFileSync(new URL('../dados/cenarios.json', import.meta.url)));
+const sorte = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const mar = (p, c, s = 7) => new Mar(p, C[p][c], sorte(s));
+const medio = v => v.reduce((a, b) => a + b, 0) / v.length;
+
+for (const p of ['torres', 'cidreira']) for (const c of ['pequeno', 'tipico', 'ressaca'])
+  test(`${p} ${c}: altura e intervalo batem com os dados`, () => {
+    const m = mar(p, c), vistas = new Set(m.ondas), H = [], t0 = m.t; let nasc = 0;
+    while (m.t - t0 < 600) { m.passo(0.05); for (const o of m.ondas) if (!vistas.has(o)) { vistas.add(o); H.push(o.H); nasc++; } }
+    // a altura significativa e a media do terco maior
+    const terco = medio(H.sort((a, b) => b - a).slice(0, Math.ceil(H.length / 3)));
+    const alvo = C[p][c];
+    assert.ok(Math.abs(terco / alvo.altura_quebra_estimada_m - 1) < 0.15, `Hs ${terco} x ${alvo.altura_quebra_estimada_m}`);
+    assert.ok(Math.abs(600 / nasc / alvo.periodo_s - 1) < 0.1, `T ${600 / nasc} x ${alvo.periodo_s}`);
+  });
+
+test('o labio passa por cima da base e abre tubo em Torres', () => {
+  const m = mar('torres', 'tipico'); let maior = 0;
+  for (let i = 0; i < 900; i++) {
+    m.passo(0.05);
+    for (const o of m.ondas) for (const dx of [0, 8, 16]) {
+      const b = m.estagio(o, o.x0 + dx); if (b < 0.3 || b > 0.9) continue;
+      const x = o.x0 + dx; let ant = -1e9, recuo = 0;
+      for (let q = o.z - 2; q < o.z + 5; q += 0.05) { const z = q + m.ponto(x, q).dz; recuo = Math.max(recuo, ant - z); ant = Math.max(ant, z); }
+      maior = Math.max(maior, recuo);
+    }
+  }
+  assert.ok(maior > 0.4, `dobra ${maior} m`);
+});
+
+test('superficie continua sob a prancha e sem NaN', () => {
+  const m = mar('cidreira', 'grande'); let salto = 0;
+  for (let i = 0; i < 200; i++) {
+    m.passo(0.1); let ant = null;
+    for (let z = -160; z < -20; z += 0.5) { const y = m.altura(3, z + curva(3)).y; assert.ok(Number.isFinite(y)); if (ant !== null) salto = Math.max(salto, Math.abs(y - ant)); ant = y; }
+  }
+  assert.ok(salto < 2.4, `salto ${salto}`);
+});

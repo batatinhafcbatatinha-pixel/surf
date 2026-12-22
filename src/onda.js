@@ -1,0 +1,161 @@
+// O mar. A mesma forma de onda existe aqui (fisica) e em GLSL (desenho): se mudar uma, mude a outra.
+// Eixos: y para cima, -z mar aberto (leste), +z praia, +x sul. Unidades: metros e segundos.
+export const G = 9.81;
+export const MAX_ONDAS = 10;
+
+// A: coeficiente do perfil de praia de Dean para areia fina (profundidade = A * distancia^(2/3)).
+// cav: quanto o labio se projeta. pico: distancia entre picos. corre: velocidade com que a onda abre de lado.
+export const PRAIAS = {
+  torres: { nome: 'Torres', A: 0.100, bancos: [[92, 0.45, 20]], cav: [0.35, 1.05], pico: [105, 165], corre: [5.2, 7.4] },
+  cidreira: { nome: 'Cidreira', A: 0.086, bancos: [[70, 0.35, 16], [150, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [5.4, 8.2] },
+};
+
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const mix = (a, b, t) => a + (b - a) * t;
+export const suave = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// Desenho da linha da praia: tudo (fundo, crista e areia) acompanha esta curva.
+export const curva = x => 5 * Math.sin(x / 140) + 2 * Math.sin(x / 53 + 1);
+
+export class Mar {
+  constructor(praia, cenario, sorte = Math.random) {
+    this.sorte = sorte; this.t = 0; this.ondas = []; this.vento = 5; this.ventoDir = [0.3, 0.95];
+    this.trocar(praia, cenario, true);
+  }
+
+  trocar(praia, cenario, povoar) {
+    this.praia = PRAIAS[praia]; this.cenario = cenario;
+    if (povoar) {
+      this.ondas = []; this.proxima = 0; this.naSerie = 0;
+      for (let i = 0; i < 70 / 0.1; i++) this.passo(0.1);
+    }
+  }
+
+  prof(z) { // z ja descontado de curva(x)
+    const d = Math.max(0, -z); let h = this.praia.A * Math.cbrt(d * d);
+    for (const [c, a, l] of this.praia.bancos) h -= a * Math.exp(-(((d - c) / l) ** 2));
+    return Math.max(h, 0.02);
+  }
+
+  vel(z, H) { return Math.max(2, Math.sqrt(G * (this.prof(z) + 0.5 * H))); }
+
+  nascer() {
+    const s = this.sorte, p = this.praia;
+    if (this.naSerie <= 0) this.naSerie = 6 + Math.floor(s() * 6); // series: ondas maiores no meio do grupo
+    const fase = this.naSerie-- / 9, grupo = 0.72 + 0.36 * Math.sin(Math.PI * clamp(fase, 0, 1));
+    const H = clamp(this.cenario.altura_quebra_estimada_m * grupo * (0.88 + 0.24 * s()), 0.4, 7);
+    let zq = -400; while (zq < -12 && this.prof(zq) > H / 0.78) zq += 1;
+    const o = {
+      z: -320, H, zq, cq: this.vel(zq, H), S: mix(...p.pico, s()), x0: (this.foco || 0) + (s() - 0.5) * 44,
+      cp: mix(...p.corre, s()) * Math.sqrt(clamp(H / 1.7, 0.6, 1.7)), cav: mix(...p.cav, s()),
+      tb: 0.95 * Math.sqrt(H / 1.8), tq: -99, c: 6, sem: s() * 100,
+    };
+    this.ondas.push(o);
+    this.proxima = this.cenario.periodo_s * (0.82 + 0.36 * s());
+  }
+
+  passo(dt) {
+    this.t += dt; this.proxima -= dt;
+    if (this.proxima <= 0 && this.ondas.length < MAX_ONDAS) this.nascer();
+    for (const o of this.ondas) {
+      o.c = Math.min(this.vel(o.z, o.H), o.z < o.zq - 60 ? 7.5 : 9);
+      const antes = o.z < o.zq; o.z += o.c * dt;
+      o.tq = antes ? (o.z - o.zq) / o.cq : o.tq + dt;
+    }
+    this.ondas = this.ondas.filter(o => o.z < 9);
+  }
+
+  // Estagio da quebra: <0 armando, 0 a 1 labio caindo, >1 espuma.
+  estagio(o, x) {
+    const r = x - o.x0, k = r - o.S * Math.round(r / o.S);
+    return (o.tq - (Math.sqrt(k * k + 9) - 3) / o.cp) / o.tb;
+  }
+
+  local(o, x) {
+    const h = this.prof(o.z), b = this.estagio(o, x);
+    const env = 0.86 + 0.14 * Math.cos(2 * Math.PI * (x - o.x0) / o.S);
+    const cresce = mix(0.5, 1, suave(-26, -1, b)) * suave(-320, -270, o.z);
+    const post = suave(0.95, 1.7, b);
+    const inteira = Math.min(o.H * env * cresce, 1.05 * h + 0.12);
+    const quebrada = Math.min(o.H * env * 0.62, 0.5 * h + 0.06) * suave(8, -10, o.z);
+    return { b, post, H: mix(inteira, quebrada, post) };
+  }
+
+  // Ponto q (posicao em repouso) -> altura y e avanco dz
+  ponto(x, q, saida = {}) {
+    let y = 0, dz = 0;
+    for (const o of this.ondas) {
+      const d = q - o.z; if (d < -70 || d > 45) continue;
+      const { b, post, H } = this.local(o, x);
+      const arma = suave(-7, 0.4, b);
+      const wf = mix(2.6 * H + 5, 0.85 * H + 0.12, arma), wb = mix(3.4 * H + 6, 2.3 * H + 0.8, arma);
+      const w = d > 0 ? wf : wb, ch = Math.cosh(clamp(d / w, -12, 12)), e = 1 / (ch * ch);
+      const joga = suave(-0.7, 0.75, b) * (1 - post) * o.cav, cai = suave(0.05, 1, b) * (1 - post);
+      const m = (d - 0.3 * wf) / (0.24 * wf), ponta = Math.exp(-m * m);
+      const v = (d - 2.1 * wf) / (1.3 * wf);
+      y += H * (e - 0.13 * arma * Math.exp(-v * v) - ponta * cai * 0.86);
+      dz += H * (1.1 * joga * e * e * e + ponta * cai * 0.85 * o.cav);
+    }
+    saida.y = y + this.marola(x, q); saida.dz = dz; return saida;
+  }
+
+  // Marola do vento: some de componentes; a mesma lista vai para o shader.
+  marola(x, z) {
+    let y = 0; const f = suave(2, -25, z);
+    for (const m of this.comps) y += m[2] * Math.sin(m[0] * x + m[1] * z - m[3] * this.t + m[4]);
+    return y * f;
+  }
+
+  get comps() {
+    if (this._v === this.vento && this._d === this.ventoDir[0]) return this._c;
+    this._v = this.vento; this._d = this.ventoDir[0];
+    const a = Math.atan2(this.ventoDir[1], this.ventoDir[0]), f = clamp(this.vento / 10, 0.12, 1.7);
+    this._c = [[14, 0.0, 0.062], [9.1, 0.5, 0.045], [6.3, -0.45, 0.032], [4.2, 0.9, 0.018], [2.9, -0.8, 0.011]].map(([L, da, amp], i) => {
+      const k = 2 * Math.PI / L; return [k * Math.cos(a + da), k * Math.sin(a + da), amp * f, Math.sqrt(G * k), i * 1.7];
+    });
+    return this._c;
+  }
+
+  // Superficie sob o ponto do mundo (x, z): folha de baixo, onde a prancha anda.
+  altura(x, z) {
+    const zl = z - curva(x), p = {}; let q = zl;
+    this.ponto(x, q, p); if (p.dz < 0.01) return { y: p.y, q };
+    let qa = q, ea = p.dz, ya = p.y;
+    for (let i = 0; i < 160; i++) {
+      q -= 0.07; this.ponto(x, q, p); const er = q + p.dz - zl;
+      if (er <= 0) { const f = ea / (ea - er); return { y: mix(ya, p.y, f), q: mix(qa, q, f) }; }
+      qa = q; ea = er; ya = p.y;
+    }
+    return { y: p.y, q };
+  }
+
+  // Tem labio por cima? Procura outra folha mais alta no mesmo ponto.
+  teto(x, z, q0, y0, H) {
+    const zl = z - curva(x), p = {}; let ant = -1;
+    for (let q = q0 - 0.15; q > q0 - 3.4 * H; q -= 0.12) {
+      this.ponto(x, q, p); const er = q + p.dz - zl;
+      if (ant < 0 && er > 0 || ant > 0 && er <= 0) { if (p.y > y0 + 0.4 * H) return true; }
+      ant = er;
+    }
+    return false;
+  }
+
+  // Tudo o que a prancha precisa saber no ponto
+  sonda(x, z) {
+    const e = 0.18, s = this.altura(x, z);
+    const nx = (this.altura(x - e, z).y - this.altura(x + e, z).y) / (2 * e);
+    const nz = (this.altura(x, z - e).y - this.altura(x, z + e).y) / (2 * e);
+    const l = Math.hypot(nx, 1, nz); s.nx = nx / l; s.ny = 1 / l; s.nz = nz / l;
+    s.onda = null; s.uz = 0; s.b = -99; s.H = 0; s.e = 0; s.d = 99;
+    for (const o of this.ondas) {
+      const d = s.q - o.z; if (Math.abs(d) >= Math.abs(s.d) || d < -9 || d > 14) continue;
+      const L = this.local(o, x); s.onda = o; s.d = d; s.b = L.b; s.H = L.H;
+s.e = clamp(s.y / Math.max(L.H, 0.2), 0, 1);
+      // conservacao de massa em agua rasa: u = c * eta / (h + eta); na crista que quebra chega perto de c
+      const eta = Math.max(s.y, -0.2), h = this.prof(s.q), arma = suave(-4, 0.2, L.b);
+      s.uz = o.c * clamp(eta / (h + Math.max(eta, 0)) * (1 + 0.6 * arma * s.e), -0.2, 0.95);
+      if (L.post > 0.5 && d > -1 && d < 2 * L.H) s.uz = 0.85 * o.c;
+    }
+    return s;
+  }
+}

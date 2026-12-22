@@ -1,0 +1,9 @@
+{
+  "name": "surf-gaucho",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node servir.js",
+    "test": "node --test testes/"
+  }
+}
