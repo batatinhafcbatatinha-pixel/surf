@@ -22,5 +22,6 @@ export class Som {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f).connect(g).connect(this.geral); s.start(t, Math.random() * 3); s.stop(t + dur);
   }
   trovao(forte) { this.estouro(120 + forte * 260, 0.5 + forte * 0.6, 2.6 + (1 - forte) * 2); }
+  mao(f) { this.estouro(1500 + 900 * f, 0.05 + 0.09 * f, 0.16 + 0.08 * f); }
   caldo() { this.estouro(900, 0.7, 1.4); }
 }

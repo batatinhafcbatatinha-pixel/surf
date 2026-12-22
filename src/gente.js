@@ -1,0 +1,77 @@
+// Corpo humano em malha (MakeHuman, CC0; ver ferramentas/corpo.py). Aqui o esqueleto vira 23 matrizes:
+// os membros alcancam o alvo com o comprimento de verdade do corpo, sem esticar.
+import { V } from './gl.js';
+import { clamp, mix } from './onda.js';
+
+export const N_OSSOS = 23;
+export let DADOS = null;
+export async function carregarCorpo() {
+  const [j, b] = await Promise.all([fetch('dados/corpo.json').then(r => r.json()), fetch('dados/corpo.bin').then(r => r.arrayBuffer())]);
+  const t = { p: Int16Array, n: Int8Array, o: Uint8Array, i: Uint16Array }, p = {};
+  for (const k in j.partes) { const [o, n] = j.partes[k], T = k === 'osso' || k === 'peso' || k === 'pinta' ? t.o : t[k[0]]; p[k] = new T(b, o, n); }
+  return DADOS = { n: j.n, p, juntas: preparar(j.juntas) };
+}
+
+// ---- contas com matriz 3x3 em colunas [x, y, z] ----
+const quadro = (eixo, ref) => { const y = V.uni(eixo); let z = V.men(ref, V.vez(y, V.esc(ref, y))); if (Math.hypot(...z) < 1e-3) z = V.cru(y, Math.abs(y[0]) < 0.8 ? [1, 0, 0] : [0, 0, 1]); z = V.uni(z); return [V.cru(y, z), y, z]; };
+const gira = (m, v) => [0, 1, 2].map(i => m[0][i] * v[0] + m[1][i] * v[1] + m[2][i] * v[2]);
+const leva = (P, R) => { const c = [[R[0][0], R[1][0], R[2][0]], [R[0][1], R[1][1], R[2][1]], [R[0][2], R[1][2], R[2][2]]]; return c.map(v => gira(P, v)); }; // P * R transposta
+const girar = (v, e, a) => { const c = Math.cos(a), s = Math.sin(a); return V.mais(V.mais(V.vez(v, c), V.vez(V.cru(e, v), s)), V.vez(e, V.esc(e, v) * (1 - c))); };
+const med = (a, b, t = 0.5) => V.mix(a, b, t), dist = (a, b) => Math.hypot(...V.men(a, b));
+
+function preparar(todas) {
+  const s = {};
+  for (const k in todas) {
+    const J = { ...todas[k], raio: todas[k].raio[0] }, L = ['R', 'L']; J.quadril = med(J.coxaR, J.coxaL);
+    J.r = L.map(l => {
+      const dir = l === 'R' ? 1 : -1, eixo = V.men(J['dedo' + l], J['pulso' + l]), costas = V.vez(V.cru(eixo, V.men(J['indicador' + l], J['minimo' + l])), dir), pe = V.men(J['pe' + l], J['tornozelo' + l]);
+      return { clav: quadro(V.men(J['ombro' + l], J['clavicula' + l]), [0, 1, 0]), braco: quadro(V.men(J['cotovelo' + l], J['ombro' + l]), [0, 0, -1]), ante: quadro(V.men(J['pulso' + l], J['cotovelo' + l]), [0, 0, -1]), mao: quadro(eixo, costas), costas: V.uni(costas),
+        coxa: quadro(V.men(J['joelho' + l], J['coxa' + l]), [0, 0, 1]), canela: quadro(V.men(J['tornozelo' + l], J['joelho' + l]), [0, 0, 1]), pe: quadro([pe[0], 0, pe[2]], [0, 1, 0]),
+        l: [dist(J['ombro' + l], J['cotovelo' + l]), dist(J['cotovelo' + l], J['pulso' + l]), dist(J['coxa' + l], J['joelho' + l]), dist(J['joelho' + l], J['tornozelo' + l])] };
+    });
+    s[k] = J;
+  }
+  return s;
+}
+function dobra(a, b, l1, l2, para) {
+  const d = V.men(b, a), D = clamp(Math.hypot(...d), Math.abs(l1 - l2) + 0.02, (l1 + l2) * 0.998), u = V.uni(d), x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), p = V.uni(V.men(para, V.vez(u, V.esc(para, u))));
+  return [V.mais(V.mais(a, V.vez(u, x)), V.vez(p, h)), V.mais(a, V.vez(u, D))];
+}
+const EU = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+
+// q: { h, cimaH, dirH, cimaP, dirP, olha, topo, pes: [{ alvo, dir, alto, joelho }], maos: [{ alvo, dir, costas, cotovelo, fecha }] }; lado 0 e o direito
+export function esqueleto(J, q, sai = new Float32Array(N_OSSOS * 12), em = 0) {
+  const G = Array(N_OSSOS), T = Array(N_OSSOS); // giro e pivo: ponto = T + G * (descanso - pivo de descanso)
+  const poe = (i, g, piv, onde) => { G[i] = g; T[i] = V.men(onde, gira(g, piv)); }, em1 = (i, p) => V.mais(T[i], gira(G[i], p));
+  const tronco = (cima, dir) => { const f = V.cru(cima, dir), m = quadro(cima, f); return m; }; // no descanso o tronco ja e a identidade
+  const g0 = tronco(q.cimaH, q.dirH), g2 = tronco(q.cimaP, q.dirP), cb = quadro(q.topo, q.olha);
+  const meio = (a, b, t) => quadro(V.mix(a[1], b[1], t), V.mix(a[2], b[2], t));
+  poe(0, g0, J.quadril, q.h); poe(1, meio(g0, g2, 0.5), J.ventre, em1(0, J.ventre)); poe(2, g2, J.peito, em1(1, J.peito));
+  poe(3, meio(g2, cb, 0.5), J.pescoco, em1(2, J.pescoco)); poe(4, cb, J.cabeca, em1(3, J.cabeca));
+  ['R', 'L'].forEach((l, i) => {
+    const r = J.r[i], m = q.maos[i], p = q.pes[i];
+    const c0 = em1(2, J['clavicula' + l]), o0 = em1(2, J['ombro' + l]), sobe = V.uni(V.men(m.alvo, o0)), ec = V.uni(V.men(o0, c0)), clav = V.uni(V.mais(ec, V.vez(sobe, 0.22)));
+    poe(19 + i, leva(quadro(clav, g2[1]), quadro(gira(g2, V.men(J['ombro' + l], J['clavicula' + l])), g2[1])), [0, 0, 0], [0, 0, 0]);
+    { const k = G[19 + i]; G[19 + i] = g2.map(v => gira(k, v)); T[19 + i] = V.men(c0, gira(G[19 + i], J['clavicula' + l])); }
+    const om = em1(19 + i, J['ombro' + l]), [cot, pul] = dobra(om, m.alvo, r.l[0], r.l[1], m.cotovelo), pl = V.vez(m.cotovelo, 1);
+    poe(11 + i, leva(quadro(V.men(cot, om), pl), r.braco), J['ombro' + l], om); poe(13 + i, leva(quadro(V.men(pul, cot), pl), r.ante), J['cotovelo' + l], cot);
+    const ant = V.uni(V.men(pul, cot)), md = V.uni(m.dir), mao = leva(quadro(md, m.costas), r.mao), c1 = gira(G[13 + i], r.costas), plano = v => V.uni(V.men(v, V.vez(ant, V.esc(v, ant)))), a = plano(c1), b = plano(gira(mao, r.costas));
+    const tor = clamp(Math.atan2(V.esc(V.cru(a, b), ant), V.esc(a, b)), -2.4, 2.4);
+    poe(15 + i, G[13 + i].map(v => girar(v, ant, tor * 0.6)), J['meio' + l], em1(13 + i, J['meio' + l])); poe(17 + i, mao, J['pulso' + l], pul);
+    const lat = V.uni(V.cru(gira(mao, r.costas), md)); poe(21 + i, mao.map(v => girar(v, lat, -(m.fecha || 0))), J['dedo' + l], em1(17 + i, J['dedo' + l]));
+    const cx = em1(0, J['coxa' + l]), [jo, tor2] = dobra(cx, p.alvo, r.l[2], r.l[3], p.joelho);
+    poe(5 + i, leva(quadro(V.men(jo, cx), p.joelho), r.coxa), J['coxa' + l], cx); poe(7 + i, leva(quadro(V.men(tor2, jo), p.joelho), r.canela), J['joelho' + l], jo); poe(9 + i, leva(quadro(p.dir, p.alto), r.pe), J['tornozelo' + l], tor2);
+  });
+  for (let i = 0; i < N_OSSOS; i++) for (let k = 0; k < 3; k++) { const o = em + i * 12 + k * 4; sai[o] = G[i][0][k]; sai[o + 1] = G[i][1][k]; sai[o + 2] = G[i][2][k]; sai[o + 3] = T[i][k]; }
+  return sai;
+}
+
+// Troca de pose sem estalo: por um instante, cada osso vem de onde estava
+export function mistura(de, para, t, O) {
+  const r = new Float32Array(para.length);
+  for (let i = 0; i < r.length; i += 12) {
+    const c = [0, 1, 2].map(j => [0, 1, 2].map(k => mix(de[i + k * 4 + j], para[i + k * 4 + j], t))), y = V.uni(c[1]), z = V.uni(V.men(c[2], V.vez(y, V.esc(c[2], y)))), x = V.cru(y, z);
+    for (let k = 0; k < 3; k++) { r[i + k * 4] = x[k]; r[i + k * 4 + 1] = y[k]; r[i + k * 4 + 2] = z[k]; r[i + k * 4 + 3] = mix(de[i + k * 4 + 3] + O[k], para[i + k * 4 + 3], t); }
+  }
+  return r;
+}

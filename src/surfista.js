@@ -1,5 +1,4 @@
-// Corpo do surfista. Os ossos saem daqui; a pele e uma superficie continua calculada no shader (CORPO_F),
-// entao ombro, quadril, joelho e tornozelo se fundem em vez de parecerem pecas encostadas.
+// Pose do surfista: para onde vao tronco, cabeca, maos e pes. O corpo em malha (gente.js) alcanca esses alvos.
 import { V, M } from './gl.js';
 import { mix, clamp, suave } from './onda.js';
 
@@ -50,10 +49,11 @@ export function pose(s, t, mem, mar, dt) {
 
   if (anda) { // de pe no raso, prancha debaixo do braco direito
     const f = s.passada, n = mem.passo = mix(mem.passo || 0, clamp(Math.hypot(s.vx, s.vz) / 2, 0, 1), k1(6)), sn = Math.sin(f), cs = Math.cos(f);
-    prancha = M.base(U, R, F, P([0.33, 0.86, 0.10])); hip = [0, 0.87 - 0.025 * n * (1 - Math.cos(2 * f)) / 2, 0]; pei = [0, 1.28, 0.03 + 0.03 * n]; cab = [0, 1.54, 0.06 + 0.03 * n];
+    const Xp = V.uni(V.mais(V.vez(U, 0.99), V.vez(R, -0.15))); prancha = M.base(Xp, V.cru(F, Xp), F, P([0.265, 1.02, 0.10])); // de lado, encostada no corpo: o braco passa por fora
+    hip = [0, 0.935 - 0.035 * n * (1 + Math.cos(2 * f)) / 2 * 0.4 - 0.03 * n * Math.abs(sn), 0]; pei = [0, 1.37, 0.01 + 0.04 * n]; cab = [0, 1.65, 0.04 + 0.05 * n];
     latH = [1, 0, 0.12 * n * sn]; latP = [1, 0, -0.10 * n * sn]; olha = [0, -0.06, 1]; joelho = [0, 0.1, 1];
-    peF = [0.09, 0.07 + 0.13 * n * Math.max(0, cs), 0.30 * n * sn]; peT = [-0.09, 0.07 + 0.13 * n * Math.max(0, -cs), -0.30 * n * sn];
-    maoF = [0.35, 0.80, 0.10]; maoT = [-0.27, 0.80, 0.05 + 0.26 * n * sn]; cotF = [0.5, 0, -1]; cotT = [-0.2, 0, -1]; Pc = P; mem.quadril = mem.peito = mem.cabeca = mem.maoF = mem.maoT = null;
+    peF = [0.10, 0.075 + 0.13 * n * Math.max(0, cs), 0.30 * n * sn]; peT = [-0.10, 0.075 + 0.13 * n * Math.max(0, -cs), -0.30 * n * sn];
+    maoF = [0.375, 0.805, 0.08]; maoT = [-0.27, 0.80, 0.05 + 0.26 * n * sn]; cotF = [1, 0.1, -0.35]; cotT = [-0.2, 0, -1]; Pc = P; mem.quadril = mem.peito = mem.cabeca = mem.maoF = mem.maoT = null;
   } else if (s.modo === 'remando' || caldo) {
     if (caldo) {
       const g = t * 4.6, cs = Math.cos(g), sn = Math.sin(g), ox = s.x + 0.4 * Math.sin(t * 3), oy = s.y + 0.25, oz = s.z;
@@ -99,9 +99,13 @@ export function pose(s, t, mem, mar, dt) {
   const dJ = D(joelho), pernas = [[peF, 1], [peT, -1]].map(([pe, d]) => { const a = V.mais(h, V.vez(LH, d * 0.085)), t = V.mais(P(pe), s.modo === 'surfando' || ar ? V.vez(U, 0.045) : [0, 0, 0]); return [a, dobra(a, t, 0.43, 0.42, V.mais(dJ, V.vez(F, d * (s.modo === 'surfando' || ar ? 0.40 : 0)))), t]; });
   const bracos = [[maoF, 1, cotF], [maoT, -1, cotT]].map(([mao, d, cot]) => { const a = V.mais(V.mais(p, V.vez(LP, d * 0.185)), V.vez(eixo, 0.055)); let m = cabe(Pc(mao), 0.08); const v = V.men(m, a), l = Math.hypot(...v); if (l > 0.53) m = V.mais(a, V.vez(v, 0.53 / l)); return [a, dobra(a, m, 0.285, 0.26, D(cot)), m]; });
   for (const [a, j] of pernas) oss(a, j, 0.088, 0.054); for (const [, j, t] of pernas) oss(j, t, 0.053, 0.034);
-  const emPe = s.modo === 'surfando' || ar; for (const [, j, t] of pernas) { const dir = anda ? F : emPe ? V.uni(V.mais(R, V.vez(F, 0.25))) : V.uni(V.mais(V.men(t, j), V.vez(U, -0.2))); oss(V.mais(t, V.vez(dir, emPe ? -0.055 : 0)), V.mais(t, V.vez(dir, 0.15)), 0.036, 0.024); }
+  const emPe = s.modo === 'surfando' || ar; const pes = [], maos = [], d2 = i => i ? -1 : 1, lat = V.uni(D([1, 0, 0])); // mao e pe tem lado: para cima e onde fica o polegar ou o dedao
+  for (const [i, [, j, t]] of pernas.entries()) { const cn = V.uni(V.men(t, j)), fr = V.cru(lat, cn), an = mix(0.35, 1.45, mem.senta || 0), livre = !anda && !emPe, dir = anda ? F : emPe ? V.uni(V.mais(R, V.vez(F, i ? 0.10 : 0.42))) : V.uni(V.mais(V.vez(cn, Math.cos(an)), V.vez(fr, Math.sin(an))));
+    const alto = livre ? V.uni(V.men(V.vez(fr, Math.cos(an)), V.vez(cn, Math.sin(an)))) : U; pes[i] = { alvo: t, dir, alto, joelho: V.mais(dJ, V.vez(F, d2(i) * (emPe ? 0.40 : 0))) }; oss(V.mais(t, V.vez(dir, -0.055)), V.mais(t, V.vez(dir, 0.15)), 0.036, 0.024); }
   for (const [a, c] of bracos) oss(a, c, 0.056, 0.040); for (const [, c, m] of bracos) oss(c, m, 0.040, 0.026);
-  for (const [, c, m] of bracos) { const d = V.uni(V.men(m, c)); oss(m, V.mais(m, V.vez(d, 0.105)), 0.030, 0.020); }
+  const ponta = [];
+  for (const [i, [, c, m]] of bracos.entries()) { const segura = anda && !i, d = segura ? V.uni(V.mais(V.vez(R, -0.95), V.vez(U, -0.10))) : V.uni(V.men(m, c)); let costas = emPe ? V.uni(V.mais(Uc, V.vez(d, 0.25))) : anda ? V.vez(R, i ? -1 : 1) : V.uni(V.mais(U, V.vez(F, 0.7 * (1 - (mem.senta || 0))))); if (caldo) costas = V.uni(D([0, 1, 0])); if (segura) costas = V.vez(U, -1); // a mao segura a borda por baixo
+    maos[i] = { alvo: m, dir: d, costas, cotovelo: D(i ? cotT : cotF), fecha: segura ? 1.1 : emPe ? 0.12 : 0.22 }; oss(m, V.mais(m, V.vez(d, 0.15)), 0.030, 0.020); ponta.push(V.mais(m, V.vez(d, 0.10))); }
   const eF = [prancha[8], prancha[9], prancha[10]], eO = [prancha[12], prancha[13], prancha[14]]; oss(V.mais(eO, V.vez(eF, 0.72)), V.mais(eO, V.vez(eF, -0.78)), 0.12, 0.17);
-  return { prancha, A: new Float32Array(A), B: new Float32Array(Bb), centro: V.vez(V.mais(V.mais(h, p), V.mix(pernas[0][2], pernas[1][2], 0.5)), 1 / 3), olha: ol, topo: topoC };
+  return { maos: ponta, cab: q, pe: pernas[0][2], pes, maosPose: maos, emPe, h, LH, LP, eixo, baixo: s.modo === 'remando' ? V.uni(V.mix(V.mix(eixo, F, 0.75), eixo, mem.senta || 0)) : eixo, prancha, A: new Float32Array(A), B: new Float32Array(Bb), centro: V.vez(V.mais(V.mais(h, p), V.mix(pernas[0][2], pernas[1][2], 0.5)), 1 / 3), olha: ol, topo: topoC };
 }
