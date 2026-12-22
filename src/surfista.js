@@ -1,14 +1,9 @@
-// Corpo articulado: membros arredondados com cinematica inversa simples nos joelhos e cotovelos.
+// Corpo do surfista. Os ossos saem daqui; a pele e uma superficie continua calculada no shader (CORPO_F),
+// entao ombro, quadril, joelho e tornozelo se fundem em vez de parecerem pecas encostadas.
 import { V, M } from './gl.js';
-import { mix, clamp } from './onda.js';
+import { mix, clamp, suave } from './onda.js';
 
-const PELE = [0.42, 0.235, 0.15], NEO = [0.018, 0.02, 0.024], CAB = [0.03, 0.02, 0.014];
-
-export function malhaMembro() { // eixo y de 0 a 1, raio 1, pontas redondas
-  const v = [], n = 12, k = 10, p = (i, j) => { const a = i / n * 6.2832, t = j / k, r = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t * 2 - 1), 5)), 0.5) * (1 - t * 0.20); return [Math.cos(a) * r, t, Math.sin(a) * r]; };
-  for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = p(i, j), b = p(i, j + 1), c = p(i + 1, j + 1), d = p(i + 1, j), nn = q => V.uni([q[0], (q[1] - 0.5) * 0.7, q[2]]); for (const q of [a, b, c, a, c, d]) v.push(...q, ...nn(q)); }
-  return new Float32Array(v);
-}
+export const OSSOS = 18; // 17 do corpo + a prancha, que so entra na sombra
 export function malhaPrancha() { // z para o bico; 1,85 m
   const v = [], n = 22, L = 1.85, sec = i => { const t = i / n, z = (t - 0.5) * L, w = 0.245 * Math.pow(Math.sin(Math.PI * clamp(0.13 + t * 0.87, 0, 1)), 0.62) * (t > 0.97 ? 0.35 : 1), rock = 0.13 * Math.pow(Math.max(0, t - 0.5) * 2, 2.4) + 0.045 * Math.pow(Math.max(0, 0.5 - t) * 2, 2); return { z, w, y: rock, e: 0.030 * Math.sin(Math.PI * clamp(t, 0.06, 0.95)) }; };
   const cor = t => t < 0.24 ? [0.50, 0.045, 0.03] : [0.80, 0.77, 0.68];
@@ -18,50 +13,89 @@ export function malhaPrancha() { // z para o bico; 1,85 m
   return new Float32Array(v);
 }
 
+
 function dobra(a, b, l1, l2, para) { // junta do meio entre a e b
-  const d = V.men(b, a), D = Math.min(Math.hypot(...d), (l1 + l2) * 0.999), u = V.uni(d), x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  const d = V.men(b, a), D = clamp(Math.hypot(...d), 0.05, (l1 + l2) * 0.995), u = V.uni(d), x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
   const p = V.uni(V.men(para, V.vez(u, V.esc(para, u)))); return V.mais(V.mais(a, V.vez(u, x)), V.vez(p, h));
 }
+const pondera = (a, b, w) => V.mix(a, b, clamp(w, 0, 1));
 
-// Devolve a matriz da prancha e a lista de membros [a, b, raio, cor, achatado]
-export function pose(s, t, mem) {
-  const n = [s.s.nx, s.s.ny, s.s.nz], F0 = [Math.sin(s.rumo), 0, Math.cos(s.rumo)], ar = s.modo === 'ar';
-  const cima = ar ? V.uni([s.vx * -0.02, 1, s.vz * -0.02]) : n; mem.n = V.uni(V.mix(mem.n || cima, cima, 0.25));
-  let F = V.uni(V.men(F0, V.vez(mem.n, V.esc(F0, mem.n)))); if (ar) F = V.uni(V.mais(F, [0, clamp(s.vy * 0.10, -0.5, 0.5), 0]));
-  let R = V.uni(V.cru(F, mem.n)); const lean = s.inclina * 0.62, c = Math.cos(lean), k = Math.sin(lean);
-  let U = V.cru(R, F); const R2 = V.men(V.vez(R, c), V.vez(U, k)); U = V.uni(V.mais(V.vez(U, c), V.vez(R, k))); R = R2;
-  const caldo = s.modo === 'caldo';
-  const O = [s.x, s.y + 0.02 + Math.abs(lean) * 0.03, s.z], P = (r, u, f) => [O[0] + R[0] * r + U[0] * u + F[0] * f, O[1] + R[1] * r + U[1] * u + F[1] * f, O[2] + R[2] * r + U[2] * u + F[2] * f];
-  const m = []; let prancha = M.base(V.vez(R, -1), U, F, O);
-  const L = (a, b, r, cor, ach = 1) => m.push([a, b, r, cor, ach]);
-  if (s.modo === 'remando' || caldo) {
-    const g = caldo ? t * 5 : 0, sob = caldo ? 0.35 : 0, w = caldo ? (a, b, d) => { const cs = Math.cos(g), sn = Math.sin(g); return [s.x + a + 0.9 * sn * 0.3, s.y + sob + 0.1 + b * cs - d * sn * 0.6, s.z + b * sn * 0.6 + d * cs]; } : P;
-    if (caldo) prancha = M.base([Math.cos(g * 0.7), 0, Math.sin(g * 0.7)], [0, 1, 0], [-Math.sin(g * 0.7), 0, Math.cos(g * 0.7)], [s.x + 1.5, s.y + 0.25 + 0.2 * Math.sin(g), s.z - 0.8]);
-    const senta = !caldo && s.rema < 0.05 && Math.abs(s.vz) < 2.2 ? 1 : 0; mem.senta = mix(mem.senta || 0, senta, 0.06); const q = mem.senta;
-    const hip = w(0, mix(0.14, 0.13, q), mix(-0.22, -0.18, q)), pei = w(0, mix(0.27, 0.58, q), mix(0.26, -0.10, q)), cab = w(0, mix(0.44, 0.84, q), mix(0.42, -0.06, q));
-    L(hip, pei, 0.155, NEO, 0.7); L(V.mix(pei, hip, 0.05), V.mix(pei, cab, 0.6), 0.06, PELE); L(V.mais(cab, V.vez(U, -0.05)), V.mais(cab, V.vez(U, 0.06)), 0.092, PELE); L(V.mais(cab, V.vez(F, -0.018)), V.mais(V.mais(cab, V.vez(F, -0.022)), V.vez(U, 0.085)), 0.098, CAB);
-    for (const d of [-1, 1]) {
-      const f = s.remada * 1.25 + (d > 0 ? Math.PI : 0), om = w(d * 0.19, mix(0.27, 0.54, q), mix(0.26, -0.10, q));
-      const mao = V.mix(w(d * 0.36, 0.10 + 0.30 * Math.max(-0.75, Math.sin(f)), 0.28 + 0.52 * Math.cos(f)), w(d * 0.26, 0.10, 0.12), q), cot = dobra(om, mao, 0.30, 0.29, V.mais(V.vez(U, 0.6), V.vez(R, d))); L(om, cot, 0.052, NEO); L(cot, mao, 0.042, PELE);
-      const jo = V.mix(w(d * 0.10, 0.10, -0.62), w(d * 0.33, 0.06, 0.12), q), pe = V.mix(w(d * 0.11, 0.13, -1.02), w(d * 0.36, -0.34, 0.06), q); L(hip, jo, 0.082, NEO); L(jo, pe, 0.056, PELE);
-    }
-    return { prancha, membros: m };
-  }
-  const a = s.agacha, tub = clamp(s.tubo * 3, 0, 1), bal = Math.sin(t * 2.3) * 0.02, lad = -s.inclina;
-  const peF = P(0.02, 0.05, 0.36), peT = P(-0.02, 0.05, -0.52), h = mix(0.74, 0.40, a) - tub * 0.05;
-  const hip = P(-0.10 - 0.06 * a - lad * 0.05, h, -0.10 + bal), tr = [0.10 + 0.24 * a, 0.47 - 0.10 * a, 0.10 + 0.10 * a], pei = P(-0.10 + tr[0] - lad * 0.10, h + tr[1], -0.10 + tr[2]), cab = P(-0.05 + tr[0] * 1.35 - lad * 0.12, h + tr[1] + 0.22, 0.02 + tr[2]);
-  for (const [p, d] of [[peF, 1], [peT, -1]]) { const q = V.mais(hip, V.vez(F, d * 0.09)), jo = dobra(q, V.mais(p, V.vez(U, 0.06)), 0.44, 0.44, V.mais(V.vez(R, 1), V.vez(F, d * 0.55))); L(q, jo, 0.086, NEO); L(jo, V.mais(p, V.vez(U, 0.04)), 0.058, PELE); L(V.mais(p, V.vez(R, -0.09)), V.mais(p, V.vez(R, 0.16)), 0.045, PELE, 0.8); }
-  L(V.mais(hip, V.vez(U, -0.09)), V.mais(pei, V.vez(U, 0.06)), 0.155, NEO, 0.78); L(V.mix(pei, cab, 0.1), V.mix(pei, cab, 0.75), 0.055, PELE);
-  L(V.mais(cab, V.vez(U, -0.05)), V.mais(cab, V.vez(U, 0.06)), 0.092, PELE); L(V.mais(cab, V.vez(R, -0.018)), V.mais(V.mais(cab, V.vez(R, -0.022)), V.vez(U, 0.085)), 0.098, CAB);
-  const abre = ar ? 0.35 : 0;
-  for (const d of [1, -1]) { // braco da frente aponta a linha; o de tras equilibra na curva
-    const om = V.mais(pei, V.vez(F, d * 0.19)), r = 0.18 + (d > 0 ? s.inclina * 0.22 : -s.inclina * 0.30), up = 0.02 + abre + (d < 0 ? 0.20 * Math.abs(s.inclina) : -0.12 * a) + bal * 2;
-    const mao = V.mais(om, V.mais(V.vez(F, d * (0.42 - 0.12 * a)), V.mais(V.vez(R, r), V.vez(U, up)))), cot = dobra(om, mao, 0.29, 0.28, V.mais(V.vez(U, -1), V.vez(R, -0.4))); L(om, cot, 0.053, NEO); L(cot, mao, 0.043, PELE);
-  }
-  return { prancha, membros: m };
+// Mola amortecida por parte do corpo: o tronco chega antes da mao, e tudo passa um pouco do ponto.
+function mola(mem, nome, alvo, w, dt) {
+  const m = mem[nome] ||= { x: [...alvo], v: [0, 0, 0] }; let resta = Math.min(dt, 0.1);
+  while (resta > 1e-5) { const h = Math.min(resta, 0.012); for (let i = 0; i < 3; i++) { m.v[i] += ((alvo[i] - m.x[i]) * w * w - 2 * 0.62 * w * m.v[i]) * h; m.x[i] += m.v[i] * h; } resta -= h; }
+  return m.x;
 }
 
-export function matMembro(a, b, r, ach) {
-  const e = V.vez(V.uni(V.men(b, a)), r * 0.62); a = V.men(a, e); b = V.mais(b, e); // pontas entram na junta
-  const y = V.men(b, a), u = V.uni(y), x = V.uni(V.cru(Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], u)), z = V.cru(x, u); return M.base(V.vez(x, r), y, V.vez(z, r * ach), a);
+export function pose(s, t, mem, mar, dt) {
+  const k1 = r => 1 - Math.exp(-r * dt), ar = s.modo === 'ar', caldo = s.modo === 'caldo';
+  // a prancha apoia em cinco pontos, nao em um: bico, rabeta, bordas e meio
+  const F0 = [Math.sin(s.rumo), 0, Math.cos(s.rumo)], R0 = [-F0[2], 0, F0[0]], alt = (f, r) => mar.altura(s.x + F0[0] * f + R0[0] * r, s.z + F0[2] * f + R0[2] * r).y;
+  let y = s.y, cima = s.s ? [s.s.nx, s.s.ny, s.s.nz] : [0, 1, 0];
+  if (!ar && !caldo && dt > 0) {
+    const b = clamp(alt(0.75, 0), s.y - 0.7, s.y + 0.7), a = clamp(alt(-0.7, 0), s.y - 0.7, s.y + 0.7), e = clamp(alt(0, -0.24), s.y - 0.3, s.y + 0.3), d = clamp(alt(0, 0.24), s.y - 0.3, s.y + 0.3);
+    y = Math.max(s.y, (a + b) / 2 - 0.02, (e + d) / 2) + 0.015;
+    cima = V.uni(V.cru(V.uni([F0[0] * 1.45, b - a, F0[2] * 1.45]), V.uni([R0[0] * 0.48, d - e, R0[2] * 0.48]))); if (cima[1] < 0) cima = V.vez(cima, -1);
+  } else if (ar) cima = V.uni([s.vx * -0.03, 1, s.vz * -0.03]);
+  mem.n = V.uni(V.mix(mem.n || cima, cima, k1(ar ? 4 : 16))); mem.dy = mix(mem.dy ?? 0, y - s.y, k1(18));
+  let F = V.uni(V.men(F0, V.vez(mem.n, V.esc(F0, mem.n)))); if (ar) { mem.bico = mix(mem.bico || 0, clamp(s.vy * 0.13, -0.5, 0.6), k1(8)); F = V.uni(V.mais(F, [0, mem.bico, 0])); }
+  let R = V.uni(V.cru(F, mem.n)); mem.lean = mix(mem.lean || 0, s.inclina, k1(11));
+  const lean = mem.lean * 0.62, c = Math.cos(lean), k = Math.sin(lean); let U = V.cru(R, F); const R2 = V.men(V.vez(R, c), V.vez(U, k)); U = V.uni(V.mais(V.vez(U, c), V.vez(R, k))); R = R2;
+  const O = [s.x, s.y + mem.dy + 0.02 + Math.abs(k) * 0.10, s.z]; // de lado, a borda e que apoia
+  let P = ([r, u, f]) => [O[0] + R[0] * r + U[0] * u + F[0] * f, O[1] + R[1] * r + U[1] * u + F[1] * f, O[2] + R[2] * r + U[2] * u + F[2] * f], D = ([r, u, f]) => V.men(P([r, u, f]), O);
+  let prancha = M.base(V.vez(R, -1), U, F, O);
+  const reto = mix(0.42, 0.85, mem.tub || 0), Uc = V.uni(V.mix(U, [0, 1, 0], ar ? 0 : reto)), Rc = V.uni(V.cru(F, Uc)), Fc = V.cru(Uc, Rc);
+  let Pc = ([r, u, f]) => [0, 1, 2].map(i => O[i] + Rc[i] * r + Uc[i] * u + Fc[i] * f);
+  let hip, pei, cab, latH, latP, olha, maoF, maoT, peF, peT, joelho = [1, 0.25, 0], cotF = [-0.5, -1, 0], cotT = [-0.5, -1, 0];
+
+  if (s.modo === 'remando' || caldo) {
+    if (caldo) {
+      const g = t * 4.6, cs = Math.cos(g), sn = Math.sin(g), ox = s.x + 0.4 * Math.sin(t * 3), oy = s.y + 0.25, oz = s.z;
+      P = ([r, u, f]) => { const a = u * cs - f * sn, b = u * sn + f * cs; return [ox + r + 0.25 * a, oy + a * 0.9, oz + b]; }; D = q => V.men(P(q), P([0, 0, 0]));
+      prancha = M.base([Math.cos(g * 0.6), 0, Math.sin(g * 0.6)], V.uni([0.4 * sn, 1, 0]), [-Math.sin(g * 0.6), 0.2 * sn, Math.cos(g * 0.6)], [s.x + 1.6, s.y + 0.3 + 0.25 * sn, s.z - 0.9]);
+    }
+    const senta = !caldo && (s.entradaFrente || 0) < 0.05 && Math.hypot(s.vx, s.vz) < 2.2 ? 1 : 0; const q = mem.senta = mix(mem.senta || 0, senta, k1(3.5)), b = Math.sin(s.remada * 1.25);
+    hip = [0, mix(0.15, 0.13, q), mix(-0.24, -0.20, q)]; pei = [b * 0.02 * (1 - q), mix(0.27, 0.60, q), mix(0.24, -0.13, q)]; cab = [b * 0.03 * (1 - q), mix(0.46, 0.86, q), mix(0.45, -0.07, q)];
+    latH = latP = [1, b * 0.10 * (1 - q), 0]; olha = [0, 0.05, 1];
+    const braco = d => { const f = s.remada * 1.25 + (d > 0 ? Math.PI : 0), rema = [d * 0.34, 0.12 + 0.34 * Math.max(-0.75, Math.sin(f)), 0.26 + 0.50 * Math.cos(f)]; return caldo ? [d * (0.45 + 0.2 * Math.sin(t * 5 + d)), 0.4 + 0.35 * Math.sin(t * 6 + d * 2), 0.55] : V.mix(rema, [d * 0.27, 0.12, 0.10 + d * 0.05], q); };
+    maoF = braco(1); maoT = braco(-1); cotF = [1, 0.6, -0.2]; cotT = [-1, 0.6, -0.2];
+    peF = V.mix([0.10, 0.13, -1.05], [0.37, -0.34, 0.02], q); peT = V.mix([-0.10, 0.16 + 0.05 * b, -1.05], [-0.37, -0.36, 0.05], q); joelho = V.mix([0, -1, 0.1], [0, 0.6, 1], q);
+    if (caldo) { peF = [0.30, 0.2, -0.75]; peT = [-0.22, -0.25, -0.8]; joelho = [0, 0.4, 1]; }
+    Pc = P; mem.quadril = mem.peito = mem.cabeca = mem.maoF = mem.maoT = null;
+  } else {
+    const inc = mem.lean, a = mem.ag = mix(mem.ag ?? 0.4, s.agacha, k1(7)), dedo = suave(0.12, 0.8, inc), calc = suave(0.12, 0.8, -inc), topo = suave(0.62, 0.9, s.s.e || 0) * Math.max(dedo, calc) * (ar ? 0 : 1);
+    const tub = mem.tub = mix(mem.tub || 0, s.tubo > 0.12 ? 1 : 0, k1(5)), voa = mem.voa = mix(mem.voa || 0, ar ? 1 : 0, k1(9)), parede = Math.sign(-R0[2]) || 1, bomba = suave(0.25, 0.5, a) * (1 - Math.max(dedo, calc)) * (1 - tub) * Math.sin(t * 5.2) * 0.07;
+    const sobe = mem.levanta = mix(mem.levanta ?? 0, 1, k1(5)); // do deitado para em pe
+    hip = [-0.17 - 0.10 * a - 0.10 * calc + 0.06 * dedo, 0.64 - 0.21 * a - 0.10 * dedo - 0.08 * calc + 0.15 * topo + bomba, -0.05 - 0.05 * a]; hip = pondera(hip, [-0.20, 0.36, -0.10], tub); hip = pondera(hip, [-0.16, 0.40, -0.05], voa); hip = pondera([0, 0.26, -0.2], hip, sobe);
+    let dp = [0.17 + 0.17 * a + 0.10 * dedo, 0.40 - 0.09 * a - 0.03 * dedo, 0.08 + 0.05 * a]; dp = pondera(dp, [0.25, 0.26, 0.20], tub); dp = pondera(dp, [0.24, 0.31, 0.04], voa); pei = V.mais(hip, dp);
+    cab = V.mais(pei, pondera([0.05 + 0.05 * a, 0.235, 0.055], [0.10, 0.19, 0.10], tub));
+    const tor = 0.28 + 0.55 * dedo - 0.45 * calc + 0.5 * topo * Math.sign(inc); latP = [Math.sin(tor), 0.10 * dedo - 0.12 * calc, Math.cos(tor)]; latH = [Math.sin(tor * 0.4), 0, Math.cos(tor * 0.4)]; olha = V.uni([0.35 + 0.8 * dedo - 0.9 * calc, -0.12, 1]);
+    maoF = V.mais(pei, [0.16, -0.05 - 0.08 * a, 0.53]); maoT = V.mais(pei, [-0.10, 0.06 + 0.05 * a, -0.55]);
+    maoF = pondera(maoF, V.mais(pei, [0.42, -0.30, 0.22]), dedo * 0.8); maoT = pondera(maoT, V.mais(pei, [-0.34, 0.24, -0.38]), dedo); // na borda da frente a mao procura a agua
+    maoF = pondera(maoF, V.mais(pei, [0.05, 0.16, 0.50]), calc); maoT = pondera(maoT, V.mais(pei, [-0.42, -0.26, -0.30]), calc);
+    maoF = pondera(maoF, V.mais(pei, [0.10, -0.06, 0.54]), tub); maoT = pondera(maoT, V.mais(pei, [parede * 0.50, 0.02, -0.26]), tub); // no tubo, a mao de tras risca a parede
+    maoF = pondera(maoF, V.mais(pei, [0.05, 0.34, 0.42]), voa); maoT = pondera(maoT, [0.25, 0.07, -0.02], voa); // aereo segurando a borda
+    if (s.teto > 0) { const vao = Math.max(0.5, s.teto - s.y - 0.12), f = mem.aperta = mix(mem.aperta ?? 1, clamp(vao / (cab[1] + 0.16), 0.55, 1), k1(9)); for (const q of [hip, pei, cab, maoF, maoT]) q[1] *= f; } else mem.aperta = 1;
+    // o corpo sente a aceleracao: freia, o tronco vai para a frente
+    const vel = [s.vx, 0, s.vz], ac = mem.vel && dt > 0 ? V.vez(V.men(vel, mem.vel), 1 / Math.max(dt, 0.008)) : [0, 0, 0]; mem.vel = vel; mem.ac = V.mix(mem.ac || ac, ac, k1(6));
+    const em = clamp(V.esc(mem.ac, F0) * 0.010, -0.09, 0.09), la = clamp(V.esc(mem.ac, R0) * 0.006, -0.07, 0.07); pei = V.mais(pei, [-la, 0, -em]); cab = V.mais(cab, [-la * 1.3, 0, -em * 1.4]);
+    hip = mola(mem, 'quadril', hip, 15, dt); pei = mola(mem, 'peito', pei, 12, dt); cab = mola(mem, 'cabeca', cab, 11, dt); maoF = mola(mem, 'maoF', maoF, 8, dt); maoT = mola(mem, 'maoT', maoT, 7.5, dt);
+    peF = [0.0, 0.055, 0.36]; peT = [-0.02, 0.055, -0.50]; joelho = [1, 0.2, 0];
+  }
+  if (s.modo === 'remando' || caldo) mem.levanta = 0;
+
+  // dentro do tubo, nenhuma parte do corpo atravessa a agua de cima
+  const cabe = (q, raio) => { if (!(s.teto > 0) || s.modo !== 'surfando') return q; const c = mar.altura(q[0], q[2]), t = mar.teto(q[0], q[2], c.q, c.y, s.s.H) || s.teto; return [q[0], Math.max(Math.min(q[1], t - raio), c.y + raio + 0.08), q[2]]; };
+  const h = cabe(Pc(hip), 0.16), p = cabe(Pc(pei), 0.20), LH = V.uni(D(latH)), LP = V.uni(D(latP)), q = cabe(Pc(cab), 0.19), ol = V.uni(D(olha)), eixo = V.uni(V.men(p, h)), pesc = V.mais(p, V.vez(eixo, 0.11));
+  const A = [], Bb = [], oss = (a, b, ra, rb) => { A.push(...a, ra); Bb.push(...b, rb); };
+  oss(V.mais(h, V.vez(LH, 0.075)), V.mais(h, V.vez(LH, -0.075)), 0.098, 0.098); oss(h, p, 0.100, 0.112); oss(V.mais(V.mais(p, V.vez(LP, 0.115)), V.vez(eixo, 0.05)), V.mais(V.mais(p, V.vez(LP, -0.115)), V.vez(eixo, 0.05)), 0.088, 0.088);
+  const topoC = V.uni(V.mais(V.uni(V.men(q, pesc)), [0, 0.6, 0])); oss(V.mix(p, pesc, 0.6), q, 0.056, 0.050); oss(V.mais(V.mais(q, V.vez(ol, 0.030)), V.vez(topoC, -0.035)), V.mais(V.mais(q, V.vez(ol, -0.012)), V.vez(topoC, 0.055)), 0.064, 0.089);
+  const dJ = D(joelho), pernas = [[peF, 1], [peT, -1]].map(([pe, d]) => { const a = V.mais(h, V.vez(LH, d * 0.085)), t = V.mais(P(pe), s.modo === 'surfando' || ar ? V.vez(U, 0.045) : [0, 0, 0]); return [a, dobra(a, t, 0.43, 0.42, V.mais(dJ, V.vez(F, d * (s.modo === 'surfando' || ar ? 0.40 : 0)))), t]; });
+  const bracos = [[maoF, 1, cotF], [maoT, -1, cotT]].map(([mao, d, cot]) => { const a = V.mais(V.mais(p, V.vez(LP, d * 0.185)), V.vez(eixo, 0.055)); let m = cabe(Pc(mao), 0.08); const v = V.men(m, a), l = Math.hypot(...v); if (l > 0.53) m = V.mais(a, V.vez(v, 0.53 / l)); return [a, dobra(a, m, 0.285, 0.26, D(cot)), m]; });
+  for (const [a, j] of pernas) oss(a, j, 0.088, 0.054); for (const [, j, t] of pernas) oss(j, t, 0.053, 0.034);
+  const emPe = s.modo === 'surfando' || ar; for (const [, j, t] of pernas) { const dir = emPe ? V.uni(V.mais(R, V.vez(F, 0.25))) : V.uni(V.mais(V.men(t, j), V.vez(U, -0.2))); oss(V.mais(t, V.vez(dir, emPe ? -0.055 : 0)), V.mais(t, V.vez(dir, 0.15)), 0.036, 0.024); }
+  for (const [a, c] of bracos) oss(a, c, 0.056, 0.040); for (const [, c, m] of bracos) oss(c, m, 0.040, 0.026);
+  for (const [, c, m] of bracos) { const d = V.uni(V.men(m, c)); oss(m, V.mais(m, V.vez(d, 0.105)), 0.030, 0.020); }
+  const eF = [prancha[8], prancha[9], prancha[10]], eO = [prancha[12], prancha[13], prancha[14]]; oss(V.mais(eO, V.vez(eF, 0.72)), V.mais(eO, V.vez(eF, -0.78)), 0.12, 0.17);
+  return { prancha, A: new Float32Array(A), B: new Float32Array(Bb), centro: V.vez(V.mais(V.mais(h, p), V.mix(pernas[0][2], pernas[1][2], 0.5)), 1 / 3), olha: ol, topo: topoC };
 }
