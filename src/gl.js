@@ -52,3 +52,26 @@ export function ruido(gl, r) {
   const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
   return t;
 }
+
+// Renda da espuma em tres tamanhos de bolha (1,2 m, 35 cm e 8 cm num ladrilho de 8 m) e manchas largas no alfa.
+// Alto na parede entre bolhas, baixo no meio delas: subir o limiar abre furos redondos, como na espuma que envelhece.
+export function rendaEspuma(gl, r) {
+  const N = 512, d = new Uint8Array(N * N * 4);
+  [7, 23, 100].forEach((C, k) => {
+    const px = Float32Array.from({ length: C * C }, () => r()), py = Float32Array.from({ length: C * C }, () => r());
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = x / N * C, v = y / N * C, i = Math.floor(u), j = Math.floor(v); let a = 9, b = 9;
+      for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) { const q = ((j + dy + C) % C) * C + (i + dx + C) % C, e = (i + dx + px[q] - u) ** 2 + (j + dy + py[q] - v) ** 2; if (e < a) { b = a; a = e; } else if (e < b) b = e; }
+      d[(y * N + x) * 4 + k] = 255 * Math.max(0, 1 - (Math.sqrt(b) - Math.sqrt(a)) * 1.25);
+    }
+  });
+  const grade = [5, 11, 24].map(f => ({ f, v: Float32Array.from({ length: f * f }, () => r()) })), s = t => t * t * (3 - 2 * t);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let a = 0; grade.forEach(({ f, v }, k) => { const u = x / N * f, w = y / N * f, i = Math.floor(u), j = Math.floor(w), fx = s(u - i), fy = s(w - j), p = (m, n) => v[(n % f) * f + m % f]; a += [0.5, 0.3, 0.2][k] * ((p(i, j) * (1 - fx) + p(i + 1, j) * fx) * (1 - fy) + (p(i, j + 1) * (1 - fx) + p(i + 1, j + 1) * fx) * fy); });
+    d[(y * N + x) * 4 + 3] = 255 * Math.min(1, Math.max(0, (a - 0.5) * 1.8 + 0.5));
+  }
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  return t;
+}
