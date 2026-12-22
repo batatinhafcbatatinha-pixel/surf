@@ -18,6 +18,8 @@
 
 ## Auditoria contra o vídeo
 
+Depois disso, a pedido: o surfista nunca muda de lugar sozinho (nada, rema, fura onda e anda na areia), câmera atrás ou livre, guia de botões que minimiza e braços abertos na onda.
+
 Um segundo agente comparou o jogo com a referência e listou 19 pontos. Feito: câmera, tubo, luz e corpo do surfista, apoio da prancha, espuma, respingos, ritmo da onda, lábio, cores, brilho, esteira, sombra, nuvens, Torres, borrão, temporal, horizonte e noite.
 
 Ficou de fora, por contrariar as praias: onda gigante e água turquesa.

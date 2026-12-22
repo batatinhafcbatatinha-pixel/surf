@@ -31,6 +31,11 @@
   <div id="onda"><b id="pontos">0</b><span id="veloc"></span><i id="equilibrio"><em></em></i></div>
   <p id="dica"></p>
   <button id="pausar" aria-label="Pausar">II</button>
+  <aside id="guia" aria-label="Guia de botões">
+    <button id="guiaAbre" aria-controls="guiaLista" aria-expanded="true">Botões<i></i></button>
+    <button id="trocaCam">Câmera</button>
+    <ul id="guiaLista"></ul>
+  </aside>
 </section>
 
 <section id="fim" hidden>
@@ -44,16 +49,19 @@
   <button id="som">Som ligado</button>
   <button id="sair">Trocar de praia</button>
   <table>
-    <tr><th>W ou ↑</th><td>Remar para a onda. Em pé: acelerar</td></tr>
-    <tr><th>S ou ↓</th><td>Remar para fora. Em pé: frear</td></tr>
+    <tr><th>W ou ↑</th><td>Remar ou andar. Em pé na onda: acelerar</td></tr>
     <tr><th>A D ou ← →</th><td>Virar</td></tr>
-    <tr><th>Espaço</th><td>Saltar perto da crista</td></tr>
-    <tr><th>C</th><td>Trocar a câmera</td></tr>
-    <tr><th>R</th><td>Voltar ao pico</td></tr>
+    <tr><th>S ou ↓</th><td>Dar meia-volta. Em pé: frear</td></tr>
+    <tr><th>Espaço</th><td>Remando: furar a onda. Em pé: saltar</td></tr>
+    <tr><th>Q</th><td>Deitar na prancha e sair da onda</td></tr>
+    <tr><th>C</th><td>Câmera atrás ou livre</td></tr>
+    <tr><th>V</th><td>Ângulos de filmagem</td></tr>
+    <tr><th>R</th><td>Ir para o pico</td></tr>
+    <tr><th>H</th><td>Abrir ou fechar o guia de botões</td></tr>
   </table>
 </section>
 
-<div id="toque"><div id="alavanca"><i></i></div><button id="saltar">Saltar</button></div>
+<div id="toque"><div id="alavanca"><i></i></div><button id="saltar">Saltar ou furar</button></div>
 <p id="erro" hidden></p>
 <script type="module" src="src/jogo.js"></script>
 </body>

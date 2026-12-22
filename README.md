@@ -14,13 +14,18 @@ npm start
 
 Abra http://localhost:5173. A primeira abertura demora mais, porque a placa de vídeo prepara o mar.
 
-| Tecla | Remando | Em pé |
+| Tecla | Remando ou andando | Em pé na onda |
 |---|---|---|
-| W ou ↑ | Ir para a praia e pegar a onda | Acelerar |
-| S ou ↓ | Ir para fora | Frear |
-| A D ou ← → | Ir para os lados | Virar |
-| Espaço | | Saltar perto da crista |
-| C / R / Esc | Câmera / voltar ao pico / pausa | |
+| W ou ↑ | Ir em frente. Com a onda chegando por trás, pega a onda | Acelerar |
+| A D ou ← → | Virar | Virar |
+| S ou ↓ | Dar meia-volta | Frear |
+| Espaço | Furar a onda | Saltar perto da crista |
+| Q | | Deitar na prancha e sair da onda |
+| C | Câmera atrás do surfista ou livre (clique na tela e mexa o mouse; a roda aproxima) | igual |
+| V | Ângulos de filmagem | igual |
+| R / H / Esc | Ir para o pico / guia de botões / pausa | igual |
+
+O jogo não muda o surfista de lugar sozinho: depois de um caldo ou de chegar à areia, dá para voltar remando e andando, ou apertar R.
 
 Também aceita controle e toque. Mar, tempo e hora são sorteados, ou escolhidos na tela inicial. Em **Imagem**, "Automática" escolhe pela placa de vídeo.
 
