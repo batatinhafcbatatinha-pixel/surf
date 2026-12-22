@@ -3,22 +3,43 @@
 import sys, os, json, heapq
 import numpy as np
 E, SAI = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dados')
-V, quads, g = [], [], ''
+V, quads, cab, g = [], [], [], ''
 for l in open(os.path.join(E, 'base.obj')):
     if l.startswith('v '): V.append([float(a) for a in l.split()[1:4]])
     elif l.startswith('g '): g = l.split()[1]
     elif l.startswith('f ') and g in ('body', 'helper-l-eye', 'helper-r-eye'): quads.append(([int(q.split('/')[0]) - 1 for q in l.split()[1:]], g))
+    elif l.startswith('f ') and g == 'helper-hair': cab.append([int(q.split('/')[0]) - 1 for q in l.split()[1:]])
 V = np.array(V)
+import functools
+@functools.lru_cache(None)
 def alvo(n):
-    d = np.zeros_like(V)
-    for l in open(os.path.join(E, n + '.target')):
-        p = l.split()
-        if len(p) == 4 and p[0].isdigit(): d[int(p[0])] += [float(a) for a in p[1:]]
+    d = np.zeros_like(V); t = np.array([l.split() for l in open(os.path.join(E, n + '.target')) if l[:1].isdigit()], float); d[t[:, 0].astype(int)] += t[:, 1:]
     return d
 um, uf, uc = 'universal-male-young-', 'universal-female-young-', 'universal-male-child-'
-formas = {'homem': (V + alvo('caucasian-male-young') + .60 * alvo(um + 'maxmuscle-averageweight') + .40 * alvo(um + 'averagemuscle-averageweight'), 1.77),
-          'mulher': (V + alvo('caucasian-female-young') + alvo(uf + 'averagemuscle-averageweight'), 1.65),
-          'crianca': (V + alvo('caucasian-male-child') + alvo(uc + 'averagemuscle-averageweight'), 1.22)}
+def soma(**p): # aqui '_' faz papel de '-' nos nomes dos arquivos
+    F = V.copy()
+    for n, k in p.items(): F += k * alvo(n.replace('_', '-'))
+    return F
+formas = {'homem': (V + alvo('caucasian-male-young') + .60 * alvo(um + 'maxmuscle-averageweight'), 1.77)} # quem surfa
+# gente da praia: nome: (forma, altura, traco 0 claro 1 misturado 2 negro, folga dos bracos)
+HJ, MJ, HV, MV, C = 'universal_male_young_', 'universal_female_young_', 'universal_male_old_', 'universal_female_old_', 'universal_male_child_'
+peito = 'female_young_averagemuscle_averageweight_maxcup_averagefirmness'
+povo = {
+  'h_medio':   (soma(**{'caucasian_male_young': .6, 'african_male_young': .4, HJ + 'minmuscle_averageweight': .3}), 1.74, 1, 0),
+  'h_forte':   (soma(**{'african_male_young': .8, 'caucasian_male_young': .2, HJ + 'maxmuscle_averageweight': .75}), 1.80, 2, .02),
+  'h_magro':   (soma(**{'african_male_young': .4, 'asian_male_young': .2, 'caucasian_male_young': .4, HJ + 'averagemuscle_minweight': .7}), 1.72, 1, 0),
+  'h_barriga': (soma(**{'caucasian_male_young': .45, 'caucasian_male_old': .55, HJ + 'minmuscle_maxweight': .22, HV + 'minmuscle_maxweight': .33, 'stomach_pregnant_incr': 1., 'stomach_tone_decr': .6}), 1.73, 0, .07),
+  'h_gordo':   (soma(**{'african_male_young': .5, 'caucasian_male_young': .5, HJ + 'minmuscle_maxweight': .95, 'stomach_pregnant_incr': .7}), 1.76, 1, .11),
+  'h_idoso':   (soma(**{'caucasian_male_old': .8, 'african_male_old': .2, HV + 'minmuscle_averageweight': .8, 'stomach_pregnant_incr': .5}), 1.68, 0, .02),
+  'm_media':   (soma(**{'caucasian_female_young': .65, 'african_female_young': .35, MJ + 'minmuscle_averageweight': .3}), 1.63, 1, 0),
+  'm_curvas':  (soma(**{'african_female_young': .6, 'caucasian_female_young': .4, MJ + 'averagemuscle_maxweight': .30, 'buttocks_volume_incr': .8, 'hip_scale_horiz_incr': .55, 'hip_waist_up': .3}), 1.65, 2, .03),
+  'm_magra':   (soma(**{'caucasian_female_young': .75, 'asian_female_young': .25, MJ + 'averagemuscle_minweight': .65}), 1.66, 0, 0),
+  'm_gorda':   (soma(**{'caucasian_female_young': .5, 'african_female_young': .5, MJ + 'minmuscle_maxweight': .95, 'buttocks_volume_incr': .5, 'stomach_pregnant_incr': .35}), 1.61, 1, .10),
+  'm_cheia':   (soma(**{'caucasian_female_young': .8, 'african_female_young': .2, MJ + 'minmuscle_maxweight': .50, peito: .35, 'stomach_tone_decr': .8, 'hip_scale_horiz_incr': .3}), 1.62, 0, .05),
+  'm_idosa':   (soma(**{'caucasian_female_old': .7, 'african_female_old': .3, MV + 'minmuscle_averageweight': .4, MV + 'minmuscle_maxweight': .6, 'stomach_pregnant_incr': .4}), 1.56, 1, .06),
+  'c_claro':   (soma(**{'caucasian_male_child': 1.}), 1.22, 0, 0),
+  'c_negro':   (soma(**{'african_male_child': 1.}), 1.24, 2, 0),
+  'c_cheio':   (soma(**{'caucasian_male_child': .5, 'african_male_child': .3, 'asian_male_child': .2, C + 'averagemuscle_maxweight': .7}), 1.22, 1, .04)}
 usa = np.array(sorted({i for q, _ in quads for i in q})); novo = -np.ones(len(V), int); novo[usa] = range(len(usa))
 tri = np.array([t for q, _ in quads for t in ([q[0], q[1], q[2]], [q[0], q[2], q[3]])]); tri = novo[tri]
 ehOlho = usa >= 14598; N = len(usa)
@@ -36,8 +57,11 @@ W = np.zeros((len(V), 23))
 for b, ps in json.load(open(os.path.join(E, 'default_weights.mhw')))['weights'].items():
     for i, w in ps: W[i, osso(b)] += w
 W[14598:14742] = 0; W[14598:14742, 4] = 1
-W = W[usa]; ordem = np.argsort(-W, 1)[:, :4]; pes = np.take_along_axis(W, ordem, 1); pes /= pes.sum(1, keepdims=True)
-p8 = np.round(pes * 255).astype(int); p8[:, 0] += 255 - p8.sum(1)
+def quatro(W):
+    o = np.argsort(-W, 1)[:, :4]; p = np.take_along_axis(W, o, 1); p /= np.maximum(p.sum(1, keepdims=True), 1e-9)
+    p8 = np.round(p * 255).astype(int); p8[:, 0] += 255 - p8.sum(1); return o, p8
+usaC = np.array(sorted({i for q in cab for i in q})); nc = -np.ones(len(V), int); nc[usaC] = range(len(usaC)); triC = np.array([t for q in cab for t in ([q[0], q[1], q[2]], [q[0], q[2], q[3]])[:len(q) - 2]]); triC = nc[triC]
+ordemC, p8C = quatro(W[usaC]); W = W[usa]; ordem, p8 = quatro(W)
 
 JU = {'ventre': 'spine04', 'peito': 'spine02', 'pescoco': 'neck01', 'cabeca': 'head', 'topo': ('head', 'tail'), **{n + l: (b + '.' + l, p) for l in 'RL' for n, b, p in
       [('clavicula', 'clavicle', 'head'), ('ombro', 'upperarm01', 'head'), ('cotovelo', 'lowerarm01', 'head'), ('meio', 'lowerarm02', 'head'), ('pulso', 'wrist', 'head'), ('dedo', 'finger3-1', 'head'), ('ponta', 'finger3-3', 'tail'), ('indicador', 'finger2-1', 'head'), ('minimo', 'finger5-1', 'head'),
@@ -47,13 +71,15 @@ def normais(P, t=tri):
     for k in range(3): np.add.at(n, t[:, k], f)
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
 Ps, Ns, info = [], [], {}
-for nome, (F, alt) in formas.items():
+def escala(nome, F, alt):
     c = F[:13380]; k = alt / (c[:, 1].max() - c[:, 1].min()); F = (F - [0, c[:, 1].min(), 0]) * k
     def junta(j):
         b, p = j if isinstance(j, tuple) else (j, 'head'); return F[sk['joints'][sk['bones'][b][p]]].mean(0)
     J = {a: junta(j) for a, j in JU.items()}
     for l in 'RL': e = F[14598 if l == 'L' else 14670:14670 if l == 'L' else 14742]; J['olho' + l] = (e.max(0) + e.min(0)) / 2; J['raio'] = [(e[:, 1].max() - e[:, 1].min()) / 2]
-    info[nome] = {a: [round(float(v), 4) for v in j] for a, j in J.items()}; Ps.append(F[usa]); Ns.append(normais(F[usa]))
+    b = F[:13380]; b = b[(b[:, 0] > .03) & (b[:, 0] < .16) & (b[:, 1] > J['ventre'][1] + .10) & (b[:, 1] < J['ombroR'][1] - .04)]; J['seio'] = b[b[:, 2].argmax()] # ponto mais a frente do peito
+    info[nome] = {a: [round(float(v), 4) for v in j] for a, j in J.items()}; return F
+F = escala('homem', *formas['homem']); Ps.append(F[usa]); Ns.append(normais(F[usa]))
 
 # ---- pintura por ponto: reentrancia, cabelo, quanto anda no braco e na perna
 P, n = Ps[0], Ns[0]; ar = np.vstack([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]); ar = np.vstack([ar, ar[:, ::-1]])
@@ -117,13 +143,25 @@ def reduz(t, metas):
     return sai
 corpo = tri[~ehOlho[tri[:, 0]]]; olhos = tri[ehOlho[tri[:, 0]]]
 # o ceu da boca nunca aparece
-niveis = [np.vstack([corpo, olhos])] + [np.vstack([r, olhos]) if i == 0 else r for i, r in enumerate(reduz(corpo, [7000, 1800, 520]))]
+guarda = os.path.join(E, 'niveis.npz') # reduzir leva minutos: fica guardado
+if os.path.exists(guarda): a = np.load(guarda); niveis = [a[f'i{i}'] for i in range(4)]
+else: niveis = [np.vstack([corpo, olhos])] + [np.vstack([r, olhos]) if i == 0 else r for i, r in enumerate(reduz(corpo, [7000, 1800, 520]))]; np.savez(guarda, **{f'i{i}': r for i, r in enumerate(niveis)})
+niveis.append(reduz(niveis[3], [150])[0])
+usaG = np.unique(niveis[1]); ng = -np.ones(N, int); ng[usaG] = range(len(usaG)); NG = len(usaG)
 bl, ind, o = [], {}, 0
 def poe(nome, a, tipo):
     global o
     b = a.astype(tipo).tobytes(); b += b'\0' * (-len(b) % 4); ind[nome] = [o, a.size]; bl.append(b); o += len(b)
-for nome, P_, n_ in zip(formas, Ps, Ns): poe('p_' + nome, np.round(P_ / 2 * 32767), '<i2'); poe('n_' + nome, np.round(np.hstack([n_, n_[:, :1] * 0]) * 127), 'i1')
+poe('p_homem', np.round(Ps[0] / 2 * 32767), '<i2'); n_ = Ns[0]; poe('n_homem', np.round(np.hstack([n_, n_[:, :1] * 0]) * 127), 'i1')
 poe('osso', ordem, 'u1'); poe('peso', p8, 'u1'); poe('pinta', np.round(pint * 255), 'u1')
-for i, r in enumerate(niveis): poe(f'i{i}', r, '<u2')
-open(os.path.join(SAI, 'corpo.bin'), 'wb').write(b''.join(bl)); json.dump({'n': N, 'partes': ind, 'juntas': info}, open(os.path.join(SAI, 'corpo.json'), 'w'), separators=(',', ':'))
-print(N, 'pontos', [len(r) for r in niveis], 'faces', o // 1024, 'KB'); print(json.dumps(info['homem']))
+for i in (0, 1): poe(f'i{i}', niveis[i], '<u2')
+# a multidao so leva os pontos que usa: corpo reduzido e, no fim, o cabelo comprido
+for nome, (F, alt, traco, folga) in povo.items():
+    F = escala(nome, F, alt); info[nome]['jeito'] = [traco, folga]; P_ = np.vstack([F[usa][usaG], F[usaC]]); n_ = np.vstack([normais(F[usa])[usaG], normais(F[usaC], triC)])
+    poe('gp_' + nome, np.round(P_ / 2 * 32767), '<i2'); poe('gn_' + nome, np.round(np.hstack([n_, n_[:, :1] * 0]) * 127), 'i1')
+poe('gosso', np.vstack([ordem[usaG], ordemC]), 'u1'); poe('gpeso', np.vstack([p8[usaG], p8C]), 'u1'); poe('gpinta', np.vstack([np.round(pint[usaG] * 255), np.tile([255, 0, 0, 128], (len(usaC), 1))]), 'u1')
+for i in (1, 2, 3, 4): poe(f'g{i}', ng[niveis[i]], '<u2')
+poe('gcab', triC + NG, '<u2')
+open(os.path.join(SAI, 'corpo.bin'), 'wb').write(b''.join(bl)); json.dump({'n': N, 'partes': ind, 'juntas': info, 'povo': list(povo)}, open(os.path.join(SAI, 'corpo.json'), 'w'), separators=(',', ':'))
+print(N, NG, 'pontos', [len(r) for r in niveis], 'faces', len(triC), 'cabelo', o // 1024, 'KB')
+for n in info: print(n, {k: info[n][k] for k in ('ventre', 'peito', 'pescoco', 'coxaR', 'ombroR', 'seio')})

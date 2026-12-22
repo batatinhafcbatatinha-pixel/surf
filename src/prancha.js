@@ -1,4 +1,5 @@
 // Fisica do surfista. Sem desenho aqui: da para testar com node.
+import { dentroIlha, ILHA } from './ilha.js';
 import { G, clamp, mix, suave, curva } from './onda.js';
 
 const angulo = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -8,7 +9,7 @@ export class Prancha {
 
   // Volta para o outside, perto do pico da proxima onda boa
   voltar() {
-    this.precisaVoltar = false;
+    this.precisaVoltar = false; 
     const m = this.mar, H = m.cenario.altura_quebra_estimada_m;
     const chega = o => (o.zq - o.z) / o.cq; // segundos ate quebrar
     const vem = m.ondas.filter(o => chega(o) > 6 && chega(o) < 26).sort((a, b) => b.H - a.H)[0];
@@ -19,6 +20,13 @@ export class Prancha {
     this.rumo = Math.PI; // rumo 0 aponta para +z (praia); PI olha para o mar
     this.modo = 'remando'; this.inclina = 0; this.agacha = 0; this.equilibrio = 1; this.tempo = 0;
     this.remada = 0; this.folego = 1; this.fundo = 0; this.passada = 0; this.girado = 0; this.jato = 0; this.tubo = 0; this.onda = null; this.s = m.sonda(this.x, this.z);
+  }
+
+  get naIlha() { return this.mar.praia.nome === 'Torres' && Math.hypot(this.x - ILHA.x, this.z - ILHA.z) < 400; }
+
+  // Ao lado da Ilha dos Lobos, de frente para ela. Desembarcar e proibido, como na vida real
+  irParaIlha() {
+    this.voltar(); this.x = ILHA.x + 100; this.z = ILHA.z + 48; this.y = this.mar.altura(this.x, this.z).y; this.rumo = Math.atan2(ILHA.x - this.x, ILHA.z - this.z); this.s = this.mar.sonda(this.x, this.z);
   }
 
   comecar() {
@@ -44,9 +52,12 @@ export class Prancha {
 
   // Ate onde da para ir: a areia antes das dunas, o mar aberto e, em Torres, o pe do Morro das Furnas
   cerca() {
-    const l = this.z - curva(this.x), mi = this.mar.ini + 60, x = this.x;
+    const torres = this.mar.praia.nome === 'Torres'; if (torres && this.z < -1000) { // as pedras da ilha
+      const d = dentroIlha(this.x, this.z), k = 1.3 / Math.max(d, 0.1); if (d < 1.3) { this.x = ILHA.x + (this.x - ILHA.x) * k; this.z = ILHA.z + (this.z - ILHA.z) * k; this.vx *= 0.5; this.vz *= 0.5; }
+    }
+    const l = this.z - curva(this.x), mi = torres ? -2100 : this.mar.ini + 60, x = this.x;
     if (l > 22) { this.z -= l - 22; this.vz = Math.min(0, this.vz); } else if (l < mi) { this.z += mi - l; this.vz = Math.max(0, this.vz); }
-    this.x = clamp(x, this.mar.praia.nome === 'Torres' ? -108 : -1200, 1200); if (this.x !== x) this.vx = 0;
+    this.x = clamp(x, torres ? (l > -60 ? -108 : -2950) : -1200, 1200); if (this.x !== x) this.vx = 0;
   }
 
   // De pe no raso ou na areia, com a prancha debaixo do braco. ent.ir: rumo desejado no mundo

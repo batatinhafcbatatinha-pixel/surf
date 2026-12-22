@@ -1,0 +1,53 @@
+// Ilha dos Lobos, em Torres: laje baixa de basalto, uns 2 m acima do mar. Lugar, tamanho e giro sairam do
+// OpenStreetMap: 3,1 km da Guarita e 1,8 km da terra mais proxima,
+// com lobos e leoes-marinhos descansando. O numero de animais e sorteado a cada visita.
+import { V } from './gl.js';
+import { clamp, mix } from './onda.js';
+
+export const ILHA = { x: -2530, z: -1800, rx: 135, rz: 62, giro: -0.90 };
+const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, C = Math.cos(ILHA.giro), S = Math.sin(ILHA.giro);
+const sor = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+const ruido = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = suave(0, 1, x - i), v = suave(0, 1, z - j); return mix(mix(sor(i, j), sor(i + 1, j), u), mix(sor(i, j + 1), sor(i + 1, j + 1), u), v); };
+export const dentroIlha = (x, z) => { const a = x - ILHA.x, b = z - ILHA.z; return Math.hypot((a * C + b * S) / ILHA.rx, (-a * S + b * C) / ILHA.rz); };
+export function alturaIlha(x, z) {
+  const d = dentroIlha(x, z) + (ruido(x * 0.045, z * 0.045) - 0.5) * 0.55 + (ruido(x * 0.16 + 9, z * 0.16) - 0.5) * 0.18; if (d > 1.5) return -3;
+  const a = x * 0.24 + z * 0.10, b = z * 0.30 - x * 0.07, laje = (sor(Math.floor(a), Math.floor(b)) - 0.4) * 0.9, fenda = Math.abs(ruido(x * 0.09 + 40, z * 0.13) - 0.5) < 0.035 ? 1.3 : 0; // lajes em degraus e canais
+  return -2.6 + 4.0 * suave(1.12, 0.62, d) + laje * suave(1.1, 0.8, d) + (ruido(x * 0.35, z * 0.35) - 0.5) * 0.55 - fenda * 0.45;
+}
+export function malhaIlha(m, leve, MAT) {
+  const p = leve ? 3.4 : 2.0, faixa = (c, R) => Array.from({ length: Math.ceil(2 * R / p) + 1 }, (_, i) => c - R + i * p);
+  m.terreno(faixa(ILHA.x, 122), faixa(ILHA.z, 138), alturaIlha, (x, y, z, ny) => {
+    const r = ruido(x * 0.22, z * 0.22), q = ruido(x * 0.9 + 5, z * 0.9), seca = [0.200 + 0.08 * r, 0.152 + 0.05 * r, 0.125 + 0.04 * r], alga = r > 0.5 ? [0.13, 0.135, 0.030] : [0.15, 0.10, 0.035], preta = [0.035, 0.032, 0.026];
+    const k = suave(0.75, 1.35, y + q * 0.5), w = suave(0.15, 0.6, y + q * 0.3); return [...seca.map((v, i) => mix(mix(preta[i], alga[i], w), v, k) * (0.8 + 0.35 * q)), MAT.laje];
+  });
+}
+
+// ---- animais: corpo em aneis ao longo da espinha [frente, altura, largura, grossura]
+const POSES = [
+  [[-1.02, 0.07, 0.03, 0.02], [-0.85, 0.12, 0.10, 0.08], [-0.55, 0.22, 0.22, 0.20], [-0.15, 0.36, 0.31, 0.31], [0.16, 0.58, 0.31, 0.31], [0.30, 0.84, 0.23, 0.24], [0.37, 1.06, 0.16, 0.17], [0.44, 1.20, 0.13, 0.13], [0.56, 1.25, 0.09, 0.08], [0.66, 1.25, 0.035, 0.03]],
+  [[-1.10, 0.07, 0.03, 0.02], [-0.90, 0.11, 0.10, 0.08], [-0.55, 0.20, 0.22, 0.18], [-0.10, 0.27, 0.32, 0.26], [0.35, 0.27, 0.30, 0.25], [0.66, 0.24, 0.21, 0.19], [0.86, 0.20, 0.15, 0.14], [1.00, 0.18, 0.12, 0.11], [1.13, 0.14, 0.08, 0.07], [1.22, 0.12, 0.03, 0.03]],
+  [[-1.08, 0.07, 0.03, 0.02], [-0.88, 0.12, 0.10, 0.08], [-0.55, 0.21, 0.22, 0.19], [-0.10, 0.30, 0.32, 0.28], [0.30, 0.42, 0.30, 0.28], [0.54, 0.60, 0.21, 0.21], [0.68, 0.76, 0.15, 0.15], [0.80, 0.84, 0.12, 0.12], [0.93, 0.83, 0.08, 0.07], [1.02, 0.81, 0.03, 0.03]]];
+export const PELOS = [[0.045, 0.036, 0.030], [0.20, 0.115, 0.055], [0.085, 0.045, 0.026]]; // lobo, leoa e leao-marinho com juba
+export function malhaLobo(pose, pelo) {
+  const v = [], E = POSES[pose], n = 10, juba = pelo === 2, an = E.map(([z, y, a, b], i) => {
+    const p = E[Math.max(0, i - 1)], q = E[Math.min(E.length - 1, i + 1)], t = V.uni([0, q[1] - p[1], q[0] - p[0]]), cima = [0, t[2], -t[1]], k = juba && i > 2 && i < 7 ? 1.32 : 1, cl = juba && i > 3 && i < 7 ? 1.35 : i > 8 ? 0.5 : 1;
+    return Array.from({ length: n }, (_, j) => { const g = j / n * 6.2832, c = Math.cos(g), s = Math.sin(g), N = V.uni([c / a, cima[1] * s / b, cima[2] * s / b]), barriga = 1 + 0.35 * clamp(-s, 0, 1); return [c * a * k, Math.max(0.0, y + cima[1] * s * b * k), z + cima[2] * s * b * k, ...N, ...PELOS[pelo].map(w => w * cl * barriga), 0]; });
+  });
+  for (let i = 0; i + 1 < an.length; i++) for (let j = 0; j < n; j++) { const a = an[i][j], b = an[i][(j + 1) % n], c = an[i + 1][(j + 1) % n], d = an[i + 1][j]; for (const q of [a, b, c, a, c, d]) v.push(...q); }
+  const pa = (a, b, c, e) => { const N = V.uni(V.cru(V.men(b, a), V.men(c, a))), cor = PELOS[pelo].map(w => w * 0.6); for (const q of [a, b, c, b, e, c]) v.push(...q, ...N, ...cor, 0); }, o = E[4];
+  for (const s of [-1, 1]) { pa([s * 0.22, o[1] - 0.10, o[0] + 0.12], [s * 0.24, o[1] - 0.16, o[0] - 0.16], [s * 0.52, 0.03, o[0] + 0.20], [s * 0.58, 0.02, o[0] - 0.08]); pa([s * 0.05, 0.10, -0.85], [s * 0.12, 0.10, -0.80], [s * 0.16, 0.02, -1.22], [s * 0.30, 0.02, -1.14]); }
+  return v;
+}
+export function bando(sorte = Math.random) {
+  const lista = [], n = 14 + Math.floor(sorte() * sorte() * 60), grupos = Array.from({ length: 4 }, () => [ILHA.x + (sorte() - 0.5) * 90, ILHA.z + (sorte() - 0.5) * 110]); // ficam juntos, em grupos
+  for (let k = 0; k < 4000 && lista.length < n; k++) {
+    const g = grupos[k % 4], a = sorte() * 6.2832, r = Math.sqrt(sorte()) * 15, x = g[0] + Math.cos(a) * r, z = g[1] + Math.sin(a) * r, y = alturaIlha(x, z); if (y < 0.9 || lista.some(l => Math.hypot(l.x - x, l.z - z) < 1.7)) continue;
+    const pelo = sorte() < 0.45 ? 0 : sorte() < 0.72 ? 1 : 2; lista.push({ x, y: Math.max(y, alturaIlha(x + 0.6, z), alturaIlha(x - 0.6, z)) - 0.10, z, rumo: sorte() * 6.2832, pose: sorte() < 0.45 ? 0 : sorte() < 0.5 ? 1 : 2, pelo, esc: [0.80, 0.90, 1.18][pelo] * (0.88 + sorte() * 0.24), f: sorte() * 9 });
+  }
+  for (let i = 0; i < 6; i++) lista.push({ nada: 1, f: sorte() * 6.2832, r: 1.35 + sorte() * 0.35, v: (sorte() < 0.5 ? -1 : 1) * 0.012, pose: 0, pelo: i % 2, esc: 0.9 });
+  return lista;
+}
+export function lugar(l, t, mar) { // devolve [x, y, z, rumo, balanco]
+  if (!l.nada) return [l.x, l.y, l.z, l.rumo + (l.pose === 1 ? 0 : 0.10 * Math.sin(t * 0.5 + l.f) + 0.05 * Math.sin(t * 1.3 + l.f * 3)), l.pose === 0 ? 0.035 * Math.sin(t * 0.8 + l.f * 2) : 0];
+  const a = l.f + t * l.v, u = Math.cos(a) * l.r * ILHA.rx, w = Math.sin(a) * l.r * ILHA.rz, x = ILHA.x + u * C - w * S, z = ILHA.z + u * S + w * C; return [x, mar.altura(x, z).y - 0.86 - 0.35 * Math.max(0, Math.sin(t * 0.35 + l.f * 5)) ** 3 * 2, z, Math.atan2(-Math.sin(a) * ILHA.rx * C - Math.cos(a) * ILHA.rz * S, -Math.sin(a) * ILHA.rx * S + Math.cos(a) * ILHA.rz * C) + (l.v < 0 ? Math.PI : 0), 0];
+}

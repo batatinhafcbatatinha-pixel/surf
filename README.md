@@ -28,10 +28,15 @@ Abra http://localhost:5173. A primeira abertura demora mais, porque a placa de v
 | C | Câmera atrás do surfista ou livre (clique na tela e mexa o mouse; a roda aproxima) | igual |
 | V | Ângulos de filmagem | igual |
 | R / H / Esc | Ir para o pico / guia de botões / pausa | igual |
+| I | Em Torres, ir para a Ilha dos Lobos | igual |
 
 O jogo não muda o surfista de lugar sozinho: depois de um caldo ou de chegar à areia, dá para voltar remando e andando, ou apertar R.
 
 No celular, jogue com a tela deitada: alavanca à esquerda, Furar ou Saltar, Deitar, câmera e Ir ao pico à direita. Com a câmera livre, arraste para girar e use a pinça para aproximar.
+
+**Gente na praia** vai de Ninguém a Carnaval. Quanto mais cheia, mais pesa: em computador fraco, use Pouca ou Média.
+
+Em Torres, a **Ilha dos Lobos** fica no lugar e no tamanho reais (OpenStreetMap), a cerca de 3 km da Guarita. Dá para ir remando, em uns 27 minutos, ou escolher "Começar em" na tela inicial. Os lobos-marinhos variam de quantidade a cada partida. Na vida real, o desembarque é proibido.
 
 Também aceita controle. Mar, tempo e hora são sorteados, ou escolhidos na tela inicial. Em **Imagem**, "Automática" escolhe pela placa de vídeo.
 
@@ -45,7 +50,10 @@ WebGL2 e JavaScript puros, sem biblioteca e sem etapa de compilação.
 | `src/prancha.js` | Física da prancha, manobras, pontos |
 | `src/clima.js` | Hora, sol, lua, chuva, temporal, vento, maresia |
 | `src/mundo.js` | Cenário das duas praias |
-| `src/surfista.js` | Corpo e prancha |
+| `src/ilha.js` | Ilha dos Lobos e os lobos-marinhos |
+| `src/surfista.js`, `src/gente.js` | Corpo, poses e prancha |
+| `src/multidao.js` | Banhistas, surfistas e guarda-sóis |
+| `ferramentas/corpo.py` | Gera `dados/corpo.bin` a partir do MakeHuman |
 | `src/shaders.js`, `src/gl.js` | Desenho |
 | `src/som.js` | Som gerado na hora |
 | `src/jogo.js` | Junta tudo: câmera, comandos, telas, qualidade |
@@ -55,6 +63,10 @@ WebGL2 e JavaScript puros, sem biblioteca e sem etapa de compilação.
 - `npm test`: tamanho e intervalo das ondas contra os dados, forma do lábio e física da prancha.
 - Com o jogo no ar, `http://localhost:5173/testes/paridade.html` confere se a onda desenhada é a mesma da física.
 - `?teste=solto&piloto` deixa o jogo surfar sozinho.
+
+## Créditos
+
+Os corpos das pessoas partem do [MakeHuman](https://github.com/makehumancommunity/makehuman) (dados em domínio público, CC0). A posição e o contorno da ilha vêm do [OpenStreetMap](https://www.openstreetmap.org/copyright), © colaboradores do OpenStreetMap.
 
 ## Documentos
 

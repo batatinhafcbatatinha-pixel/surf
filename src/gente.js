@@ -8,8 +8,8 @@ export let DADOS = null;
 export async function carregarCorpo() {
   const [j, b] = await Promise.all([fetch('dados/corpo.json').then(r => r.json()), fetch('dados/corpo.bin').then(r => r.arrayBuffer())]);
   const t = { p: Int16Array, n: Int8Array, o: Uint8Array, i: Uint16Array }, p = {};
-  for (const k in j.partes) { const [o, n] = j.partes[k], T = k === 'osso' || k === 'peso' || k === 'pinta' ? t.o : t[k[0]]; p[k] = new T(b, o, n); }
-  return DADOS = { n: j.n, p, juntas: preparar(j.juntas) };
+  for (const k in j.partes) { const [o, n] = j.partes[k], T = /osso|peso|pinta/.test(k) ? t.o : k.startsWith('gp_') ? t.p : k.startsWith('gn_') ? t.n : k[0] === 'g' ? t.i : t[k[0]]; p[k] = new T(b, o, n); }
+  return DADOS = { n: j.n, p, povo: j.povo, juntas: preparar(j.juntas) };
 }
 
 // ---- contas com matriz 3x3 em colunas [x, y, z] ----

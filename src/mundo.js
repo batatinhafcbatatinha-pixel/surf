@@ -1,7 +1,8 @@
 // Cenario das praias, montado a partir dos videos de drone. x: norte negativo, sul positivo; z: terra positiva.
+import { malhaIlha } from './ilha.js';
 import { curva, suave, mix } from './onda.js';
 
-const MAT = { liso: 0, predio: 0.1, rocha: 0.2, areia: 0.3, mato: 0.4, luz: 0.5 };
+const MAT = { liso: 0, predio: 0.1, rocha: 0.2, areia: 0.3, mato: 0.4, luz: 0.5, laje: 0.6 };
 export function gerador(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const uni = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 
@@ -78,14 +79,17 @@ export class Malha {
   pedras(x0, z0, x1, z1, n, larg, r, tam = 2.2) {
     for (let i = 0; i < n; i++) { const t = r(), s = tam * (0.35 + r() * r() * 1.1), x = mix(x0, x1, t) + (r() - 0.5) * larg, z = mix(z0, z1, t) + (r() - 0.5) * larg; this.bloco(x, -1.0, z, s * 0.9, 0.5 + s * 0.36, s * 0.7, [0.19, 0.145, 0.12].map(v => v * (0.7 + r() * 0.6)), MAT.liso, r); }
   }
-  sol(x, y, z, cor) { // pano com aba caida e varetas
-    this.cilindro(x, y - 0.1, z, 0.022, 0.022, 2.35, [0.62, 0.61, 0.58], 0, 6); const n = 10, p = (a, k, h) => [x + Math.cos(a) * k, y + h, z + Math.sin(a) * k];
-    for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = a + 6.2832 / n, c = i % 2 ? cor : [0.74, 0.72, 0.65]; this.tri(p(a, 0.62, 2.13), [x, y + 2.30, z], p(b, 0.62, 2.13), c); this.quad(p(a, 1.2, 1.82), p(a, 0.62, 2.13), p(b, 0.62, 2.13), p(b, 1.2, 1.82), c); this.quad(p(a, 1.21, 1.66), p(a, 1.2, 1.82), p(b, 1.2, 1.82), p(b, 1.21, 1.66), c); }
+  sol(x, y, z, cor, cor2, pano, tam) { // pano com aba caida: gomos brancos, de duas cores, liso ou colorido
+    const n = 8, B = [0.74, 0.72, 0.65], T = [[0.62, 0.05, 0.04], [0.68, 0.43, 0.04], [0.05, 0.32, 0.16], [0.04, 0.14, 0.45]], p = (a, k, h) => [x + Math.cos(a) * k * tam, y + h, z + Math.sin(a) * k * tam]; this.cilindro(x, y - 0.1, z, 0.02, 0.02, 2.35, [0.62, 0.61, 0.58], 0, 3);
+    for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = a + 6.2832 / n, c = pano < 0.42 ? cor : pano < 0.68 ? (i % 2 ? cor : B) : pano < 0.86 ? (i % 2 ? cor : cor2) : T[i % 4]; this.tri(p(a, 0.62, 2.13), [x, y + 2.30, z], p(b, 0.62, 2.13), c); this.quad(p(a, 1.2, 1.82), p(a, 0.62, 2.13), p(b, 0.62, 2.13), p(b, 1.2, 1.82), c); this.quad(p(a, 1.21, 1.66), p(a, 1.2, 1.82), p(b, 1.2, 1.82), p(b, 1.21, 1.66), pano < 0.2 ? B : c); }
+  }
+  tenda(x, y, z, cor) { // tenda sanfonada de quatro pes
+    const k = 1.45, q = [[-k, -k], [k, -k], [k, k], [-k, k]]; q.forEach(([a, b], i) => { const [c, d] = q[(i + 1) % 4]; this.caixa(x + a, y, z + b, 0.05, 2.2, 0.05, [0.6, 0.6, 0.6]); this.tri([x + a, y + 2.2, z + b], [x, y + 2.95, z], [x + c, y + 2.2, z + d], cor); this.quad([x + a, y + 1.95, z + b], [x + a, y + 2.2, z + b], [x + c, y + 2.2, z + d], [x + c, y + 1.95, z + d], cor); });
   }
   cadeira(x, y, z, g, cor) { // cadeira de praia: tubo de aluminio e lona
     const c = Math.cos(g), s = Math.sin(g), p = (r, u, f) => [x - r * c + f * s, y + u, z + r * s + f * c], A = [0.55, 0.55, 0.54];
     const lona = (a, b) => this.quad(p(-0.25, ...a), p(-0.25, ...b), p(0.25, ...b), p(0.25, ...a), cor); lona([0.27, 0.36], [0.20, -0.14]); lona([0.20, -0.14], [0.78, -0.48]);
-    const tubo = (a, b) => { const e = 0.013; this.quad([a[0], a[1] - e, a[2]], [a[0], a[1] + e, a[2]], [b[0], b[1] + e, b[2]], [b[0], b[1] - e, b[2]], A); this.quad([a[0] - e, a[1], a[2]], [a[0] + e, a[1], a[2]], [b[0] + e, b[1], b[2]], [b[0] - e, b[1], b[2]], A); };
+    const tubo = (a, b) => { const e = 0.016; this.quad([a[0], a[1] - e, a[2]], [a[0], a[1] + e, a[2]], [b[0], b[1] + e, b[2]], [b[0], b[1] - e, b[2]], A); };
     for (const l of [-0.27, 0.27]) { tubo(p(l, 0.0, 0.30), p(l, 0.46, -0.30)); tubo(p(l, 0.0, -0.34), p(l, 0.44, 0.22)); tubo(p(l, 0.45, 0.26), p(l, 0.47, -0.32)); tubo(p(l, 0.20, -0.14), p(l, 0.78, -0.48)); }
   }
   carro(x, y, z, r, g) { const c = [[0.55, 0.56, 0.58], [0.05, 0.05, 0.06], [0.38, 0.05, 0.04], [0.7, 0.7, 0.68], [0.06, 0.12, 0.25]][Math.floor(r() * 5)]; this.caixa(x, y + 0.25, z, 4.1, 0.65, 1.7, c, 0, g); this.caixa(x, y + 0.9, z, 2.2, 0.55, 1.5, [0.06, 0.07, 0.08], 0, g); }
@@ -104,16 +108,19 @@ export const soloDe = praia => {
 };
 
 // guarda-sois, cadeiras e toalhas; cortes[i] diz onde acaba a barraca i, para a praia esvaziar aos poucos
+// devolve a malha separada em trechos de 45 m: em cada um, primeiro os panos (vistos de longe) e depois cadeiras e tralhas (so de perto)
 export function moveis(praia, tendas) {
-  const m = new Malha(), solo = soloDe(praia), cortes = [];
-  for (const b of tendas) {
-    const z = b.l + curva(b.x); m.sol(b.x, solo(b.x, z), z, b.cor);
+  const solo = soloDe(praia), trechos = new Map(), v = [];
+  for (const b of [...tendas].sort((p, q) => p.ordem - q.ordem)) {
+    const k = Math.floor(b.x / 45); if (!trechos.has(k)) trechos.set(k, { x: (k + 0.5) * 45, partes: [new Malha(), new Malha()], cortes: [[], []], ini: [0, 0] });
+    const q = trechos.get(k), z = b.l + curva(b.x), y = solo(b.x, z), [pano, m] = q.partes; b.tenda ? pano.tenda(b.x, y, z, b.cor) : pano.sol(b.x, y, z, b.cor, b.cor2, b.pano, b.tam);
     for (const [x, l, g, c] of b.cad) m.cadeira(x, solo(x, l + curva(x)), l + curva(x), g, c);
     for (const [x, l, c] of b.toa) { const tz = l + curva(x); m.caixa(x, solo(x, tz) + 0.005, tz, 0.95, 0.03, 1.95, c, 0, 0); m.caixa(x, solo(x, tz) + 0.012, tz, 0.95, 0.03, 0.16, [0.7, 0.68, 0.62]); m.caixa(x, solo(x, tz) + 0.012, tz + 0.7, 0.95, 0.03, 0.10, [0.7, 0.68, 0.62]); }
-    m.caixa(b.x - 0.5, solo(b.x, z), z + 0.4, 0.42, 0.34, 0.30, b.ordem * 50 % 1 < 0.5 ? [0.04, 0.16, 0.42] : [0.5, 0.04, 0.03], 0, 0.4); m.caixa(b.x - 0.5, solo(b.x, z) + 0.34, z + 0.4, 0.45, 0.05, 0.33, [0.72, 0.71, 0.67], 0, 0.4);
-    cortes.push([m.v.length / 10, b.ordem]);
+    m.caixa(b.x - 0.5, y, z + 0.4, 0.42, 0.34, 0.30, b.ordem * 50 % 1 < 0.5 ? [0.04, 0.16, 0.42] : [0.5, 0.04, 0.03], 0, 0.4); m.caixa(b.x - 0.5, y + 0.34, z + 0.4, 0.45, 0.05, 0.33, [0.72, 0.71, 0.67], 0, 0.4);
+    q.partes.forEach((p, i) => q.cortes[i].push([p.v.length / 10, b.ordem]));
   }
-  return { v: m.v, cortes };
+  for (const q of trechos.values()) { q.partes.forEach((p, i) => { q.ini[i] = v.length / 10; for (const n of p.v) v.push(n); }); delete q.partes; }
+  return { v, trechos: [...trechos.values()] };
 }
 
 export function construir(praia, leve = false) {
@@ -144,7 +151,7 @@ export function construir(praia, leve = false) {
     m.morro(-640, 40, 90, 80, 34, 12, 0.5); m.cilindro(-640, 34, 52, 2.2, 1.6, 18, [0.72, 0.70, 0.66]); m.caixa(-640, 52, 52, 2.4, 2, 2.4, [1, 0.9, 0.7], MAT.luz); // Morro do Farol
     for (let i = 0; i < 90; i++) { const x = (r() - 0.5) * 900, z = 118 + r() * 130; m.arvore(x, solo(x, z) - 0.2, z, 7 + r() * 7, r, [0.045, 0.080, 0.030]); }
     for (let i = 0; i < 64; i++) { const x = -110 + i * 5.2 + r() * 3, z = 172 + 10 * Math.sin(x * 0.02) + r() * 5; m.arvore(x, solo(x, z) - 0.2, z, 9 + r() * 6, r, [0.042, 0.075, 0.030]); } // renque de casuarinas do parque
-    m.caixa(-900, -1, -1700, 210, 2.6, 60, [0.10, 0.095, 0.09]); m.pedras(-1000, -1700, -800, -1700, 24, 50, r, 7); // Ilha dos Lobos
+    malhaIlha(m, leve, MAT); for (let i = 0; i < 24 * 6; i++) r();
   } else {
     plataforma(m, -118, r, solo);
     const fx = 330, fz = 250, fy = solo(fx, fz); // farol em espiral vermelha e branca
