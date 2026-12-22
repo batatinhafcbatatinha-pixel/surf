@@ -20,9 +20,11 @@ GRUPO = np.array([0, 0, 0, 0, 0, 3, 4, 3, 4, 3, 4, 1, 2, 1, 2, 1, 2, 1, 2, 0, 0,
 TEX = {}
 def pele(X, U, F, cabeca, f): # o gerador deixa luz pintada na pele: aproxima as partes claras demais do tom do proprio corpo
     L = X.shape[0]; m = Image.new('L', (L, L)); g = ImageDraw.Draw(m); uv = U * L
+    for t, h in zip(F, cabeca[F].any(1)): # a margem cobre as emendas
+        if not h: v = [tuple(v) for v in uv[t]]; g.line(v + v[:1], fill=255, width=11)
     for t, h in zip(F, cabeca[F].any(1)): cor = 120 if h else 255; g.polygon([tuple(v) for v in uv[t]], fill=cor, outline=cor)
     m = np.asarray(m).ravel(); i = np.where(m > 0)[0]; testa = m[i] < 200; q = X.reshape(-1, 3)[i].astype('f4') / 255; ma, mi = q.max(1), q.min(1); sat = (ma - mi) / np.maximum(ma, .01); tom = (q[:, 1] - q[:, 2]) / np.maximum(ma - mi, .01) # vermelho > verde > azul
-    ok = (q[:, 0] >= q[:, 1]) & (q[:, 1] >= q[:, 2]) & (sat > .14) & (sat < .78) & (tom < .62) & (ma > .16) & (((q[:, 0] - q[:, 1]) / np.maximum(ma, .01) > .13) | (ma > .5)) & (~testa | (sat > .27)); i, q, sat = i[ok], q[ok], sat[ok]; l = q.mean(1); vivo = sat > .42; ref = np.median(q[vivo & (l < np.percentile(l[vivo], 70))], 0); lr = ref.mean(); k = np.where(l > lr, (l / lr) ** -f, 1); novo = q * k[:, None]; a = np.clip((l / lr - 1) * 1.3, 0, .7)[:, None]
+    ok = (q[:, 0] >= q[:, 1]) & (q[:, 1] >= q[:, 2]) & (sat > .09) & (sat < .78) & (tom < .62) & (ma > .16) & (((q[:, 0] - q[:, 1]) / np.maximum(ma, .01) > .13) | (ma > .36)) & (~testa | (sat > .27)); i, q, sat = i[ok], q[ok], sat[ok]; l = q.mean(1); vivo = sat > .42; ref = np.median(q[vivo & (l < np.percentile(l[vivo], 70))], 0); lr = ref.mean(); k = np.where(l > lr, (l / lr) ** -f, 1); novo = q * k[:, None]; a = np.clip((l / lr - 1) * 1.3, 0, .7)[:, None]
     novo = novo * (1 - a) + a * ref * (novo.mean(1) / lr)[:, None]; Y = X.reshape(-1, 3); Y[i] = np.clip(novo * 255, 0, 255).astype('u1'); print('   pele', ok.mean().round(2), 'tom', ref.round(2))
 def pessoa(c):
     P, U, F, tex = glb(os.path.join(PASTA, c['arquivo'])); J = {k: np.array(v) for k, v in B['juntas'][c['base']].items()}; meio = (P.max(0) + P.min(0)) / 2; h = np.ptp(P[:, 1]); P = (P - meio) / h
@@ -47,6 +49,9 @@ def pessoa(c):
         poe(17 + n, hs, hd, S['pulso' + l], J['pulso' + l]); M[21 + n] = M[17 + n]; f = np.array([0, 0, 1.])
         poe(5 + n, quadro(seg('coxa', 'joelho', S), f), quadro(seg('coxa', 'joelho', J), f), S['coxa' + l], J['coxa' + l], kl('coxa', 'joelho')); poe(7 + n, quadro(seg('joelho', 'tornozelo', S), f), quadro(seg('joelho', 'tornozelo', J), f), S['joelho' + l], J['joelho' + l], kl('joelho', 'tornozelo'))
         no = lambda X: quadro(seg('tornozelo', 'pe', X) * [1, 0, 1], np.array([0, 1., 0])); poe(9 + n, no(S), no(J), S['tornozelo' + l], J['tornozelo' + l])
+    natural = lambda j: J[j][1] - (qd[1] + kt * (S[j][1] - qs[1])) # quanto o corpo de base esticaria o pescoco desta pessoa
+    print('   pescoco esticado', round(natural('pescoco'), 3), 'cabeca', round(natural('cabeca'), 3)); om = c.get('ombro', 0)
+    for i, dy in ((3, max(c.get('pescoco', 0) / 2, natural('pescoco'))), (4, max(c.get('pescoco', 0), natural('cabeca')))) + tuple((i, -om * f) for i, f in ((19, 1), (20, 1), (11, .8), (12, .8))): M[i] = (M[i][0], M[i][1] - [0, dy, 0])
     # pesos de partida: osso mais perto na pose da foto
     seg_ = [(0, 'q', 'v', .105), (2, 'v', 'o', .10), (3, 'pescoco', 'cabeca', .06), (4, 'cabeca', 'topo', .08)]; X = {**S, 'q': qs, 'o': os_, 'v': (qs + os_) / 2}
     for n, l in enumerate('RL'): seg_ += [(5 + n, 'coxa' + l, 'joelho' + l, .055), (7 + n, 'joelho' + l, 'tornozelo' + l, .035), (9 + n, 'tornozelo' + l, 'pe' + l, .03), (11 + n, 'ombro' + l, 'cotovelo' + l, .035), (13 + n, 'cotovelo' + l, 'pulso' + l, .025), (17 + n, 'pulso' + l, 'dedo' + l, .03)]
@@ -71,10 +76,11 @@ def pessoa(c):
             for ini in range(0, len(meus), 700):
                 m = meus[ini:ini + 700]; q = Q[m].astype('f4'); D = np.sqrt(np.maximum((q * q).sum(1)[:, None] + rr[None] - 2 * (q @ r.T), 0)); v = np.argpartition(D, 6, 1)[:, :6]; w = 1 / (np.take_along_axis(D, v, 1) + .008) ** 2; w /= w.sum(1, keepdims=True); N_[m] = (w[..., None] * Wr[dela[v]]).sum(1)
         W = alisa(N_, 3)
-    Q = desfaz(W); Q[:, 1] -= Q[:, 1].min(); fn = np.cross(Q[F[:, 1]] - Q[F[:, 0]], Q[F[:, 2]] - Q[F[:, 0]]); ns = np.zeros((nS, 3)); [np.add.at(ns[:, k], fs[:, i], fn[:, k]) for i in range(3) for k in range(3)]; Nn = (ns / np.maximum(np.linalg.norm(ns, axis=1, keepdims=True), 1e-12))[solda]
-    os4 = np.argsort(-W, 1)[:, :4]; p4 = np.take_along_axis(W, os4, 1); p4 /= p4.sum(1, keepdims=True); p8 = np.round(p4 * 255).astype(int); p8[:, 0] += 255 - p8.sum(1); print(round(time.time() - T0, 1), 's', c['nome'], len(P), 'pontos', len(F), 'faces', 'caixa', Q.min(0).round(2), Q.max(0).round(2))
+    Q = desfaz(W); chao = Q[:, 1].min(); caixa = Q; Q = P; fn = np.cross(Q[F[:, 1]] - Q[F[:, 0]], Q[F[:, 2]] - Q[F[:, 0]]); ns = np.zeros((nS, 3)); [np.add.at(ns[:, k], fs[:, i], fn[:, k]) for i in range(3) for k in range(3)]; Nn = (ns / np.maximum(np.linalg.norm(ns, axis=1, keepdims=True), 1e-12))[solda]
+    os4 = np.argsort(-W, 1)[:, :4]; p4 = np.take_along_axis(W, os4, 1); p4 /= p4.sum(1, keepdims=True); p8 = np.round(p4 * 255).astype(int); p8[:, 0] += 255 - p8.sum(1); print(round(time.time() - T0, 1), 's', c['nome'], len(P), 'pontos', len(F), 'faces', 'caixa', caixa.min(0).round(2), caixa.max(0).round(2))
     X = TEX.setdefault(c['arquivo'], np.array(tex))
     if c.get('pele'): pele(X, U, F, W[:, 4] > .5, c['pele'])
+    c['m'] = [round(float(v), 5) for G, T in M for v in np.c_[G, T - [0, chao, 0]].ravel()] # o ponto fica na pose da foto; cada osso leva direto para a pose do jogo
     return Q, Nn, U, F, os4, p8
 sai, ind, o = [], {}, 0
 def poe_(n, a, t):
@@ -84,4 +90,4 @@ lista = json.load(open(os.path.join(PASTA, 'pessoas.json')))
 for c in lista:
     Q, N, U, F, a, p = pessoa(c); n = c['nome']; poe_('p_' + n, np.round(Q / 2 * 32767), '<i2'); poe_('n_' + n, np.round(np.c_[N, N[:, 0] * 0] * 127), 'i1'); poe_('u_' + n, np.round(np.clip(U, 0, 1) * 65535), '<u2'); poe_('o_' + n, a, 'u1'); poe_('w_' + n, p, 'u1'); poe_('i_' + n, F, '<u2')
 for a, X in TEX.items(): lado = 2048 if a.startswith('casal') else 1024; Image.fromarray(X).resize((lado, lado), Image.LANCZOS).save(os.path.join(RAIZ, f'gente_{a[:-4]}.jpg'), quality=82)
-open(os.path.join(RAIZ, 'gente3d.bin'), 'wb').write(b''.join(sai)); json.dump({'partes': ind, 'pessoas': [{**{k: c[k] for k in ('nome', 'base', 'fora')}, 'textura': c['arquivo'][:-4]} for c in lista]}, open(os.path.join(RAIZ, 'gente3d.json'), 'w'), separators=(',', ':')); print(o // 1024, 'KB')
+open(os.path.join(RAIZ, 'gente3d.bin'), 'wb').write(b''.join(sai)); json.dump({'partes': ind, 'pessoas': [{**{k: c[k] for k in ('nome', 'base', 'fora', 'm')}, 'textura': c['arquivo'][:-4]} for c in lista]}, open(os.path.join(RAIZ, 'gente3d.json'), 'w'), separators=(',', ':')); print(o // 1024, 'KB')
