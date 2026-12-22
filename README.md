@@ -27,7 +27,9 @@ Abra http://localhost:5173. A primeira abertura demora mais, porque a placa de v
 
 O jogo não muda o surfista de lugar sozinho: depois de um caldo ou de chegar à areia, dá para voltar remando e andando, ou apertar R.
 
-Também aceita controle e toque. Mar, tempo e hora são sorteados, ou escolhidos na tela inicial. Em **Imagem**, "Automática" escolhe pela placa de vídeo.
+No celular, jogue com a tela deitada: alavanca à esquerda, Furar ou Saltar, Deitar, câmera e Ir ao pico à direita. Com a câmera livre, arraste para girar e use a pinça para aproximar.
+
+Também aceita controle. Mar, tempo e hora são sorteados, ou escolhidos na tela inicial. Em **Imagem**, "Automática" escolhe pela placa de vídeo.
 
 ## Como é feito
 

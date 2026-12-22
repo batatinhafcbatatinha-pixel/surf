@@ -233,38 +233,51 @@ function desenhar(nPart, nFita) {
 }
 
 // ---------- comandos ----------
-const teclas = {}; let dedo = null, dedoPulo = false;
+const teclas = {}; let dedo = null, dedoPulo = false, dedoDeita = false; const temDedo = () => document.body.classList.contains('dedo');
 addEventListener('keydown', e => {
   if (e.repeat && !teclas[e.code]) return; teclas[e.code] = true; if (!jogando) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && !pausado) e.preventDefault();
   if (e.code === 'Escape' || e.code === 'KeyP') pausar(!pausado); if (e.repeat || pausado) return;
   if (e.code === 'KeyC') trocarCamera(camModo === 0 ? 1 : 0); if (e.code === 'KeyV') trocarCamera(camModo < 2 || camModo === 4 ? 2 : camModo + 1); if (e.code === 'KeyH') abrirGuia(!guiaAberta);
-  if (e.code === 'KeyR' && !e.repeat && !pausado) { surf.fim('saiu'); surf.ultima = null; reposicionar(); }
+  if (e.code === 'KeyR' && !e.repeat && !pausado) irAoPico();
 });
 addEventListener('keyup', e => { teclas[e.code] = false; }); addEventListener('blur', () => { for (const k in teclas) teclas[k] = false; if (jogando && !auto) pausar(true); });
 // Camera livre: clicar na tela prende o mouse; Esc solta. Se o navegador negar, vale arrastar. No celular, arrastar o dedo.
-let arrasto = null;
-tela.addEventListener('pointerdown', e => { if (!jogando || camModo !== 1) return; arrasto = [e.pointerId, e.clientX, e.clientY]; try { tela.setPointerCapture(e.pointerId); if (e.pointerType === 'mouse') tela.requestPointerLock()?.catch?.(() => { }); } catch { } });
+let arrasto = null; const pontas = new Map(); let pinca = 0;
+tela.addEventListener('pointerdown', e => { if (!jogando || camModo !== 1) return; if (e.pointerType === 'touch') { pontas.set(e.pointerId, [e.clientX, e.clientY]); pinca = 0; } arrasto = [e.pointerId, e.clientX, e.clientY]; try { tela.setPointerCapture(e.pointerId); if (e.pointerType === 'mouse') tela.requestPointerLock()?.catch?.(() => { }); } catch { } });
 addEventListener('pointermove', e => {
   if (camModo !== 1 || pausado) return; if (document.pointerLockElement === tela) return girar(e.movementX * 0.0032, e.movementY * 0.0026);
+  if (pontas.has(e.pointerId)) pontas.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pontas.size > 1) { const [a, b] = [...pontas.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinca) giroCam.r = clamp(giroCam.r * pinca / Math.max(d, 1), 2.2, 30); pinca = d; arrasto = null; return; }
   if (arrasto && arrasto[0] === e.pointerId) { girar((e.clientX - arrasto[1]) * 0.006, (e.clientY - arrasto[2]) * 0.005); arrasto = [e.pointerId, e.clientX, e.clientY]; }
 });
-for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (arrasto && arrasto[0] === e.pointerId) arrasto = null; });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { pontas.delete(e.pointerId); pinca = 0; if (arrasto && arrasto[0] === e.pointerId) arrasto = null; });
 tela.addEventListener('wheel', e => { if (jogando && camModo === 1) giroCam.r = clamp(giroCam.r * Math.exp(e.deltaY * 0.001), 2.2, 30); }, { passive: true });
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) return; if (jogando && !pausado && !soltei) pausar(true); soltei = false; });
-addEventListener('pointerdown', e => document.body.classList.toggle('dedo', e.pointerType === 'touch'), true);
+// Tela de toque: os controles aparecem desde o comeco; mouse e teclado escondem
+const toque = v => { if (document.body.classList.contains('dedo') === v) return; document.body.classList.toggle('dedo', v); guia(true); };
+document.body.classList.toggle('dedo', matchMedia('(pointer: coarse)').matches);
+addEventListener('pointerdown', e => toque(e.pointerType === 'touch'), true); addEventListener('contextmenu', e => { if (temDedo()) e.preventDefault(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && jogando && !auto && !pausado) pausar(true); });
+function telaCheia() { // Android trava deitado; o iPhone nao deixa, entao la vale girar o aparelho
+  const r = document.documentElement; if (!temDedo() || document.fullscreenElement || !r.requestFullscreen) return;
+  r.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { });
+}
 const alav = $('alavanca'), pino = alav.firstElementChild;
 alav.addEventListener('pointerdown', e => { alav.setPointerCapture(e.pointerId); mexe(e); }); alav.addEventListener('pointermove', e => { if (dedo) mexe(e); });
-function mexe(e) { const r = alav.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1, l = Math.max(1, Math.hypot(x, y)); dedo = [x / l, y / l]; pino.style.transform = `translate(${dedo[0] * 38}px,${dedo[1] * 38}px)`; }
+function mexe(e) { const r = alav.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1, l = Math.max(1, Math.hypot(x, y)); dedo = [x / l, y / l]; pino.style.transform = `translate(${dedo[0] * r.width * 0.3}px,${dedo[1] * r.width * 0.3}px)`; }
 for (const k of ['pointerup', 'pointercancel']) alav.addEventListener(k, () => { dedo = null; pino.style.transform = ''; });
 $('saltar').addEventListener('pointerdown', () => dedoPulo = true); for (const k of ['pointerup', 'pointercancel']) $('saltar').addEventListener(k, () => dedoPulo = false);
+$('deitar').addEventListener('pointerdown', () => dedoDeita = true); for (const k of ['pointerup', 'pointercancel']) $('deitar').addEventListener(k, () => dedoDeita = false);
+$('camera').onclick = () => trocarCamera(camModo === 0 ? 1 : 0); $('pico').onclick = () => irAoPico();
+function irAoPico() { surf.fim('saiu'); surf.ultima = null; reposicionar(); }
 
 function comandos() {
   if (auto) return piloto(surf, tempo);
   const t = (...k) => k.some(c => teclas[c]) ? 1 : 0; let x = t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), y = t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), pulo = !!t('Space') || dedoPulo;
   const g = navigator.getGamepads?.()[0]; if (g) { if (Math.abs(g.axes[0]) > 0.18) x = g.axes[0]; if (Math.abs(g.axes[1]) > 0.25) y = -g.axes[1]; if (g.buttons[0]?.pressed) pulo = true; }
   if (dedo) { x = Math.abs(dedo[0]) > 0.15 ? dedo[0] : 0; y = Math.abs(dedo[1]) > 0.3 ? -dedo[1] : 0; }
-  const deita = !!t('KeyQ') || !!g?.buttons[1]?.pressed; if (g && camModo === 1 && Math.hypot(g.axes[2] || 0, g.axes[3] || 0) > 0.18) girar(g.axes[2] * 0.045, g.axes[3] * 0.03);
+  const deita = !!t('KeyQ') || dedoDeita || !!g?.buttons[1]?.pressed; if (g && camModo === 1 && Math.hypot(g.axes[2] || 0, g.axes[3] || 0) > 0.18) girar(g.axes[2] * 0.045, g.axes[3] * 0.03);
   if (g) { const c = !!g.buttons[3]?.pressed; if (c && !botaoCam) trocarCamera(camModo === 0 ? 1 : 0); botaoCam = c; }
   if (surf.modo === 'surfando' || surf.modo === 'ar') return { vira: x, frente: y, pulo, deita };
   // na agua e na areia, "para a frente" e para onde a camera olha
@@ -288,12 +301,18 @@ const GUIA = {
   surfando: [['W', 'Acelerar'], ['S', 'Frear'], ['A D', 'Virar'], ['Espaço', 'Saltar na crista'], ['Q', 'Deitar na prancha']],
   andando: [['W', 'Andar'], ['A D', 'Virar'], ['S', 'Dar meia-volta']], caldo: [['W A S D', 'Nadar']],
 }, SOLTA = { remando: [['W A S D', 'Remar para onde olha'], ['Espaço', 'Furar a onda']], andando: [['W A S D', 'Andar para onde olha']] };
-let guiaAberta = innerWidth > 760, guiaAntes = ''; try { const g = localStorage.getItem('guia'); if (g) guiaAberta = g === '1'; } catch { }
+const TOQUE = {
+  remando: [['Alavanca ↑', 'Remar'], ['Alavanca ← →', 'Virar'], ['Alavanca ↓', 'Dar meia-volta'], ['Furar', 'Passar por baixo da onda']],
+  surfando: [['Alavanca ↑ ↓', 'Acelerar, frear'], ['Alavanca ← →', 'Virar'], ['Saltar', 'Perto da crista'], ['Deitar', 'Sair da onda']],
+  andando: [['Alavanca ↑', 'Andar'], ['Alavanca ← →', 'Virar'], ['Alavanca ↓', 'Dar meia-volta']], caldo: [['Alavanca', 'Nadar']],
+};
+let guiaAberta = !matchMedia('(pointer: coarse)').matches && innerWidth > 760, guiaAntes = ''; try { const g = localStorage.getItem('guia'); if (g) guiaAberta = g === '1'; } catch { }
 function abrirGuia(v) { guiaAberta = v; try { localStorage.setItem('guia', v ? '1' : '0'); } catch { } guia(true); }
 function guia(ja) {
   const m = surf.modo === 'ar' ? 'surfando' : surf.modo, k = m + camModo + guiaAberta; if (k === guiaAntes && !ja) return; guiaAntes = k;
   $('guiaAbre').setAttribute('aria-expanded', guiaAberta); $('guiaLista').hidden = !guiaAberta; $('trocaCam').textContent = `Câmera: ${CAMERAS[camModo].toLowerCase()}`;
-  const l = [...(camModo && SOLTA[m] || GUIA[m]), null, ['C', camModo === 0 ? 'Câmera livre' : 'Câmera atrás'], ...(camModo === 1 ? [['Clique e mouse', 'Girar a câmera'], ['Roda', 'Aproximar']] : []), ['V', 'Ângulos de filmagem'], ['R', 'Ir para o pico'], ['H', 'Esconder este guia'], ['Esc', 'Pausar']];
+  document.body.dataset.modo = m; $('saltar').textContent = m === 'surfando' ? 'Saltar' : 'Furar'; $('camera').textContent = camModo === 0 ? 'Câmera livre' : 'Câmera atrás';
+  const l = temDedo() ? [...TOQUE[m], ...(camModo === 1 ? [null, ['Arrastar', 'Girar a câmera'], ['Pinça', 'Aproximar']] : [])] : [...(camModo && SOLTA[m] || GUIA[m]), null, ['C', camModo === 0 ? 'Câmera livre' : 'Câmera atrás'], ...(camModo === 1 ? [['Clique e mouse', 'Girar a câmera'], ['Roda', 'Aproximar']] : []), ['V', 'Ângulos de filmagem'], ['R', 'Ir para o pico'], ['H', 'Esconder este guia'], ['Esc', 'Pausar']];
   $('guiaLista').replaceChildren(...l.map(i => { const e = document.createElement('li'); if (!i) { e.className = 'risco'; return e; } const b = document.createElement('kbd'), x = document.createElement('span'); b.textContent = i[0]; x.textContent = i[1]; e.append(b, x); return e; }));
 }
 
@@ -307,7 +326,7 @@ function painel(dt) {
   $('onda').classList.toggle('ver', !!v); if (v) { $('pontos').textContent = Math.round(v.pontos); $('veloc').textContent = `${Math.round(surf.veloc * 3.6)} km/h`; $('equilibrio').firstElementChild.style.transform = `scaleX(${surf.equilibrio})`; $('equilibrio').classList.toggle('fraco', surf.equilibrio < 0.4); }
   let d = ''; if (surf.modo === 'remando') {
     const zl = surf.z - curva(surf.x), vem = mar.ondas.filter(o => o.z < zl).sort((a, b) => b.z - a.z), o = vem.find(o => zl - o.zq > -9 && zl - o.zq < 14) || vem[0], f = o ? (zl - o.z) / o.c : 99, dd = o ? zl - o.zq : 0;
-    d = !o ? '' : dd < -9 ? 'As ondas quebram mais perto da praia' : dd > 14 ? (dicaR > 0 ? 'Reme para o fundo. Espaço fura a onda, R leva ao pico' : '') : f > 9 ? `Onda de ${num(o.H)} m em ${Math.ceil(f)} s` : Math.cos(surf.rumo) < 0.3 ? `Onda em ${Math.ceil(f)} s. Vire a prancha para a praia` : f < 3.6 ? 'Reme agora, para a praia' : `Onda de ${num(o.H)} m em ${Math.ceil(f)} s`; dicaR -= dd > 14 ? 0.12 : 0; if (dd <= 14) dicaR = 9;
+    d = !o ? '' : dd < -9 ? 'As ondas quebram mais perto da praia' : dd > 14 ? (dicaR > 0 ? (temDedo() ? 'Reme para o fundo. Furar passa por baixo da onda' : 'Reme para o fundo. Espaço fura a onda, R leva ao pico') : '') : f > 9 ? `Onda de ${num(o.H)} m em ${Math.ceil(f)} s` : Math.cos(surf.rumo) < 0.3 ? `Onda em ${Math.ceil(f)} s. Vire a prancha para a praia` : f < 3.6 ? 'Reme agora, para a praia' : `Onda de ${num(o.H)} m em ${Math.ceil(f)} s`; dicaR -= dd > 14 ? 0.12 : 0; if (dd <= 14) dicaR = 9;
   } else if (v && v.tempo < 3 && dicaT < 3) d = 'Vire para o lado onde a parede ainda está em pé'; $('dica').textContent = d;
 }
 function resultado(u) {
@@ -321,8 +340,8 @@ for (const b of document.querySelectorAll('[data-praia]')) b.onclick = () => { m
 const marcar = p => document.querySelectorAll('[data-praia]').forEach(b => b.setAttribute('aria-checked', b.dataset.praia === p));
 $('mar').onchange = () => montar(praia, $('mar').value); $('tempo').onchange = $('hora').onchange = condicoes;
 $('qualidade').onchange = () => { const q = $('qualidade').value; livre = q === 'auto'; usarNivel(livre ? inicial() : q); try { localStorage.setItem('qualidade', q); } catch { } };
-$('entrar').onclick = () => { som.ligar(); jogando = true; document.body.classList.remove('menu'); $('entrar').blur(); reposicionar(); };
-$('pausar').onclick = () => pausar(true); $('guiaAbre').onclick = () => { abrirGuia(!guiaAberta); $('guiaAbre').blur(); }; $('trocaCam').onclick = () => { trocarCamera(camModo === 0 ? 1 : 0); $('trocaCam').blur(); }; $('voltar').onclick = () => { pausar(false); $('voltar').blur(); }; $('som').onclick = () => { calado = !calado; $('som').textContent = calado ? 'Som desligado' : 'Som ligado'; };
+$('entrar').onclick = () => { telaCheia(); som.ligar(); jogando = true; document.body.classList.remove('menu'); $('entrar').blur(); reposicionar(); };
+$('pausar').onclick = () => pausar(true); $('guiaAbre').onclick = () => { abrirGuia(!guiaAberta); $('guiaAbre').blur(); }; $('trocaCam').onclick = () => { trocarCamera(camModo === 0 ? 1 : 0); $('trocaCam').blur(); }; $('voltar').onclick = () => { telaCheia(); pausar(false); $('voltar').blur(); }; $('som').onclick = () => { calado = !calado; $('som').textContent = calado ? 'Som desligado' : 'Som ligado'; };
 $('sair').onclick = () => { pausar(false); jogando = false; surf.fim('saiu'); surf.ultima = null; $('fim').hidden = true; document.body.classList.add('menu'); cam.pronta = false; som.calar(true); }; const religar = som.ligar.bind(som); som.ligar = () => { religar(); som.calar(calado); };
 
 // Placa integrada comeca leve; o resto comeca alto e baixa se precisar

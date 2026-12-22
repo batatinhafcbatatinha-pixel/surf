@@ -1,0 +1,9 @@
+{
+  "name": "Surf Gaúcho",
+  "short_name": "Surf Gaúcho",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0c1114",
+  "theme_color": "#0c1114"
+}

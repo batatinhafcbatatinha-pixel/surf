@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Surf Gaúcho</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="estilo.css">
 </head>
@@ -61,7 +65,13 @@
   </table>
 </section>
 
-<div id="toque"><div id="alavanca"><i></i></div><button id="saltar">Saltar ou furar</button></div>
+<div id="toque" aria-label="Controles de toque">
+  <div id="alavanca"><i></i></div>
+  <button id="saltar">Furar</button>
+  <button id="deitar">Deitar</button>
+  <div class="lado"><button id="camera">Câmera livre</button><button id="pico">Ir ao pico</button></div>
+</div>
+<p id="gire">Vire o celular de lado</p>
 <p id="erro" hidden></p>
 <script type="module" src="src/jogo.js"></script>
 </body>
