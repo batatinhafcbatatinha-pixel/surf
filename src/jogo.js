@@ -21,7 +21,8 @@ if (!gl) falha('Este navegador não tem WebGL2. Atualize o Chrome ou o Edge e li
 // Cores em luz linear, tiradas dos quadros dos videos reais
 const COR = {
   torres: { agua: [0.066, 0.062, 0.042], ambar: [0.46, 0.27, 0.105], espuma: [0.80, 0.765, 0.68] },
-  torresLimpa: { agua: [0.030, 0.066, 0.058], ambar: [0.17, 0.33, 0.19], espuma: [0.84, 0.84, 0.80] }, // dia de agua limpa, como no drone da Guarita
+  // dia de agua limpa no RS (drones de Torres e Cidreira com sol): verde-azulado escuro la fora, cinza-amarronzado so na arrebentacao
+  limpaRS: { agua: [0.020, 0.056, 0.060], ambar: [0.17, 0.33, 0.19], espuma: [0.84, 0.84, 0.80], turq: [0.074, 0.072, 0.050], clara: -1 },
   cidreira: { agua: [0.074, 0.067, 0.040], ambar: [0.30, 0.215, 0.095], espuma: [0.79, 0.745, 0.63] },
   // Santa Catarina: agua mais verde e limpa que no litoral gaucho; Camboriu, verde turva de baia; Capao, como Cidreira
   capao: { agua: [0.072, 0.066, 0.042], ambar: [0.30, 0.22, 0.10], espuma: [0.79, 0.75, 0.64], turq: [0,0,0], clara: 0 },
@@ -105,7 +106,7 @@ const cam = { p: [8, 3, -90], a: [0, 1, -120], fov: 1.1, borra: 0 };
 
 let desl = [0, 0], ceu = [0, 0], eixo = [0, 1];
 function montar(p, cen) {
-  praia = p; nomeMar = cen || escolherMar(); limpa = p === 'torres' && Math.random() < 0.3 && nomeMar !== 'ressaca';
+  praia = p; nomeMar = cen || escolherMar(); limpa = nomeMar !== 'ressaca' && Math.random() < ({ torres: 0.45, cidreira: 0.35, capao: 0.35 }[p] || 0);
   if (mar) mar.foco = 0; mar = new Mar(p, CENARIOS[p][nomeMar]); surf = new Prancha(mar); mem = {}; const vd = (mar.cenario.vento_vem_de_graus + 60) * Math.PI / 180; mar.ventoDir = eixo = [Math.sin(vd), -Math.cos(vd)]; // a marola segue o vento medio: girar a cada rajada faria a agua pular
   fitaP = []; parts = []; cena(p); montarGente(); cam.pronta = false;
 }
@@ -306,7 +307,7 @@ function desenhar(nPart, nFita) {
   const alvoC = V.mais(cam.a, [sai(treme * 6), sai(treme * 6), 0]), fr = V.uni(V.men(alvoC, cam.p)), dir = V.uni(V.cru(fr, [0, 1, 0])), ver = M.olhar(cam.p, alvoC, V.mais([0, 1, 0], V.vez(dir, cam.rola || 0))), pr = M.persp(asp < 0.8 ? Math.min(1.5, cam.fov * 1.25) : cam.fov, asp, 0.12, 9000), VP = M.mul(pr, ver);
   const visto = jogando || auto; corpo = visto ? pose(surf, tempo, mem, mar, clamp(tempo - poseT, 0, 0.1)) : corpo; const dtCorda = clamp(tempo - poseT, 0, 0.1), esq = visto && malha ? ossosDoCorpo(corpo) : null; poseT = tempo;
   const ossos = corpo ? { uOA: corpo.A, uOB: corpo.B, uCentro: [...corpo.centro, 1.35], uOlha: corpo.olha, uTopo: corpo.topo, uPix: 2 * Math.tan(cam.fov / 2) / h } : {}, uSurf = [surf.x, surf.y + 0.4, surf.z, visto ? 1 : 0];
-  const c = clima, base = limpa ? COR.torresLimpa : COR[praia], sujo = suave(0.2, 1, c.v.chuva), cor = { agua: V.mix(base.agua, COR[praia].agua, sujo), ambar: V.mix(base.ambar, COR[praia].ambar, sujo), turq: COR[praia].turq, clara: (COR[praia].clara || 0) * (1 - 0.7 * sujo) }, H = mar.cenario.altura_quebra_estimada_m;
+  const c = clima, base = limpa ? COR.limpaRS : COR[praia], sujo = suave(0.2, 1, c.v.chuva), cor = { agua: V.mix(base.agua, COR[praia].agua, sujo), ambar: V.mix(base.ambar, COR[praia].ambar, sujo), turq: base.turq || COR[praia].turq, clara: (base.clara || 0) * (1 - 0.7 * sujo) }, H = mar.cenario.altura_quebra_estimada_m;
   const comum = { uVP: VP, uIVP: M.inv(VP), uCam: cam.p, uT: tempo % 3600, uSol: c.sol, uSolCor: c.solCor, uZenite: c.zenite, uHoriz: c.horiz, uAmb: c.amb, uNeblina: c.neblina, uNuvens: c.v.nuvens, uEscuro: c.v.escuro, uClarao: c.clarao, uChuva: c.v.chuva, uNoite: c.noite, uNebD: c.maresia(H), uVento: V.vez([...c.ventoDir, 0], c.ventoMs).slice(0, 2), uDesl: desl, uEixo: eixo, uCeu: ceu, uRuido: 0, uEsp: 4, uLuaDir: c.lua, uDet: nivel.det, uLeve: nomeNivel === 'baixa' ? 1 : 0, uEspumaCor: base.espuma, uMolhado: c.v.chuva, uAlt: h };
   // forma do mar
   const o1 = new Float32Array(MAX_ONDAS * 4), o2 = new Float32Array(MAX_ONDAS * 4); mar.ondas.forEach((o, i) => { o1.set([o.z, o.H, o.S, o.x0], i * 4); o2.set([o.tq, o.cp, o.cav, o.tb], i * 4); });

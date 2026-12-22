@@ -128,6 +128,7 @@ void main(){
   // agua turva: devolve luz difusa; longe da praia fica mais azul-acinzentada
   float fundo=smoothstep(uIni+130.,uIni-170.,vQ.y); // alem da arrebentacao, onde a areia nao levanta
   vec3 ag=mix(uAgua,uAgua*vec3(.55,.85,1.05)+vec3(.0,.012,.02),fundo);
+  if(uClara<0.){float pr=prof(vQ.y);ag=mix(uTurq,uAgua,max(fundo,smoothstep(1.2,4.,pr)));ag=mix(ag,vec3(.010,.034,.068),smoothstep(3.5,8.,pr)*.6);} // RS em dia limpo: turva na arrebentacao, verde-azulada alem dela
   // agua limpa (Santa Catarina): no raso a areia do fundo aparece, verde-esmeralda; no fundo fica azul
   if(uClara>0.){float pr=prof(vQ.y),rs=exp(-pr*.45);ag=mix(ag,uTurq,clamp(rs*uClara*1.15,0.,1.));ag=mix(ag,vec3(.010,.034,.068),smoothstep(2.5,6.5,pr)*uClara*.8);}
   float il=0.;if(uIlha.z>0.){vec2 iu=(vP.xz-uIlhaR.xy)*uIlhaR.zw,ip=clamp(iu,0.,1.);vec2 tx=texture(uIlhaT,ip).rg;float d=tx.g+length((iu-ip)/uIlhaR.zw);
@@ -156,7 +157,7 @@ void main(){
   vec2 fq=vec2(vQ.x,vQ.y-vP.y*1.3)+(texture(uRuido,vQ*.031+uT*.0015).rb-.5)*.75+(texture(uRuido,vQ.yx*.13).rb-.5)*.30;
   vec4 e1=texture(uEsp,fq*.125),e2=uLeve>.5?e1:texture(uEsp,mat2(.8,.6,-.6,.8)*fq*.345+.37);
   float zona=smoothstep(uIni+150.,uIni+240.,vQ.y)*.10+smoothstep(-30.,-4.,vQ.y)*.13;
-  float mancha=uLeve>.5?e1.a:texture(uEsp,vQ*vec2(.021,.034)+.2).a*.6+e1.a*.4;
+  float mancha=uLeve>.5?e1.a:texture(uEsp,vQ*vec2(.008,.034)+.2).a*.6+e1.a*.4;
   float cobre=max(max(vE.x,zona),il*.95)*(.30+1.06*mancha),bo=mix(bolhas(e1),bolhas(e2),.38),lim=1.-cobre*.93;
   float esp=smoothstep(lim-.05,lim+.17,bo*.72+mancha*.28)*(.45+.55*smoothstep(.12,.75,cobre));
   esp=max(esp,smoothstep(.10,.60,vE.w*(.62+.55*bo+.35*(mancha-.5))));
