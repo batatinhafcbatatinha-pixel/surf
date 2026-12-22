@@ -23,12 +23,12 @@ const COR = {
   torresLimpa: { agua: [0.030, 0.066, 0.058], ambar: [0.17, 0.33, 0.19], espuma: [0.84, 0.84, 0.80] }, // dia de agua limpa, como no drone da Guarita
   cidreira: { agua: [0.074, 0.067, 0.040], ambar: [0.30, 0.215, 0.095], espuma: [0.79, 0.745, 0.63] },
   // Santa Catarina: agua mais verde e limpa que no litoral gaucho; Camboriu, verde turva de baia; Capao, como Cidreira
-  capao: { agua: [0.072, 0.066, 0.042], ambar: [0.30, 0.22, 0.10], espuma: [0.79, 0.75, 0.64] },
-  garopaba: { agua: [0.030, 0.060, 0.052], ambar: [0.15, 0.30, 0.18], espuma: [0.84, 0.85, 0.81] },
-  ferrugem: { agua: [0.028, 0.058, 0.055], ambar: [0.14, 0.30, 0.20], espuma: [0.85, 0.86, 0.83] },
-  rosa: { agua: [0.026, 0.060, 0.060], ambar: [0.12, 0.30, 0.22], espuma: [0.85, 0.86, 0.83] },
-  joaquina: { agua: [0.024, 0.056, 0.062], ambar: [0.11, 0.28, 0.24], espuma: [0.86, 0.87, 0.85] },
-  camboriu: { agua: [0.040, 0.060, 0.048], ambar: [0.20, 0.30, 0.16], espuma: [0.82, 0.82, 0.77] },
+  capao: { agua: [0.072, 0.066, 0.042], ambar: [0.30, 0.22, 0.10], espuma: [0.79, 0.75, 0.64], turq: [0,0,0], clara: 0 },
+  garopaba: { agua: [0.030, 0.060, 0.052], ambar: [0.15, 0.30, 0.18], espuma: [0.84, 0.85, 0.81], turq: [0.07, 0.23, 0.19], clara: 0.95 },
+  ferrugem: { agua: [0.028, 0.058, 0.055], ambar: [0.14, 0.30, 0.20], espuma: [0.85, 0.86, 0.83], turq: [0.06, 0.21, 0.18], clara: 0.8 },
+  rosa: { agua: [0.026, 0.060, 0.060], ambar: [0.12, 0.30, 0.22], espuma: [0.85, 0.86, 0.83], turq: [0.06, 0.22, 0.19], clara: 0.85 },
+  joaquina: { agua: [0.024, 0.056, 0.062], ambar: [0.11, 0.28, 0.24], espuma: [0.86, 0.87, 0.85], turq: [0.05, 0.21, 0.20], clara: 0.8 },
+  camboriu: { agua: [0.040, 0.060, 0.048], ambar: [0.20, 0.30, 0.16], espuma: [0.82, 0.82, 0.77], turq: [0.08, 0.19, 0.12], clara: 0.5 },
 };
 const NIVEL = { baixa: { nx: 150, nz: 270, esc: 0.62, det: 0, part: 500, chuva: 900 }, media: { nx: 220, nz: 380, esc: 0.8, det: 0, part: 900, chuva: 1800 }, alta: { nx: 400, nz: 640, esc: 1, det: 1, part: 2200, chuva: 4500 } };
 
@@ -305,7 +305,7 @@ function desenhar(nPart, nFita) {
   const alvoC = V.mais(cam.a, [sai(treme * 6), sai(treme * 6), 0]), fr = V.uni(V.men(alvoC, cam.p)), dir = V.uni(V.cru(fr, [0, 1, 0])), ver = M.olhar(cam.p, alvoC, V.mais([0, 1, 0], V.vez(dir, cam.rola || 0))), pr = M.persp(asp < 0.8 ? Math.min(1.5, cam.fov * 1.25) : cam.fov, asp, 0.12, 9000), VP = M.mul(pr, ver);
   const visto = jogando || auto; corpo = visto ? pose(surf, tempo, mem, mar, clamp(tempo - poseT, 0, 0.1)) : corpo; const dtCorda = clamp(tempo - poseT, 0, 0.1), esq = visto && malha ? ossosDoCorpo(corpo) : null; poseT = tempo;
   const ossos = corpo ? { uOA: corpo.A, uOB: corpo.B, uCentro: [...corpo.centro, 1.35], uOlha: corpo.olha, uTopo: corpo.topo, uPix: 2 * Math.tan(cam.fov / 2) / h } : {}, uSurf = [surf.x, surf.y + 0.4, surf.z, visto ? 1 : 0];
-  const c = clima, base = limpa ? COR.torresLimpa : COR[praia], sujo = suave(0.2, 1, c.v.chuva), cor = { agua: V.mix(base.agua, COR[praia].agua, sujo), ambar: V.mix(base.ambar, COR[praia].ambar, sujo) }, H = mar.cenario.altura_quebra_estimada_m;
+  const c = clima, base = limpa ? COR.torresLimpa : COR[praia], sujo = suave(0.2, 1, c.v.chuva), cor = { agua: V.mix(base.agua, COR[praia].agua, sujo), ambar: V.mix(base.ambar, COR[praia].ambar, sujo), turq: COR[praia].turq, clara: (COR[praia].clara || 0) * (1 - 0.7 * sujo) }, H = mar.cenario.altura_quebra_estimada_m;
   const comum = { uVP: VP, uIVP: M.inv(VP), uCam: cam.p, uT: tempo % 3600, uSol: c.sol, uSolCor: c.solCor, uZenite: c.zenite, uHoriz: c.horiz, uAmb: c.amb, uNeblina: c.neblina, uNuvens: c.v.nuvens, uEscuro: c.v.escuro, uClarao: c.clarao, uChuva: c.v.chuva, uNoite: c.noite, uNebD: c.maresia(H), uVento: V.vez([...c.ventoDir, 0], c.ventoMs).slice(0, 2), uDesl: desl, uEixo: eixo, uCeu: ceu, uRuido: 0, uEsp: 4, uLuaDir: c.lua, uDet: nivel.det, uLeve: nomeNivel === 'baixa' ? 1 : 0, uEspumaCor: base.espuma, uMolhado: c.v.chuva, uAlt: h };
   // forma do mar
   const o1 = new Float32Array(MAX_ONDAS * 4), o2 = new Float32Array(MAX_ONDAS * 4); mar.ondas.forEach((o, i) => { o1.set([o.z, o.H, o.S, o.x0], i * 4); o2.set([o.tq, o.cp, o.cav, o.tb], i * 4); });
@@ -345,7 +345,7 @@ function desenhar(nPart, nFita) {
   }
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   for (const [u, t] of [[2, grade.ta], [3, grade.tb]]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); } gl.activeTexture(gl.TEXTURE0);
-  usa(P.mar, { ...onda, uIlha: praia === 'torres' ? [ILHA.x, ILHA.z, ILHA.rx, ILHA.rz] : [0, 0, 0, 0], uIlhaT: 7, uIlhaR: praia === 'torres' ? mapaDaIlha() : [0, 0, 1, 1], uAgua: cor.agua, uAmbar: cor.ambar, ...ossos, uVf: c.ventoMs });
+  usa(P.mar, { ...onda, uIlha: praia === 'torres' ? [ILHA.x, ILHA.z, ILHA.rx, ILHA.rz] : [0, 0, 0, 0], uIlhaT: 7, uIlhaR: praia === 'torres' ? mapaDaIlha() : [0, 0, 1, 1], uAgua: cor.agua, uAmbar: cor.ambar, uTurq: cor.turq || [0, 0, 0], uClara: cor.clara || 0, ...ossos, uVf: c.ventoMs });
   gl.bindVertexArray(grade.a); gl.drawElements(gl.TRIANGLES, grade.n, gl.UNSIGNED_INT, 0);
   gl.disable(gl.BLEND); usa(P.ceu); gl.bindVertexArray(vazio); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); // ceu so onde sobrou
   if (gente) { // depois do mar: a agua ja escreveu a profundidade e cobre o que esta submerso
