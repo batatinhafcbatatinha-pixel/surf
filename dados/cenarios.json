@@ -1,0 +1,78 @@
+{
+  "torres": {
+    "pequeno": {
+      "hs_mar_aberto_m": 0.94,
+      "periodo_s": 7.75,
+      "onda_vem_de_graus": 118,
+      "altura_quebra_estimada_m": 1.3,
+      "ondas_por_minuto": 7.7,
+      "vento_ms": 3.4,
+      "vento_vem_de_graus": 42
+    },
+    "tipico": {
+      "hs_mar_aberto_m": 1.44,
+      "periodo_s": 8.05,
+      "onda_vem_de_graus": 124,
+      "altura_quebra_estimada_m": 1.9,
+      "ondas_por_minuto": 7.5,
+      "vento_ms": 4.7,
+      "vento_vem_de_graus": 49
+    },
+    "grande": {
+      "hs_mar_aberto_m": 2.14,
+      "periodo_s": 8.55,
+      "onda_vem_de_graus": 133,
+      "altura_quebra_estimada_m": 2.7,
+      "ondas_por_minuto": 7.0,
+      "vento_ms": 7.0,
+      "vento_vem_de_graus": 62
+    },
+    "ressaca": {
+      "hs_mar_aberto_m": 3.38,
+      "periodo_s": 10.8,
+      "onda_vem_de_graus": 163,
+      "altura_quebra_estimada_m": 4.2,
+      "ondas_por_minuto": 5.6,
+      "vento_ms": 9.0,
+      "vento_vem_de_graus": 231
+    }
+  },
+  "cidreira": {
+    "pequeno": {
+      "hs_mar_aberto_m": 0.82,
+      "periodo_s": 7.25,
+      "onda_vem_de_graus": 110,
+      "altura_quebra_estimada_m": 1.2,
+      "ondas_por_minuto": 8.3,
+      "vento_ms": 4.8,
+      "vento_vem_de_graus": 62
+    },
+    "tipico": {
+      "hs_mar_aberto_m": 1.24,
+      "periodo_s": 7.5,
+      "onda_vem_de_graus": 114,
+      "altura_quebra_estimada_m": 1.6,
+      "ondas_por_minuto": 8.0,
+      "vento_ms": 6.5,
+      "vento_vem_de_graus": 66
+    },
+    "grande": {
+      "hs_mar_aberto_m": 1.82,
+      "periodo_s": 7.4,
+      "onda_vem_de_graus": 103,
+      "altura_quebra_estimada_m": 2.2,
+      "ondas_por_minuto": 8.1,
+      "vento_ms": 10.0,
+      "vento_vem_de_graus": 53
+    },
+    "ressaca": {
+      "hs_mar_aberto_m": 2.7,
+      "periodo_s": 9.7,
+      "onda_vem_de_graus": 128,
+      "altura_quebra_estimada_m": 3.4,
+      "ondas_por_minuto": 6.2,
+      "vento_ms": 11.4,
+      "vento_vem_de_graus": 214
+    }
+  }
+}
