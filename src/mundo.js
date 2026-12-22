@@ -105,7 +105,8 @@ export const soloDe = praia => {
   return (x, z) => {
     const l = z - curva(x); if (l < 0) return Math.max(-3, l * 0.03);
     const duna = suave(larg, larg + 16, l) * (dunaH * (0.65 + 0.5 * ond(x, z))) * (1 - 0.65 * suave(larg + 30, larg + 60, l));
-    return l * 0.028 * (1 - suave(larg, larg + 50, l) * 0.4) + duna;
+    const dunas = LUGAR[praia].dunas ? suave(larg + 20, larg + 140, l) * (1 - suave(larg + 380, larg + 520, l)) * 22 * (0.55 + 0.6 * ond(x * 0.35, z * 0.4)) : 0; // campo de dunas brancas
+    return l * 0.028 * (1 - suave(larg, larg + 50, l) * 0.4) + duna + dunas;
   };
 };
 
@@ -130,7 +131,16 @@ export function construir(praia, leve = false) {
   const AREIA = LUGAR[praia].cor, MATO = [0.092, 0.115, 0.045];
   const larg = LUGAR[praia].areia, solo = soloDe(praia);
   m.solo = solo; m.AREIA = MAT.areia; construcoes(m, praia, solo, curva);
-  const cor = (x, y, z, ny) => { const l = z - curva(x), v = suave(larg + 4, larg + 20, l + 9 * ond(x * 2.3, z * 2.1)); return v > 0.5 ? [...MATO.map((c, i) => c * (0.9 + 0.12 * ond(x * 3, z * 2)) + 0.02 * (i < 2)), MAT.mato] : [...AREIA, MAT.areia]; };
+  const cid = LUGAR[praia].cidade, urb = cid === 'arranha' || cid === 'predios', RESTINGA = [0.062, 0.084, 0.036];
+  const fundoCor = (x, z, l) => { // o que fica atras da areia, como nas fotos de cada praia
+    const o = ond(x * 3, z * 2);
+    if (urb) { if (l < larg + 12) return [0.52, 0.50, 0.46, MAT.laje]; if (l < larg + 26) return [0.13, 0.13, 0.135, MAT.laje]; return [...[0.36, 0.345, 0.32].map(c => c * (0.82 + 0.3 * o)), MAT.laje]; } // calcadao, avenida e quadras
+    if (cid === 'vila') { const v = 0.35 + 0.3 * suave(-0.3, 0.6, ond(x * 0.6, z * 0.6)); return [...[0.40, 0.38, 0.34].map((c, i) => mix(RESTINGA[i] * 1.2, c * (0.85 + 0.2 * o), v)), MAT.laje]; } // ruas e quintais
+    if (LUGAR[praia].dunas && l < larg + 520) return [...AREIA.map(c => c * (1.04 + 0.05 * o)), MAT.areia]; // dunas da Joaquina
+    if (cid) return o > 0.55 && l < larg + 60 ? [...AREIA.map(c => c * 0.92), MAT.areia] : [...RESTINGA.map(c => c * (0.85 + 0.3 * o)), MAT.mato]; // restinga com clareiras de areia
+    return [...MATO.map((c, i) => c * (0.9 + 0.12 * o) + 0.02 * (i < 2)), MAT.mato];
+  };
+  const cor = (x, y, z, ny) => { const l = z - curva(x), v = suave(larg + 4, larg + 20, l + 9 * ond(x * 2.3, z * 2.1)); return v > 0.5 ? fundoCor(x, z, l) : [...AREIA, MAT.areia]; };
   const xs = passos(-3200, 3200, 90, 2.6), zs = [-14, -7, 0, 5, 11, 20, 32, 46, 58, 66, 74, 82, 90, 98, 108, 122, 140, 165, 200, 260, 380, 700, 1500];
   m.terreno(xs, zs.map(z => z), solo, cor);
 
@@ -183,13 +193,15 @@ function novas(m, n, r, solo, leve) {
     m.quad(A, B, C, E, cor, mat);
     if (!leve && Math.min(...h) <= 0 && zs[j] - curva(xs[i]) < 30 && r() < 0.5) m.pedras(xs[i], zs[j], xs[i] + p, zs[j] + p, 3, p * 0.6, r, 3.2); // pe do costao
   }
-  const tons = () => [[0.74, 0.72, 0.66], [0.62, 0.60, 0.56], [0.55, 0.58, 0.60], [0.70, 0.66, 0.58], [0.45, 0.50, 0.55], [0.80, 0.78, 0.74]][Math.floor(r() * 6)];
+  const TONS = L.cidade === 'arranha' ? [[0.80, 0.78, 0.74], [0.74, 0.66, 0.54], [0.36, 0.48, 0.56], [0.52, 0.60, 0.64], [0.66, 0.62, 0.56], [0.30, 0.36, 0.42], [0.86, 0.84, 0.80]] // Camboriu: vidro azul, bege e branco
+    : [[0.74, 0.72, 0.66], [0.62, 0.60, 0.56], [0.55, 0.58, 0.60], [0.70, 0.66, 0.58], [0.45, 0.50, 0.55], [0.80, 0.78, 0.74]];
+  const tons = () => TONS[Math.floor(r() * TONS.length)];
   const pr = D.predios || [], livre = (x, z, d) => morro(n, x, z) < 3 && !pr.some(q => Math.abs(q[0] - x) < d && Math.abs(q[1] - z) < d), k = leve ? 2 : 1;
   for (const [x, z, lx, lz, h, g] of pr) m.caixa(x, chao(x, z) - 0.5, z, Math.max(lx, 5), h, Math.max(lz, 5), tons(), MAT.predio, g);
   const cidade = L.cidade, urbana = cidade === 'arranha' || cidade === 'predios';
   if (urbana) { // fileira da beira-mar, mais alta em Camboriu; atras, predios mais baixos
-    const alto = cidade === 'arranha' ? [40, 165] : [12, 42], cheia = cidade === 'arranha' ? 0.95 : 0.6;
-    for (let x = ini - 300; x < fim + 300; x += 24 + r() * 10) { const z = frente(x) + 22 + r() * 8; if (r() > cheia || !livre(x, z, 18)) continue; m.caixa(x, chao(x, z) - 0.5, z, 16 + r() * 10, mix(...alto, r() ** 1.5), 15 + r() * 9, tons(), MAT.predio); }
+    const alto = cidade === 'arranha' ? [45, 190] : [12, 45], cheia = cidade === 'arranha' ? 0.97 : 0.85;
+    for (let x = ini - 300; x < fim + 300; x += 24 + r() * 10) { const z = frente(x) + 38 + r() * 6; if (r() > cheia || !livre(x, z, 18)) continue; m.caixa(x, chao(x, z) - 0.5, z, 16 + r() * 10, mix(...alto, r() ** 1.5), 15 + r() * 9, tons(), MAT.predio); }
     for (let i = 0; i < 170 / k; i++) { const x = mix(ini - 500, fim + 500, r()), z = frente(x) + 60 + r() * 520; if (!livre(x, z, 15)) continue; m.caixa(x, chao(x, z) - 0.5, z, 13 + r() * 10, cidade === 'arranha' ? 18 + r() * r() * 90 : 6 + r() * r() * 26, 13 + r() * 8, tons(), MAT.predio); }
     for (let x = ini - 300; x < fim + 300; x += 32) { const z = frente(x) + 8; m.caixa(x, chao(x, z), z, 0.18, 7, 0.18, [0.3, 0.28, 0.25]); m.caixa(x, chao(x, z) + 7, z, 0.5, 0.2, 0.5, [1, 0.62, 0.28], MAT.luz); }
   }

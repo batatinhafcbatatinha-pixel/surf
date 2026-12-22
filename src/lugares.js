@@ -36,5 +36,8 @@ export function morro(n, x, z) {
   const c = dadosDe(n).curva, l = z - curva(x);
   if (c && x > c[4] * 1000 - 40 && x < c[5] * 1000 + 40 && l > -60 && l < LUGAR[n].areia + 25) return 0;
   const i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j, A = R.a, w = R.w;
-  return (A[j * w + i] * (1 - a) + A[j * w + i + 1] * a) * (1 - b) + (A[(j + 1) * w + i] * (1 - a) + A[(j + 1) * w + i + 1] * a) * b;
+  const h = (A[j * w + i] * (1 - a) + A[j * w + i + 1] * a) * (1 - b) + (A[(j + 1) * w + i] * (1 - a) + A[(j + 1) * w + i + 1] * a) * b;
+  // nas cidades o relevo de satelite conta os predios como morro: perto da praia, so vale o que for morro de verdade
+  const corte = { arranha: 70, predios: 25 }[LUGAR[n].cidade] || 0;
+  return corte && l < 1800 && x > c[4] * 1000 - 300 && x < c[5] * 1000 + 300 ? Math.max(0, h - corte) * 1.6 : h;
 }
