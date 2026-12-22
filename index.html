@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Surf Gaúcho</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body class="menu">
 <canvas id="tela"></canvas>
 
 <section id="inicio" aria-label="Início">
-  <h1>Surf<br>Gaúcho</h1>
+  <h1>Surf <br>Gaúcho</h1>
   <div class="praias" role="radiogroup" aria-label="Praia">
     <button data-praia="torres" role="radio"><b>Torres</b><span>Praia da Guarita</span></button>
     <button data-praia="cidreira" role="radio"><b>Cidreira</b><span>Plataforma</span></button>
@@ -21,7 +22,7 @@
     <label>Hora<select id="hora"><option value="">Como vier</option><option value="5.6">Amanhecer</option><option value="9">Manhã</option><option value="14">Tarde</option><option value="18.7">Fim de tarde</option><option value="22.5">Noite</option></select></label>
     <label>Imagem<select id="qualidade"><option value="auto">Automática</option><option value="baixa">Leve</option><option value="media">Média</option><option value="alta">Alta</option></select></label>
   </div>
-  <button id="entrar">Entrar no mar</button>
+  <button id="entrar" disabled>Preparando o mar</button>
 </section>
 
 <section id="hud" aria-live="off">

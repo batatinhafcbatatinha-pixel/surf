@@ -25,12 +25,15 @@ vec3 nevoa(vec3 c,vec3 p){
 }
 `;
 
-export const ONDA = `
-uniform vec4 uO1[${MAX_ONDAS}], uO2[${MAX_ONDAS}]; uniform int uNO; uniform vec4 uM1[5]; uniform float uM2[5];
-uniform float uA,uIni; uniform vec3 uBancos[2];
-float curva(float x){return 5.*sin(x/140.)+2.*sin(x/53.+1.);}
+const FUNDO = `
+uniform float uA; uniform vec3 uBancos[2];
 float prof(float z){float d=max(0.,-z),h=uA*pow(d+1e-6,.6666667);
-  for(int i=0;i<2;i++){float k=(d-uBancos[i].x)/uBancos[i].z;h-=uBancos[i].y*exp(-k*k);}return max(h,.02);}
+  for(int i=0;i<2;i++){float k=(d-uBancos[i].x)/uBancos[i].z;h-=uBancos[i].y*exp(-k*k);}return max(h,.02);}`;
+
+export const ONDA = FUNDO + `
+uniform vec4 uO1[${MAX_ONDAS}], uO2[${MAX_ONDAS}]; uniform int uNO; uniform vec4 uM1[5]; uniform float uM2[5];
+uniform float uIni;
+float curva(float x){return 5.*sin(x/140.)+2.*sin(x/53.+1.);}
 struct Pt{vec3 p;float espuma,crista,sombra,branco;};
 Pt ponto(float x,float q){
   Pt r;float y=0.,dz=0.;r.espuma=0.;r.crista=0.;r.sombra=0.;r.branco=0.;
@@ -83,7 +86,8 @@ void main(){
   vP=pt(i,j);vQ=g;vE=texelFetch(uTinta,ivec2(i,j),0);gl_Position=uVP*vec4(vP,1.);
 }`;
 
-export const MAR_F = CAB + ONDA + `
+export const MAR_F = CAB + FUNDO + `
+uniform float uIni;
 in vec3 vP,vN;in vec2 vQ;in vec4 vE;out vec4 cor;
 uniform vec3 uAgua,uAmbar,uEspumaCor;uniform vec4 uSurf;uniform float uVf,uDet,uLeve;uniform vec3 uLuaDir;
 vec2 onduleta(vec2 p,float e){ // gradiente da textura de ruido
@@ -130,7 +134,7 @@ void main(){
   float esp=smoothstep(1.0-cobre,1.0-cobre+.34,renda+cobre*.22)*(.55+.45*smoothstep(.1,.7,cobre));
   esp=max(esp,smoothstep(.12,.75,vE.w*(.75+.6*r2.r)));
   // cristinhas quebradas pelo vento, la fora
-  esp=max(esp,smoothstep(.93-.027*min(uVf,14.),1.10-.027*min(uVf,14.),texture(uRuido,vec2(vQ.x*.012,vQ.y*.03)-dv*.012).r)*smoothstep(6.,13.,uVf)*smoothstep(.35,.85,r2.g*.6+r2.b*.5)*(1.-smoothstep(-120.,-60.,vQ.y)));
+  esp=max(esp,smoothstep(.95-.024*min(uVf,14.),1.12-.024*min(uVf,14.),texture(uRuido,vec2(vQ.x*.012,vQ.y*.03)-dv*.012).r)*smoothstep(6.,13.,uVf)*smoothstep(.35,.85,r2.g*.6+r2.b*.5)*(1.-smoothstep(-120.,-60.,vQ.y))*.55);
   // beira: lamina fina e linha de espuma na areia
   float pf=prof(vQ.y)+vP.y;
   esp=max(esp,smoothstep(.16,.02,pf)*smoothstep(.25,.7,r2.r+.2));

@@ -57,3 +57,18 @@ Nenhuma das duas tem o turquesa do vídeo de referência.
 - A [dissertação da UFRGS sobre Cidreira](https://lume.ufrgs.br/bitstream/handle/10183/15995/000653782.pdf) deve ter parte disso, mas o site estava fora do ar em 22/12/2026.
 - Assistir aos vídeos inteiros. Só miniaturas foram vistas.
 - Fotos suas das praias seriam a melhor referência de cor.
+
+## Quadros dos vídeos vistos para o jogo
+
+Vistos como quadros espaçados, não como movimento contínuo.
+
+| Onde | Parede | Crista | Espuma | Outros |
+|---|---|---|---|---|
+| Cidreira | `#343634` | `#58513d` | `#a8a599` | fora `#566c75`, areia molhada `#9a9da2` |
+| Torres, Molhes | `#232e28` | `#ad7032`, âmbar contra o sol | `#b5b3a9` | água ao longe `#98bfc7` |
+| Torres, Guarita | `#737069` | | `#caccc5` | rocha `#564e4f`, base avermelhada `#9d877f`, areia `#c4b49a` |
+
+- **Cidreira do alto:** praia reta e muito larga, 3 a 4 linhas de espuma ao mesmo tempo, plataforma em T com casinhas de telhado vermelho, farol em espiral vermelha e branca, casas baixas atrás das dunas.
+- **Guarita do alto:** enseada curva, torre de basalto na areia, paredão longo de topo verde, morro verde com laje de pedra no mar.
+
+Fontes: [1](https://youtu.be/J_T52Lb2yPQ), [2](https://youtu.be/lvqfJRUWrCk), [3](https://youtu.be/ClHadpbUTcs), [4](https://youtu.be/Fx8e7UzVJX4), [5](https://youtu.be/cdMmvpTQDC4), [6](https://youtu.be/Db7uzIOIREE), [7](https://youtu.be/pYUGok-EXe4).

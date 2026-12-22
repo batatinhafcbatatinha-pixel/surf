@@ -32,7 +32,7 @@ h1 { font-size: clamp(58px, 13vh, 104px); line-height: .82; font-weight: 700; fo
 #fim, #pausa { background: var(--cal); color: var(--preto); border-top: 12px solid var(--vermelho); padding: 20px 24px 22px; }
 #fim { right: 22px; bottom: 22px; width: 290px; } h2 { font-size: 34px; line-height: 1; margin-bottom: 12px; }
 dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 14px; font-size: 18px; } dd { text-align: right; font-weight: 700; }
-#pausa { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 94vw); max-height: 94vh; overflow: auto; }
+#pausa { z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 94vw); max-height: 94vh; overflow: auto; }
 #pausa button { display: block; width: 100%; text-align: left; font-size: 22px; padding: 10px 0; border-bottom: 2px solid var(--preto); } #pausa button:hover { color: var(--vermelho); }
 table { margin-top: 16px; font-size: 16px; border-spacing: 0 4px; } th { text-align: left; padding-right: 18px; white-space: nowrap; }
 #erro { position: fixed; inset: auto 20px 20px; background: var(--vermelho); padding: 14px; user-select: text; }
@@ -46,3 +46,4 @@ table { margin-top: 16px; font-size: 16px; border-spacing: 0 4px; } th { text-al
 }
 @media (max-height: 560px) { #inicio { gap: 11px; padding-top: 14px; } h1 br { display: none; } h1 { font-size: 46px; } .praias b { font-size: 25px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#entrar:disabled { background: #77736a; cursor: default; }
