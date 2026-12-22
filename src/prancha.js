@@ -21,7 +21,7 @@ export class Prancha {
     this.y = m.altura(this.x, this.z).y; this.vx = this.vy = this.vz = 0;
     this.rumo = Math.PI; // rumo 0 aponta para +z (praia); PI olha para o mar
     this.modo = 'remando'; this.inclina = 0; this.agacha = 0; this.equilibrio = 1; this.tempo = 0;
-    this.remada = 0; this.folego = 1; this.fundo = 0; this.passada = 0; this.girado = 0; this.jato = 0; this.tubo = 0; this.onda = null; this.s = m.sonda(this.x, this.z);
+    this.remada = 0; this.velNado = 1; this.folego = 1; this.fundo = 0; this.passada = 0; this.girado = 0; this.jato = 0; this.tubo = 0; this.onda = null; this.s = m.sonda(this.x, this.z);
   }
 
   get naIlha() { return this.mar.praia.nome === 'Torres' && Math.hypot(this.x - ILHA.x, this.z - ILHA.z) < 400; }
@@ -114,10 +114,10 @@ export class Prancha {
       const fura = ent.pulo && this.folego > (this.fundo > 0.3 ? 0 : 0.3); this.folego = clamp(this.folego + (fura ? -0.32 : 0.28) * dt, 0, 1);
       this.fundo = mix(this.fundo, fura ? 1 : 0, 1 - Math.exp(-6 * dt)); const solto = 1 - 0.92 * this.fundo; ax *= solto; az *= solto;
       const uz = s.uz * solto; rz = this.vz - uz; ao = rx * fx + rz * fz; la = rx * fz - rz * fx;
-      const rema = clamp(ent.frente, 0, 1); this.entradaFrente = rema; this.remada += dt * rema * 5;
+      const rema = clamp(ent.frente, 0, 1), vn = this.velNado || 1; this.entradaFrente = rema; this.remada += dt * rema * 5 * Math.sqrt(vn);
       this.rumo = angulo(this.rumo - ent.vira * 1.9 * dt);
       // braco humano: cerca de 2 m/s no maximo; o resto quem da e a onda
-      ao += (rema * 5 * clamp(1 - ao / 2.3, 0, 1) - 0.12 * ao - 0.045 * ao * Math.abs(ao)) * dt; la *= Math.exp(-2.5 * dt);
+      ao += (rema * 5 * vn * clamp(1 - ao / (2.3 * vn), 0, 1) - 0.12 * ao - 0.045 * ao * Math.abs(ao)) * dt; la *= Math.exp(-2.5 * dt);
       this.inclina = mix(this.inclina, ent.vira * 0.15, 1 - Math.exp(-5 * dt));
       this.vx = ao * fx + la * fz; this.vz = ao * fz - la * fx + uz;
       this.mover(dt, ax, az); this.cerca(); this.assentar(dt, true, 0.75 * this.fundo);

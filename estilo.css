@@ -40,6 +40,7 @@ kbd { font: inherit; font-size: 14px; font-weight: 700; line-height: 1.25; backg
 dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 14px; font-size: 18px; } dd { text-align: right; font-weight: 700; }
 #pausa { z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 94vw); max-height: 94vh; overflow: auto; }
 #pausa button { display: block; width: 100%; text-align: left; font-size: 22px; padding: 10px 0; border-bottom: 2px solid var(--preto); } #pausa button:hover { color: var(--vermelho); }
+.ajustePausa { display: grid; font-size: 14px; padding: 10px 0; border-bottom: 2px solid var(--preto); } .ajustePausa select { font-size: 22px; padding: 4px 0; color: var(--preto); width: 100%; }
 table { margin-top: 16px; font-size: 16px; border-spacing: 0 4px; } th { text-align: left; padding-right: 18px; white-space: nowrap; }
 #erro { position: fixed; inset: auto 20px 20px; background: var(--vermelho); padding: 14px; user-select: text; }
 

@@ -101,13 +101,14 @@ let alvoVelho = null, corpo = null, poseT = 0;
 
 // ---------- estado ----------
 const som = new Som(), clima = new Clima();
+let velNado = 1; { let v = url.get('nado'); try { v ||= localStorage.getItem('nado'); } catch { } if (['0.75', '1', '1.4', '2', '3'].includes(String(+v))) velNado = +v; }
 let praia = 'torres', nomeMar = 'tipico', limpa = false, mar, surf, mem = {}, jogando = false, pausado = false, tempo = 0, camModo = url.has('piloto') ? 2 : 0, fitaP = [], parts = [], entrada = { vira: 0, frente: 0, pulo: false }, avisoT = 0, dicaT = 0, fimT = 0, gotas = 0, auto = url.has('piloto');
 const cam = { p: [8, 3, -90], a: [0, 1, -120], fov: 1.1, borra: 0 };
 
 let desl = [0, 0], ceu = [0, 0], eixo = [0, 1];
 function montar(p, cen) {
   praia = p; nomeMar = cen || escolherMar(); limpa = nomeMar !== 'ressaca' && Math.random() < ({ torres: 0.45, cidreira: 0.35, capao: 0.35 }[p] || 0);
-  if (mar) mar.foco = 0; mar = new Mar(p, CENARIOS[p][nomeMar]); surf = new Prancha(mar); mem = {}; const vd = (mar.cenario.vento_vem_de_graus + 60) * Math.PI / 180; mar.ventoDir = eixo = [Math.sin(vd), -Math.cos(vd)]; // a marola segue o vento medio: girar a cada rajada faria a agua pular
+  if (mar) mar.foco = 0; mar = new Mar(p, CENARIOS[p][nomeMar]); surf = new Prancha(mar); surf.velNado = velNado; mem = {}; const vd = (mar.cenario.vento_vem_de_graus + 60) * Math.PI / 180; mar.ventoDir = eixo = [Math.sin(vd), -Math.cos(vd)]; // a marola segue o vento medio: girar a cada rajada faria a agua pular
   fitaP = []; parts = []; cena(p); montarGente(); cam.pronta = false;
 }
 // Mesma frequencia dos dados: ressaca e rara
@@ -495,6 +496,8 @@ for (const b of document.querySelectorAll('[data-praia]')) b.onclick = () => { m
 const marcar = p => { document.querySelectorAll('[data-praia]').forEach(b => b.setAttribute('aria-checked', b.dataset.praia === p)); const i = $('onde').querySelector('[value=ilha]'); i.hidden = i.disabled = p !== 'torres'; if (i.disabled && $('onde').value === 'ilha') $('onde').value = visita = ''; } ;
 $('mar').onchange = () => montar(praia, $('mar').value); $('tempo').onchange = $('hora').onchange = condicoes;
 $('qualidade').onchange = () => { const q = $('qualidade').value; livre = q === 'auto'; usarNivel(livre ? inicial() : q); try { localStorage.setItem('qualidade', q); } catch { } };
+function usarNado(v) { velNado = +v || 1; $('nado').value = $('nadoPausa').value = String(velNado); if (surf) surf.velNado = velNado; try { localStorage.setItem('nado', velNado); } catch { } }
+$('nado').onchange = () => usarNado($('nado').value); $('nadoPausa').onchange = () => usarNado($('nadoPausa').value); usarNado(velNado);
 $('gente').onchange = () => { dens = $('gente').value; try { localStorage.setItem('gente', dens); } catch { } montarGente(); };
 $('onde').onchange = () => { visita = $('onde').value; cam.pronta = false; };
 $('entrar').onclick = () => { telaCheia(); som.ligar(); jogando = true; visita = $('onde').value; document.body.classList.remove('menu'); $('entrar').blur(); reposicionar(); };
