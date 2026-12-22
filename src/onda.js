@@ -3,19 +3,30 @@
 export const G = 9.81;
 export const MAX_ONDAS = 10;
 
-// A: coeficiente do perfil de praia de Dean para areia fina (profundidade = A * distancia^(2/3)).
+// A: coeficiente do perfil de praia de Dean (profundidade = A * distancia^(2/3)): areia fina no RS, media em SC.
 // cav: quanto o labio se projeta. pico: distancia entre picos. corre: velocidade com que a onda abre de lado.
+// curva: formato da beira (ferramentas/praias.py, contorno do OpenStreetMap); nas praias novas os valores de A, bancos,
+// cav, pico e corre sao estimativas pelo tipo de praia: baia abrigada, praia de tombo ou praia aberta de banco de areia.
 export const PRAIAS = {
   torres: { nome: 'Torres', A: 0.100, bancos: [[92, 0.45, 20]], cav: [0.35, 1.05], pico: [105, 165], corre: [3.8, 6.0] },
   cidreira: { nome: 'Cidreira', A: 0.086, bancos: [[70, 0.35, 16], [150, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [4.2, 6.8] },
+  capao: { nome: 'Capão da Canoa', A: 0.088, bancos: [[75, 0.35, 16], [160, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [4.2, 6.8], curva: [3.0, 12.57, -5.0, -6.19, -1.5, 1.5] },
+  garopaba: { nome: 'Garopaba', A: 0.125, bancos: [[38, 0.18, 12]], cav: [0.25, 0.75], pico: [70, 130], corre: [3.2, 5.0], curva: [29.38, -263.26, -173.11, -114.78, -0.9, 0.7] },
+  ferrugem: { nome: 'Ferrugem', A: 0.120, bancos: [[78, 0.5, 18]], cav: [0.55, 1.2], pico: [65, 115], corre: [3.6, 5.6], curva: [187.98, -232.41, -207.53, -1003.72, -0.5, 0.4] },
+  rosa: { nome: 'Praia do Rosa', A: 0.115, bancos: [[85, 0.45, 20]], cav: [0.4, 1.0], pico: [90, 150], corre: [3.8, 5.8], curva: [46.35, 2.9, -264.3, -360.8, -1.0, 0.75] },
+  joaquina: { nome: 'Joaquina', A: 0.120, bancos: [[90, 0.5, 20]], cav: [0.45, 1.1], pico: [80, 130], corre: [4.0, 6.0], curva: [-17.55, -38.65, 68.91, -49.81, -0.7, 1.3] },
+  camboriu: { nome: 'Balneário Camboriú', A: 0.130, bancos: [[34, 0.14, 10]], cav: [0.15, 0.55], pico: [60, 110], corre: [3.0, 4.8], curva: [-95.04, 15.8, 6.71, -59.08, -1.5, 1.5] },
 };
 
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const suave = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-// Desenho da linha da praia: tudo (fundo, crista e areia) acompanha esta curva.
-export const curva = x => 5 * Math.sin(x / 140) + 2 * Math.sin(x / 53 + 1);
+// Desenho da linha da praia: tudo (fundo, crista e areia) acompanha esta curva. Nas baias soma o formato real da beira,
+// um polinomio em x (km) preso entre as pontas da praia; a mesma conta esta no GLSL (uCurva, uCurvaL).
+let C = [0, 0, 0, 0, 0, 0];
+export const curva = x => { const q = clamp(x / 1000, C[4], C[5]); return 5 * Math.sin(x / 140) + 2 * Math.sin(x / 53 + 1) + q * (C[0] + q * (C[1] + q * (C[2] + q * C[3]))); };
+export const formaDaBeira = () => C;
 
 export class Mar {
   constructor(praia, cenario, sorte = Math.random) {
@@ -24,7 +35,7 @@ export class Mar {
   }
 
   trocar(praia, cenario, povoar) {
-    this.praia = PRAIAS[praia]; this.cenario = cenario;
+    this.praia = PRAIAS[praia]; this.id = praia; this.cenario = cenario; C = this.praia.curva || [0, 0, 0, 0, 0, 0];
     let zm = -600; while (zm < -12 && this.prof(zm) > cenario.altura_quebra_estimada_m * 1.2 / 0.78) zm++;
     this.ini = Math.min(-320, zm - 110); // na ressaca a arrebentacao vai longe, entao a onda nasce mais longe
     if (povoar) {
@@ -45,7 +56,7 @@ export class Mar {
     const s = this.sorte, p = this.praia;
     if (this.naSerie <= 0) this.naSerie = 6 + Math.floor(s() * 6); // series: ondas maiores no meio do grupo
     const fase = this.naSerie-- / 9, grupo = 0.72 + 0.36 * Math.sin(Math.PI * clamp(fase, 0, 1));
-    const H = clamp(this.cenario.altura_quebra_estimada_m * grupo * (0.88 + 0.24 * s()), 0.4, 7);
+    const H = clamp(this.cenario.altura_quebra_estimada_m * grupo * (0.88 + 0.24 * s()), 0.15, 7); // nas baias o mar fica quase liso
     let zq = -600; while (zq < -12 && this.prof(zq) > H / 0.78) zq += 1;
     const o = {
       z: this.ini, H, zq, cq: this.vel(zq, H), S: mix(...p.pico, s()), x0: (this.foco || 0) + (s() - 0.5) * 44,

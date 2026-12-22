@@ -11,6 +11,15 @@ export const FEITOS = {
   cidreira: [
     { t: 'guarita', x: 44, l: 42, r: 2.7, n: '167', teto: 'amarelo' }, { t: 'guarita', x: -200, l: 42, r: 2.7, n: '166', teto: 'amarelo' }, { t: 'guarita', x: 300, l: 42, r: 2.7, n: '168', teto: 'amarelo' },
     { t: 'quiosque', x: 6, l: 69, r: 3.4, letra: 'LANCHES', cor: VER }, { t: 'aluguel', x: -28, l: 64, r: 2.7, cor: [0.74, 0.70, 0.52] }, { t: 'aluguel', x: 74, l: 66, r: 2.7, cor: AMA }, { t: 'quiosque', x: 112, l: 70, r: 3.4, letra: 'BEBIDAS', cor: VER }],
+  // Capao: guaritas nos lugares do OpenStreetMap; nas outras, lugares aproximados. Sem numero, que nao foi conferido.
+  capao: [...[-1240, -906, -691, -385, -158, 170, 488, 736, 1043, 1362].map(x => ({ t: 'guarita', x, l: 40, r: 2.7, n: '', teto: 'amarelo' })),
+    { t: 'quiosque', x: 30, l: 62, r: 3.4, letra: 'LANCHES', cor: VER }, { t: 'aluguel', x: -30, l: 58, r: 2.7, cor: AMA }, { t: 'aluguel', x: 95, l: 60, r: 2.7, cor: [0.74, 0.70, 0.52] }],
+  garopaba: [{ t: 'guarita', x: 40, l: 24, r: 2.7, n: '', teto: 'amarelo' }, { t: 'quiosque', x: -60, l: 32, r: 3.4, letra: 'LANCHES', cor: AZU }, { t: 'aluguel', x: 10, l: 30, r: 2.7, cor: AMA }],
+  ferrugem: [{ t: 'guarita', x: -20, l: 34, r: 2.7, n: '', teto: 'amarelo' }, { t: 'quiosque', x: 60, l: 46, r: 3.4, letra: 'BAR', cor: VDE }, { t: 'aluguel', x: 20, l: 42, r: 2.7, cor: AMA }],
+  rosa: [{ t: 'guarita', x: 10, l: 32, r: 2.7, n: '', teto: 'amarelo' }, { t: 'quiosque', x: -70, l: 40, r: 3.4, letra: 'LANCHES', cor: VDE }, { t: 'aluguel', x: 50, l: 38, r: 2.7, cor: [0.74, 0.70, 0.52] }],
+  joaquina: [{ t: 'guarita', x: -60, l: 40, r: 2.7, n: '', teto: 'amarelo' }, { t: 'guarita', x: 260, l: 40, r: 2.7, n: '', teto: 'amarelo' }, { t: 'quiosque', x: -150, l: 52, r: 3.4, letra: 'LANCHES', cor: VER }, { t: 'aluguel', x: 0, l: 48, r: 2.7, cor: AMA }],
+  camboriu: [...[-900, -450, 0, 450, 900].map(x => ({ t: 'guarita', x, l: 36, r: 2.7, n: '', teto: 'amarelo' })), { t: 'quiosque', x: 60, l: 56, r: 3.4, letra: 'LANCHES', cor: AZU },
+    { t: 'aluguel', x: -40, l: 50, r: 2.7, cor: AMA }, { t: 'aluguel', x: 140, l: 52, r: 2.7, cor: VER }],
 };
 export const ALTO_GUARITA = 2.55;
 export const ocupado = (praia, x, l, folga = 1.2) => FEITOS[praia].some(f => Math.hypot(f.x - x, f.l - l) < f.r + folga);

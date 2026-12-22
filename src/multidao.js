@@ -1,5 +1,6 @@
 // Praia em temporada: quem fica na areia, na beira e na agua. As poses ficam prontas numa textura;
 // por quadro so se decide onde cada pessoa esta e qual malha usar, conforme a distancia.
+import { LUGAR } from './lugares.js';
 import { V } from './gl.js';
 import { clamp, mix, curva } from './onda.js';
 import { DADOS, PESSOAS, PERTO, N_OSSOS, esqueleto } from './gente.js';
@@ -49,12 +50,12 @@ export const PANOS = [[0.62, 0.05, 0.04], [0.04, 0.14, 0.45], [0.03, 0.07, 0.24]
 // que corpos aparecem mais, e que tons de pele combinam com os tracos de cada um
 const CORPOS = [[['h_medio', 26], ['h_forte', 14], ['h_magro', 19], ['h_barriga', 18], ['h_gordo', 9], ['h_idoso', 14]], [['m_media', 24], ['m_curvas', 22], ['m_magra', 19], ['m_gorda', 12], ['m_cheia', 14], ['m_idosa', 9]], [['c_claro', 45], ['c_negro', 28], ['c_cheio', 27]]];
 const TONS = [[0, 1, 1, 0, 2, 3], [1, 2, 2, 3, 4, 3], [4, 5, 5, 6, 4]];
-const CENTRO = { torres: -22, cidreira: 20 }, LARG = { torres: 82, cidreira: 150 }, FUNDO = { torres: 54, cidreira: 72 };
+const CENTRO = new Proxy({}, { get: (_, p) => LUGAR[p].centro }), LARG = new Proxy({}, { get: (_, p) => LUGAR[p].larg }), FUNDO = new Proxy({}, { get: (_, p) => LUGAR[p].fundo });
 const livre = (praia, x) => praia !== 'cidreira' || Math.abs(x - PLAT.x) > 7;
 
 // quem esta na praia, do mais certo de aparecer ao que so vem na praia lotada
 export function povo(praia, dens, minimo = 0) {
-  const r = gerador(praia === 'torres' ? 411 : 733), solo = soloDe(praia), L = LARG[praia], C = CENTRO[praia], g = [], barracas = [], um = a => a[Math.floor(r() * a.length)];
+  const r = gerador(praia === 'torres' ? 411 : praia === 'cidreira' ? 733 : LUGAR[praia].semente * 7), solo = soloDe(praia), L = LARG[praia], C = CENTRO[praia], g = [], barracas = [], um = a => a[Math.floor(r() * a.length)];
   const pesa = l => { let k = r() * l.reduce((s, a) => s + a[1], 0); return l.find(a => (k -= a[1]) < 0)[0]; };
   function nova(pose, tipo, x, l, rumo, mais = {}) {
     if (pose === 'parado') pose = um(['parado', 'solto', 'solto', 'conversa']); // tipo: 0 homem, 1 mulher, 2 crianca
@@ -87,7 +88,7 @@ export function povo(praia, dens, minimo = 0) {
   PESSOAS.forEach((q, i) => { let n = 0; for (const p of g) if (p.corpo === DADOS.povo.indexOf(q.base) && !p.px && p.agua !== 3 && n++ % 2 === 0) Object.assign(p, q.fora, { px: i + 1, longo: !!q.fora.longo }); }); // metade de quem tem aquele corpo
   barracas.sort((a, b) => a.ordem - b.ordem);
   const vem = g.filter(p => p.ordem < dens), tendas = barracas.filter(b => b.ordem < dens);
-  if (dens > 0) for (let i = 0, n = Math.round(2 + dens * 4); i < n; i++) { const p = nova('espera', r() < 0.75 ? 0 : 1, (i % 2 ? 1 : -1) * (14 + r() * 48), -(praia === 'torres' ? 118 : 92) - r() * 26, Math.PI + (r() - 0.5) * 0.6, { agua: 3, roupa: 4, cor: [0.02, 0.022, 0.026], ordem: 0.01 }); vem.push(p); }
+  if (dens > 0) for (let i = 0, n = Math.round(2 + dens * 4); i < n; i++) { const p = nova('espera', r() < 0.75 ? 0 : 1, (i % 2 ? 1 : -1) * (14 + r() * 48), -LUGAR[praia].espera - r() * 26, Math.PI + (r() - 0.5) * 0.6, { agua: 3, roupa: 4, cor: [0.02, 0.022, 0.026], ordem: 0.01 }); vem.push(p); }
   // salva-vidas de regata amarela e calcao vermelho: um no alto da guarita e outros dois embaixo, como nas fotos
   if (dens > 0) for (const f of FEITOS[praia]) if (f.t === 'guarita') { const z = f.l + curva(f.x), sv = { roupa: 7, corte: 0.55, cor: [0.80, 0.50, 0.02], ordem: 0, px: 0 }, h = solo(f.x, z) + ALTO_GUARITA + 0.07; vem.push(nova('solto', 0, f.x - 0.5, z - 1.35, Math.PI, { ...sv, alto: h })); vem.push(nova('parado', 0, f.x + 1.6, f.l - 4.2, Math.PI + 0.3, sv), nova('solto', 1, f.x + 2.7, f.l - 4.0, Math.PI - 0.2, sv)); }
   if (dens > 0) for (const f of FEITOS[praia]) if (f.t !== 'guarita') vem.push(nova('conversa', f.x % 2 ? 0 : 1, f.x + 0.6, f.l - (f.t === 'quiosque' ? 2.4 : 2.0), Math.PI, { ordem: 0.05 }), nova('solto', 0, f.x + 1.2, f.l - (f.t === 'quiosque' ? 4.2 : 3.4), 0.2, { ordem: 0.05 }));

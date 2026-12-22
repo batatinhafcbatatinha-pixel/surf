@@ -2,6 +2,7 @@
 import { malhaIlha } from './ilha.js';
 import { construcoes } from './praia.js';
 import { curva, suave, mix } from './onda.js';
+import { LUGAR, morro, dadosDe } from './lugares.js';
 
 const MAT = { liso: 0, predio: 0.1, rocha: 0.2, areia: 0.3, mato: 0.4, luz: 0.5, laje: 0.6 };
 export function gerador(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -100,7 +101,7 @@ const passos = (a, b, n, exp = 1) => Array.from({ length: n + 1 }, (_, i) => { c
 const ond = (x, z) => Math.sin(x * 0.061 + 1.3 * Math.sin(z * 0.05)) * 0.5 + Math.sin(x * 0.17 + z * 0.13) * 0.3 + Math.sin(z * 0.21 - x * 0.09) * 0.2;
 
 export const soloDe = praia => {
-  const larg = praia === 'torres' ? 62 : 88, dunaH = praia === 'torres' ? 2.6 : 3.0;
+  const larg = LUGAR[praia].areia, dunaH = LUGAR[praia].duna;
   return (x, z) => {
     const l = z - curva(x); if (l < 0) return Math.max(-3, l * 0.03);
     const duna = suave(larg, larg + 16, l) * (dunaH * (0.65 + 0.5 * ond(x, z))) * (1 - 0.65 * suave(larg + 30, larg + 60, l));
@@ -125,9 +126,9 @@ export function moveis(praia, tendas) {
 }
 
 export function construir(praia, leve = false) {
-  const m = new Malha(leve), r = gerador(praia === 'torres' ? 51 : 97);
-  const AREIA = praia === 'torres' ? [0.40, 0.325, 0.225] : [0.38, 0.335, 0.26], MATO = [0.092, 0.115, 0.045];
-  const larg = praia === 'torres' ? 62 : 88, solo = soloDe(praia);
+  const m = new Malha(leve), r = gerador(LUGAR[praia].semente);
+  const AREIA = LUGAR[praia].cor, MATO = [0.092, 0.115, 0.045];
+  const larg = LUGAR[praia].areia, solo = soloDe(praia);
   m.solo = solo; m.AREIA = MAT.areia; construcoes(m, praia, solo, curva);
   const cor = (x, y, z, ny) => { const l = z - curva(x), v = suave(larg + 4, larg + 20, l + 9 * ond(x * 2.3, z * 2.1)); return v > 0.5 ? [...MATO.map((c, i) => c * (0.9 + 0.12 * ond(x * 3, z * 2)) + 0.02 * (i < 2)), MAT.mato] : [...AREIA, MAT.areia]; };
   const xs = passos(-3200, 3200, 90, 2.6), zs = [-14, -7, 0, 5, 11, 20, 32, 46, 58, 66, 74, 82, 90, 98, 108, 122, 140, 165, 200, 260, 380, 700, 1500];
@@ -152,7 +153,8 @@ export function construir(praia, leve = false) {
     for (let i = 0; i < 90; i++) { const x = (r() - 0.5) * 900, z = 118 + r() * 130; m.arvore(x, solo(x, z) - 0.2, z, 7 + r() * 7, r, [0.045, 0.080, 0.030]); }
     for (let i = 0; i < 64; i++) { const x = -110 + i * 5.2 + r() * 3, z = 172 + 10 * Math.sin(x * 0.02) + r() * 5; m.arvore(x, solo(x, z) - 0.2, z, 9 + r() * 6, r, [0.042, 0.075, 0.030]); } // renque de casuarinas do parque
     malhaIlha(m, MAT); for (let i = 0; i < 24 * 6; i++) r();
-  } else {
+  } else if (praia !== 'cidreira') novas(m, praia, r, solo, leve);
+  else {
     plataforma(m, -118, r, solo);
     const fx = 330, fz = 250, fy = solo(fx, fz); // farol em espiral vermelha e branca
     for (let k = 0; k < 30; k++) m.cilindro(fx, fy + k, fz, 1.75 - k * 0.022, 1.73 - k * 0.022, 1, a => (((a + k * 0.115) % 0.5) + 0.5) % 0.5 < 0.25 ? [0.52, 0.03, 0.06] : [0.74, 0.72, 0.68], 0, 14);
@@ -164,6 +166,50 @@ export function construir(praia, leve = false) {
     for (let i = 0; i < 40; i++) { const x = (r() - 0.5) * 1200, z = larg + 28; m.caixa(x, solo(x, z), z, 0.18, 7, 0.18, [0.3, 0.28, 0.25]); m.caixa(x, solo(x, z) + 7, z, 0.5, 0.2, 0.5, [1, 0.62, 0.28], MAT.luz); }
   }
   return m;
+}
+
+// Praias novas: morros do relevo real, predios do OpenStreetMap e uma cidade do tamanho de cada lugar
+function novas(m, n, r, solo, leve) {
+  const L = LUGAR[n], D = dadosDe(n), c = D.curva || [0, 0, 0, 0, -1, 1], ini = c[4] * 1000, fim = c[5] * 1000;
+  const chao = (x, z) => Math.max(solo(x, z), morro(n, x, z)), frente = x => curva(x) + L.areia;
+  const p = leve ? 60 : 40, xs = [], zs = []; for (let x = -3000; x <= 3000; x += p) xs.push(x); for (let z = -2500; z <= 2500; z += p) zs.push(z);
+  const Y = xs.map(x => zs.map(z => morro(n, x, z))), MATA = [0.040, 0.082, 0.027], PEDRA = [0.20, 0.185, 0.165], DUNA = L.cor.map(v => v * 1.1);
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
+    const h = [Y[i][j], Y[i][j + 1], Y[i + 1][j + 1], Y[i + 1][j]]; if (Math.max(...h) <= 0) continue;
+    const pt = (a, b, y) => [xs[a], y > 0 ? y : Math.min(solo(xs[a], zs[b]), 0) - 2.5, zs[b]];
+    const A = pt(i, j, h[0]), B = pt(i, j + 1, h[1]), C = pt(i + 1, j + 1, h[2]), E = pt(i + 1, j, h[3]);
+    const med = (A[1] + B[1] + C[1] + E[1]) / 4, dec = Math.hypot(A[1] + B[1] - C[1] - E[1], A[1] + E[1] - B[1] - C[1]) / (2 * p), v = 0.85 + 0.25 * ond(xs[i] * 0.05, zs[j] * 0.05);
+    const [cor, mat] = dec > 0.8 || med < 4 ? [PEDRA.map(k => k * v), MAT.rocha] : L.dunas && med < 60 && dec < 0.4 ? [DUNA, MAT.areia] : [MATA.map(k => k * v), MAT.mato];
+    m.quad(A, B, C, E, cor, mat);
+    if (!leve && Math.min(...h) <= 0 && zs[j] - curva(xs[i]) < 30 && r() < 0.5) m.pedras(xs[i], zs[j], xs[i] + p, zs[j] + p, 3, p * 0.6, r, 3.2); // pe do costao
+  }
+  const tons = () => [[0.74, 0.72, 0.66], [0.62, 0.60, 0.56], [0.55, 0.58, 0.60], [0.70, 0.66, 0.58], [0.45, 0.50, 0.55], [0.80, 0.78, 0.74]][Math.floor(r() * 6)];
+  const pr = D.predios || [], livre = (x, z, d) => morro(n, x, z) < 3 && !pr.some(q => Math.abs(q[0] - x) < d && Math.abs(q[1] - z) < d), k = leve ? 2 : 1;
+  for (const [x, z, lx, lz, h, g] of pr) m.caixa(x, chao(x, z) - 0.5, z, Math.max(lx, 5), h, Math.max(lz, 5), tons(), MAT.predio, g);
+  const cidade = L.cidade, urbana = cidade === 'arranha' || cidade === 'predios';
+  if (urbana) { // fileira da beira-mar, mais alta em Camboriu; atras, predios mais baixos
+    const alto = cidade === 'arranha' ? [40, 165] : [12, 42], cheia = cidade === 'arranha' ? 0.95 : 0.6;
+    for (let x = ini - 300; x < fim + 300; x += 24 + r() * 10) { const z = frente(x) + 22 + r() * 8; if (r() > cheia || !livre(x, z, 18)) continue; m.caixa(x, chao(x, z) - 0.5, z, 16 + r() * 10, mix(...alto, r() ** 1.5), 15 + r() * 9, tons(), MAT.predio); }
+    for (let i = 0; i < 170 / k; i++) { const x = mix(ini - 500, fim + 500, r()), z = frente(x) + 60 + r() * 520; if (!livre(x, z, 15)) continue; m.caixa(x, chao(x, z) - 0.5, z, 13 + r() * 10, cidade === 'arranha' ? 18 + r() * r() * 90 : 6 + r() * r() * 26, 13 + r() * 8, tons(), MAT.predio); }
+    for (let x = ini - 300; x < fim + 300; x += 32) { const z = frente(x) + 8; m.caixa(x, chao(x, z), z, 0.18, 7, 0.18, [0.3, 0.28, 0.25]); m.caixa(x, chao(x, z) + 7, z, 0.5, 0.2, 0.5, [1, 0.62, 0.28], MAT.luz); }
+  }
+  const casas = { predios: 160, vila: 220, pouca: 55, pousadas: 80, joaquina: 14, arranha: 0 }[cidade] / k;
+  for (let i = 0, tent = 0; i < casas && tent < casas * 12; tent++) {
+    const x = mix(ini - 600, fim + 600, r()), z = frente(x) + (cidade === 'pousadas' ? 20 + r() * 700 : (urbana ? 120 : 16) + r() * (cidade === 'pouca' ? 260 : 420)), h = morro(n, x, z);
+    if (cidade === 'pousadas' ? h < 10 || h > 95 : !livre(x, z, 14)) continue;
+    m.casa(Math.round(x / 9) * 9, chao(x, z) - 0.3, z, r, r() < 0.5 ? 0 : 1.5708); i++;
+  }
+  if (cidade !== 'arranha') for (let i = 0; i < (urbana ? 60 : 160) / k; i++) { // mata de restinga atras da areia
+    const x = mix(ini - 700, fim + 700, r()), z = frente(x) + 8 + r() * 200; if (morro(n, x, z) > 3) continue; m.arvore(x, chao(x, z) - 0.2, z, 4 + r() * 6, r, [0.04, 0.085, 0.03]);
+  }
+  if (cidade === 'vila') for (let i = 0; i < 9; i++) { // baleeiras dos pescadores puxadas na areia
+    const x = ini + 60 + i * 13 + r() * 5, z = curva(x) + 16 + r() * 8, y = solo(x, z), g = 1.4 + (r() - 0.5) * 0.4, cor = [[0.62, 0.06, 0.04], [0.05, 0.22, 0.45], [0.10, 0.36, 0.16], [0.72, 0.70, 0.64]][i % 4];
+    m.caixa(x, y, z, 1.9, 0.75, 7.5, cor, 0, g, 0, 0); m.caixa(x, y + 0.75, z, 2.0, 0.12, 7.6, [0.74, 0.72, 0.66], 0, g); m.caixa(x, y + 0.85, z + 0.8, 1.2, 0.9, 1.6, [0.70, 0.68, 0.62], 0, g);
+  }
+  if (cidade === 'joaquina') { // restaurante e estacionamento no canto do costao
+    const x = ini + 90, z = frente(x) + 20, y = chao(x, z); m.caixa(x, y - 0.3, z, 34, 4.2, 16, [0.70, 0.66, 0.58], MAT.predio); m.telhado(x, y + 3.9, z, 36, 2.2, 18, [0.36, 0.11, 0.055]);
+    for (let i = 0; i < 24 / k; i++) { const cx = x + 40 + (i % 8) * 6, cz = z + Math.floor(i / 8) * 9 - 4; m.carro(cx, chao(cx, cz), cz, r, 1.57 + (r() - 0.5) * 0.2); }
+  }
 }
 
 // Comprimento estimado pelas imagens; a medida oficial nao foi encontrada.

@@ -7,7 +7,7 @@ const sorte = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const mar = (p, c, s = 7) => new Mar(p, C[p][c], sorte(s));
 const medio = v => v.reduce((a, b) => a + b, 0) / v.length;
 
-for (const p of ['torres', 'cidreira']) for (const c of ['pequeno', 'tipico', 'ressaca'])
+for (const p of Object.keys(C)) for (const c of ['pequeno', 'tipico', 'ressaca'])
   test(`${p} ${c}: altura e intervalo batem com os dados`, () => {
     const m = mar(p, c), vistas = new Set(m.ondas), H = [], t0 = m.t; let nasc = 0;
     while (m.t - t0 < 600) { m.passo(0.05); for (const o of m.ondas) if (!vistas.has(o)) { vistas.add(o); H.push(o.H); nasc++; } }
@@ -39,4 +39,14 @@ test('superficie continua sob a prancha e sem NaN', () => {
     for (let z = -160; z < -20; z += 0.5) { const y = m.altura(3, z + curva(3)).y; assert.ok(Number.isFinite(y)); if (ant !== null) salto = Math.max(salto, Math.abs(y - ant)); ant = y; }
   }
   assert.ok(salto < 2.4, `salto ${salto}`);
+});
+
+test('nas praias novas a beira segue o contorno real e a conta e a mesma do GLSL', () => {
+  const P = JSON.parse(readFileSync(new URL('../dados/praias.json', import.meta.url)));
+  for (const [p, d] of Object.entries(P)) {
+    const m = mar(p, 'tipico'), base = x => 5 * Math.sin(x / 140) + 2 * Math.sin(x / 53 + 1);
+    assert.deepEqual(m.praia.curva, d.curva, `${p}: curva de onda.js diferente de dados/praias.json`);
+    for (const [x, z] of d.trilha) assert.ok(Math.abs(curva(x) - base(x) - z) < 70, `${p} x=${x}: beira em ${curva(x) - base(x)}, real ${z}`);
+  }
+  mar('torres', 'tipico'); assert.ok(Math.abs(curva(300) - (5 * Math.sin(300 / 140) + 2 * Math.sin(300 / 53 + 1))) < 1e-9, 'Torres mudou');
 });

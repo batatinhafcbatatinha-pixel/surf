@@ -34,7 +34,8 @@ float prof(float z){float d=max(0.,-z),h=uA*pow(d+1e-6,.6666667);
 export const ONDA = FUNDO + `
 uniform vec4 uO1[${MAX_ONDAS}], uO2[${MAX_ONDAS}]; uniform int uNO; uniform vec4 uM1[7]; uniform float uM2[7];
 uniform float uIni;
-float curva(float x){return 5.*sin(x/140.)+2.*sin(x/53.+1.);}
+uniform vec4 uCurva;uniform vec2 uCurvaL;
+float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)));}
 struct Pt{vec3 p;float espuma,crista,sombra,branco;};
 Pt ponto(float x,float q){
   Pt r;float y=0.,dz=0.;r.espuma=0.;r.crista=0.;r.sombra=0.;r.branco=0.;
@@ -79,7 +80,8 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);float x=texelFetch(uGrade,ivec2(i.x,0
 export const MAR_V = CAB + `
 uniform sampler2D uGrade,uForma,uTinta; uniform int uNX,uNZ;
 out vec3 vP,vN;out vec2 vQ;out vec4 vE;
-float curva(float x){return 5.*sin(x/140.)+2.*sin(x/53.+1.);}
+uniform vec4 uCurva;uniform vec2 uCurvaL;
+float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)));}
 vec2 g;vec3 pt(int i,int j){i=clamp(i,0,uNX-1);j=clamp(j,0,uNZ-1);
   float x=texelFetch(uGrade,ivec2(i,0),0).r,q=texelFetch(uGrade,ivec2(j,1),0).r;vec2 f=texelFetch(uForma,ivec2(i,j),0).rg;g=vec2(x,q);return vec3(x,f.x,q+f.y+curva(x));}
 void main(){

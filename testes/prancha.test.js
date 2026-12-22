@@ -9,7 +9,7 @@ import { curva } from '../src/onda.js';
 const C = JSON.parse(readFileSync(new URL('../dados/cenarios.json', import.meta.url)));
 const sorte = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
-for (const [p, c] of [['torres', 'tipico'], ['torres', 'grande'], ['cidreira', 'tipico'], ['cidreira', 'pequeno']])
+for (const [p, c] of [['torres', 'tipico'], ['torres', 'grande'], ['cidreira', 'tipico'], ['cidreira', 'pequeno'], ['capao', 'tipico'], ['ferrugem', 'tipico'], ['rosa', 'grande'], ['joaquina', 'grande'], ['garopaba', 'grande'], ['camboriu', 'grande']])
   test(`piloto surfa em ${p} ${c}`, () => {
     const r = sorte(11), m = new Mar(p, C[p][c], r), s = new Prancha(m, r), voltas = [], dt = 1 / 60; let espera = 0;
     for (let i = 0; i < 60 * 150; i++) {
@@ -48,11 +48,11 @@ test('da para subir remando na Ilha dos Lobos, andar nas pedras e voltar para a 
 });
 
 test('comecar na areia deixa em pe, de frente para as pessoas', () => {
-  for (const p of ['torres', 'cidreira']) { const m = new Mar(p, C[p].pequeno, sorte(3)), s = new Prancha(m, sorte(3)); s.irParaAreia(); for (let i = 0; i < 600; i++) { m.passo(1 / 60); s.passo(1 / 60, { vira: 0, frente: 1, ir: null }); } assert.equal(s.modo, 'andando'); assert.ok(s.z > 20, `so andou ate ${s.z}`); }
+  for (const p of Object.keys(C)) { const m = new Mar(p, C[p].pequeno, sorte(3)), s = new Prancha(m, sorte(3)); s.irParaAreia(); for (let i = 0; i < 600; i++) { m.passo(1 / 60); s.passo(1 / 60, { vira: 0, frente: 1, ir: null }); } assert.equal(s.modo, 'andando'); assert.ok(s.z > 20, `so andou ate ${s.z}`); }
 });
 
 test('na areia, ninguem atravessa quiosque nem guarita', () => {
-  for (const p of ['torres', 'cidreira']) for (const f of FEITOS[p]) {
+  for (const p of Object.keys(C)) for (const f of FEITOS[p]) {
     const r = sorte(3), m = new Mar(p, C[p].tipico, r), s = new Prancha(m, r); s.modo = 'andando'; s.x = f.x + 0.3; s.z = f.l + curva(f.x) - 7; s.y = s.chao(s.x, s.z); s.rumo = 0; let perto = 99;
     for (let i = 0; i < 60 * 6; i++) { m.passo(1 / 60); s.passo(1 / 60, { vira: 0, frente: 1, pulo: false, ir: 0 }); perto = Math.min(perto, Math.hypot(s.x - f.x, s.z - f.l - curva(f.x))); }
     assert.ok(perto > f.r - 0.6, `${p} ${f.t} ${f.x}: chegou a ${perto}`);

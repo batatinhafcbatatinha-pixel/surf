@@ -5,13 +5,14 @@ import { construir, gerador, moveis, PLAT } from './mundo.js';
 import { ILHA, bando, chaoIlha, lugar, malhaLobo, mapaIlha, margemIlha } from './ilha.js';
 import { DENSIDADES, atlas, povo, mover } from './multidao.js';
 import { Som } from './som.js';
+import { LUGAR, ORDEM, carregarLugares } from './lugares.js';
 import { M, V, programa, por, ruido, rendaEspuma } from './gl.js';
 import * as S from './shaders.js';
 import { malhaPrancha, pose, Cordinha, VERT_CORDA } from './surfista.js';
 import { DADOS, PESSOAS, PERTO, PELE_DE, carregarCorpo, carregarPessoas, carregarPerto, esqueleto, mistura } from './gente.js';
 
 const $ = id => document.getElementById(id), url = new URLSearchParams(location.search);
-const [CENARIOS] = await Promise.all([fetch('dados/cenarios.json').then(r => r.json()), carregarCorpo(), carregarPessoas(), carregarPerto()]);
+const [CENARIOS] = await Promise.all([fetch('dados/cenarios.json').then(r => r.json()), carregarLugares(), carregarCorpo(), carregarPessoas(), carregarPerto()]);
 const tela = $('tela'), gl = tela.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
 const falha = t => { $('erro').hidden = false; $('erro').textContent = t; throw new Error(t); };
 if (!gl) falha('Este navegador não tem WebGL2. Atualize o Chrome ou o Edge e ligue a aceleração de hardware.');
@@ -21,6 +22,13 @@ const COR = {
   torres: { agua: [0.066, 0.062, 0.042], ambar: [0.46, 0.27, 0.105], espuma: [0.80, 0.765, 0.68] },
   torresLimpa: { agua: [0.030, 0.066, 0.058], ambar: [0.17, 0.33, 0.19], espuma: [0.84, 0.84, 0.80] }, // dia de agua limpa, como no drone da Guarita
   cidreira: { agua: [0.074, 0.067, 0.040], ambar: [0.30, 0.215, 0.095], espuma: [0.79, 0.745, 0.63] },
+  // Santa Catarina: agua mais verde e limpa que no litoral gaucho; Camboriu, verde turva de baia; Capao, como Cidreira
+  capao: { agua: [0.072, 0.066, 0.042], ambar: [0.30, 0.22, 0.10], espuma: [0.79, 0.75, 0.64] },
+  garopaba: { agua: [0.030, 0.060, 0.052], ambar: [0.15, 0.30, 0.18], espuma: [0.84, 0.85, 0.81] },
+  ferrugem: { agua: [0.028, 0.058, 0.055], ambar: [0.14, 0.30, 0.20], espuma: [0.85, 0.86, 0.83] },
+  rosa: { agua: [0.026, 0.060, 0.060], ambar: [0.12, 0.30, 0.22], espuma: [0.85, 0.86, 0.83] },
+  joaquina: { agua: [0.024, 0.056, 0.062], ambar: [0.11, 0.28, 0.24], espuma: [0.86, 0.87, 0.85] },
+  camboriu: { agua: [0.040, 0.060, 0.048], ambar: [0.20, 0.30, 0.16], espuma: [0.82, 0.82, 0.77] },
 };
 const NIVEL = { baixa: { nx: 150, nz: 270, esc: 0.62, det: 0, part: 500, chuva: 900 }, media: { nx: 220, nz: 380, esc: 0.8, det: 0, part: 900, chuva: 1800 }, alta: { nx: 400, nz: 640, esc: 1, det: 1, part: 2200, chuva: 4500 } };
 
@@ -190,7 +198,7 @@ let soltei = false;
 function camera(dt) {
   const s = surf; let p, a, fov = 1.12, rig = 4;
   if (!jogando && !auto && naIlha()) { const u = 1.2 + tempo * 0.03; p = [ILHA.x + Math.cos(u) * 150, 8, ILHA.z + Math.sin(u) * 160]; a = [ILHA.x + Math.cos(u) * 10, 0.5, ILHA.z]; fov = 0.8; rig = 1.2; }
-  else if (!jogando && !auto && visita === 'areia') { const u = tempo * 0.05, x = (praia === 'torres' ? -22 : 20) + Math.sin(u) * 22; p = [x, 2.1, curva(x) + 1]; a = [x + 8 * Math.cos(u), 1.2, 24]; fov = 0.85; rig = 1.2; }
+  else if (!jogando && !auto && visita === 'areia') { const u = tempo * 0.05, x = LUGAR[praia].centro + Math.sin(u) * 22; p = [x, 2.1, curva(x) + 1]; a = [x + 8 * Math.cos(u), 1.2, 24]; fov = 0.85; rig = 1.2; }
   else if (!jogando && !auto) { // abertura: passeio lento olhando a onda quebrar
     const u = tempo * 0.045, H = mar.cenario.altura_quebra_estimada_m; if (cam.mar !== mar) { cam.mar = mar; cam.zb = -600; while (cam.zb < -40 && mar.prof(cam.zb) > H / 0.78) cam.zb++; }
     p = [Math.sin(u) * 24 - 6, 1.7 + H * 0.45 + Math.sin(u * 1.7) * 0.4, cam.zb + 27 + Math.cos(u * 0.8) * 5]; a = [p[0] - 30 - 10 * Math.cos(u * 0.6), 1.2, cam.zb - 8]; fov = 0.85; rig = 1.2;
@@ -305,7 +313,7 @@ function desenhar(nPart, nFita) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, grade.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, grade.w, 2, gl.RED, gl.FLOAT, grade.d); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texRuido);
   const bc = mar.praia.bancos, cm = mar.comps;
   const fases = cm.map(m => (m[4] - m[3] * (mar.t - tempo % 3600)) % (2 * Math.PI)); // o relogio do mar nao e o do desenho
-  const onda = { uGrade: 1, uForma: 2, uTinta: 3, uNX: nivel.nx, uNZ: nivel.nz, uO1: o1, uO2: o2, uNO: mar.ondas.length, uM1: cm.flatMap(m => m.slice(0, 4)), uM2: fases, uA: mar.praia.A, uSurf, uBate: dBate, uIni: mar.ini, uBancos: [...bc[0], ...(bc[1] || [0, 0, 1])] };
+  const onda = { uGrade: 1, uForma: 2, uTinta: 3, uNX: nivel.nx, uNZ: nivel.nz, uO1: o1, uO2: o2, uNO: mar.ondas.length, uM1: cm.flatMap(m => m.slice(0, 4)), uM2: fases, uA: mar.praia.A, uSurf, uBate: dBate, uIni: mar.ini, uCurva: (mar.praia.curva || [0, 0, 0, 0]).slice(0, 4), uCurvaL: (mar.praia.curva || [0, 0, 0, 0, 0, 0]).slice(4, 6), uBancos: [...bc[0], ...(bc[1] || [0, 0, 1])] };
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, grade.f); gl.viewport(0, 0, nivel.nx, nivel.nz); gl.useProgram(P.forma.p); por(gl, P.forma, comum); por(gl, P.forma, onda); gl.bindVertexArray(vazio); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindFramebuffer(gl.FRAMEBUFFER, alvo.fm || alvo.f); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
   const usa = (p, extra) => { gl.useProgram(p.p); por(gl, p, comum); if (extra) por(gl, p, extra); };
@@ -507,7 +515,7 @@ function quadro(agora) { requestAnimationFrame(quadro); const bruto = (agora - u
 let q = url.get('q'); try { q ||= localStorage.getItem('qualidade'); } catch { } if (q && NIVEL[q]) { livre = false; $('qualidade').value = q; } usarNivel(livre ? inicial() : q);
 for (const [k, id] of [['mar', 'mar'], ['clima', 'tempo']]) if (url.get(k)) $(id).value = url.get(k);
 { let g = url.get('gente'); try { g ||= localStorage.getItem('gente'); } catch { } if (g in DENSIDADES) dens = g; $('gente').value = dens; }
-const p0 = url.get('praia') || (Math.random() < 0.5 ? 'torres' : 'cidreira'); marcar(p0); montar(p0, $('mar').value); condicoes(); if (url.get('hora')) clima.hora = +url.get('hora'); if (url.has('limpa')) limpa = url.get('limpa') === '1'; if (auto) { jogando = true; document.body.classList.remove('menu'); }
+const p0 = ORDEM.includes(url.get('praia')) ? url.get('praia') : ORDEM[Math.floor(Math.random() * ORDEM.length)]; marcar(p0); montar(p0, $('mar').value); condicoes(); if (url.get('hora')) clima.hora = +url.get('hora'); if (url.has('limpa')) limpa = url.get('limpa') === '1'; if (auto) { jogando = true; document.body.classList.remove('menu'); }
 if (url.has('teste')) { // passo a passo, para capturas repetiveis
   window.__surf = { lobos: () => lobos?.b, gl, clima, cam, get mar() { return mar; }, get surf() { return surf; }, get fps() { return 1 / media; }, get escala() { return escala; }, nivel: () => nomeNivel, gente: d => { if (d) { dens = d; montarGente(); ocupa = null; } return praiaCheia; }, corpo: () => corpo, camera: m => camModo = m, comandos, teclas, girar, avanca(s, ate) { let t = 0; while (t < s) { passo(1 / 60); camera(1 / 60); var a = respingos(1 / 60), b = esteira(1 / 60); painel(1 / 60); t += 1 / 60; if (ate && ate(surf, mar)) break; } desenhar(a, b); gl.finish(); return { t, modo: surf.modo, erro: gl.getError() }; }, desenhar: () => desenhar(0, 0), quadroAtual: () => desenhar(respingos(1e-4), esteira(1e-4)),
     // folha de quadros: cada item e uma funcao que prepara a cena; junta tudo num cartaz para conferir de uma vez
