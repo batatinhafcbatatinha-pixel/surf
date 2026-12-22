@@ -25,6 +25,8 @@ export class Mar {
 
   trocar(praia, cenario, povoar) {
     this.praia = PRAIAS[praia]; this.cenario = cenario;
+    let zm = -600; while (zm < -12 && this.prof(zm) > cenario.altura_quebra_estimada_m * 1.2 / 0.78) zm++;
+    this.ini = Math.min(-320, zm - 110); // na ressaca a arrebentacao vai longe, entao a onda nasce mais longe
     if (povoar) {
       this.ondas = []; this.proxima = 0; this.naSerie = 0;
       for (let i = 0; i < 70 / 0.1; i++) this.passo(0.1);
@@ -44,9 +46,9 @@ export class Mar {
     if (this.naSerie <= 0) this.naSerie = 6 + Math.floor(s() * 6); // series: ondas maiores no meio do grupo
     const fase = this.naSerie-- / 9, grupo = 0.72 + 0.36 * Math.sin(Math.PI * clamp(fase, 0, 1));
     const H = clamp(this.cenario.altura_quebra_estimada_m * grupo * (0.88 + 0.24 * s()), 0.4, 7);
-    let zq = -400; while (zq < -12 && this.prof(zq) > H / 0.78) zq += 1;
+    let zq = -600; while (zq < -12 && this.prof(zq) > H / 0.78) zq += 1;
     const o = {
-      z: -320, H, zq, cq: this.vel(zq, H), S: mix(...p.pico, s()), x0: (this.foco || 0) + (s() - 0.5) * 44,
+      z: this.ini, H, zq, cq: this.vel(zq, H), S: mix(...p.pico, s()), x0: (this.foco || 0) + (s() - 0.5) * 44,
       cp: mix(...p.corre, s()) * Math.sqrt(clamp(H / 1.7, 0.6, 1.7)), cav: mix(...p.cav, s()),
       tb: 0.95 * Math.sqrt(H / 1.8), tq: -99, c: 6, sem: s() * 100,
     };
@@ -74,7 +76,7 @@ export class Mar {
   local(o, x) {
     const h = this.prof(o.z), b = this.estagio(o, x);
     const env = 0.86 + 0.14 * Math.cos(2 * Math.PI * (x - o.x0) / o.S);
-    const cresce = mix(0.5, 1, suave(-26, -1, b)) * suave(-320, -270, o.z);
+    const cresce = mix(0.5, 1, suave(-26, -1, b)) * suave(this.ini, this.ini + 50, o.z);
     const post = suave(0.95, 1.7, b);
     const inteira = Math.min(o.H * env * cresce, 1.05 * h + 0.12);
     const quebrada = Math.min(o.H * env * 0.62, 0.5 * h + 0.06) * suave(8, -10, o.z);

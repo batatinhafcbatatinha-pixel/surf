@@ -64,7 +64,7 @@ export class Clima {
     const forca = suave(-0.03, 0.22, el) * (1 - 0.94 * suave(0.35, 0.97, nub));
     this.solCor = v3([2.5, 0.95, 0.32], [2.15, 1.95, 1.65], suave(0.02, 0.42, el)).map(x => x * forca);
     this.zenite = zen; this.horiz = hor;
-    this.amb = zen.map((z, i) => z * 0.62 + hor[i] * 0.42 + 0.010 + this.clarao * 0.5);
+    this.amb = zen.map((z, i) => z * 0.62 + hor[i] * 0.42 + 0.010 + noite * (1 - 0.6 * nub) * [0.075, 0.092, 0.115][i] + this.clarao * 0.5);
     this.neblina = v3(hor, this.amb, 0.25);
   }
 

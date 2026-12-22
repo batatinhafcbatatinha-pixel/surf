@@ -40,11 +40,8 @@ export class Malha {
   }
   // superficie de alturas f(x,z) -> y com cor(x,y,z,ny) -> [r,g,b,mat]
   terreno(xs, zs, f, cor) {
-    const N = (x, z) => uni([f(x - 0.5, z) - f(x + 0.5, z), 1, f(x, z - 0.5) - f(x, z + 0.5)]);
-    for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
-      const P = [[xs[i], zs[j]], [xs[i], zs[j + 1]], [xs[i + 1], zs[j + 1]], [xs[i + 1], zs[j]]].map(([x, z]) => { const y = f(x, z), n = N(x, z); return { p: [x, y, z], n, c: cor(x, y, z, n[1]) }; });
-      for (const t of [[0, 1, 2], [0, 2, 3]]) for (const k of t) { const q = P[k]; this.v.push(...q.p, ...q.n, ...q.c); }
-    }
+    const P = xs.map(x => zs.map(z => { const y = f(x, z), n = uni([f(x - 0.5, z) - f(x + 0.5, z), 1, f(x, z - 0.5) - f(x, z + 0.5)]); return [x, y, z, ...n, ...cor(x, y, z, n[1])]; }));
+    for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) { const a = P[i][j], b = P[i][j + 1], c = P[i + 1][j + 1], d = P[i + 1][j]; for (const q of [a, b, c, a, c, d]) this.v.push(...q); }
   }
   // morro de basalto: paredao do lado do mar, encosta verde atras
   morro(cx, cz, rx, rz, h, sem, talude = 0.25) {
@@ -55,7 +52,7 @@ export class Malha {
       const topo = h * (0.90 + 0.10 * Math.sin(a * 3 + sem) + (jit[i] - 0.5) * 0.10 * t);
       return [cx + Math.cos(a) * rx * fora * col, t * topo - 1, cz + Math.sin(a) * rz * fora * col];
     };
-    const cor = [0.29, 0.275, 0.26];
+    const cor = [0.135, 0.125, 0.115];
     for (let i = 0; i < n; i++) { for (let j = 0; j < k; j++) this.quad(anel(i, j), anel(i, j + 1), anel(i + 1, j + 1), anel(i + 1, j), cor, MAT.rocha); this.tri(anel(i, k), [cx, h * 1.04, cz + rz * 0.12], anel(i + 1, k), cor, MAT.rocha); }
   }
   pedras(x0, z0, x1, z1, n, larg, r, tam = 2.2) {
@@ -71,7 +68,7 @@ const ond = (x, z) => Math.sin(x * 0.061 + 1.3 * Math.sin(z * 0.05)) * 0.5 + Mat
 
 export function construir(praia) {
   const m = new Malha(), r = gerador(praia === 'torres' ? 51 : 97);
-  const AREIA = praia === 'torres' ? [0.60, 0.50, 0.37] : [0.56, 0.51, 0.42], MATO = [0.105, 0.155, 0.045];
+  const AREIA = praia === 'torres' ? [0.40, 0.325, 0.225] : [0.38, 0.335, 0.26], MATO = [0.092, 0.115, 0.045];
   const larg = praia === 'torres' ? 62 : 88, dunaH = praia === 'torres' ? 2.6 : 3.0;
   const solo = (x, z) => {
     const l = z - curva(x); if (l < 0) return Math.max(-3, l * 0.03);
@@ -79,7 +76,7 @@ export function construir(praia) {
     return l * 0.028 * (1 - suave(larg, larg + 50, l) * 0.4) + duna;
   };
   m.solo = solo;
-  const cor = (x, y, z, ny) => { const l = z - curva(x), v = suave(larg + 4, larg + 20, l + 9 * ond(x * 2.3, z * 2.1)); return v > 0.5 ? [...MATO.map((c, i) => c * (0.8 + 0.35 * ond(x * 3, z * 2)) + 0.02 * (i < 2)), MAT.mato] : [...AREIA, MAT.areia]; };
+  const cor = (x, y, z, ny) => { const l = z - curva(x), v = suave(larg + 4, larg + 20, l + 9 * ond(x * 2.3, z * 2.1)); return v > 0.5 ? [...MATO.map((c, i) => c * (0.9 + 0.12 * ond(x * 3, z * 2)) + 0.02 * (i < 2)), MAT.mato] : [...AREIA, MAT.areia]; };
   const xs = passos(-3200, 3200, 90, 2.6), zs = [-14, -7, 0, 5, 11, 20, 32, 46, 58, 66, 74, 82, 90, 98, 108, 122, 140, 165, 200, 260, 380, 700, 1500];
   m.terreno(xs, zs.map(z => z), solo, cor);
 

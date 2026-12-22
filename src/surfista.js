@@ -5,7 +5,7 @@ import { mix, clamp } from './onda.js';
 const PELE = [0.42, 0.235, 0.15], NEO = [0.018, 0.02, 0.024], CAB = [0.03, 0.02, 0.014];
 
 export function malhaMembro() { // eixo y de 0 a 1, raio 1, pontas redondas
-  const v = [], n = 10, k = 8, p = (i, j) => { const a = i / n * 6.2832, t = j / k, r = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t * 2 - 1), 3.2)), 0.5) * (1 - t * 0.14); return [Math.cos(a) * r, t, Math.sin(a) * r]; };
+  const v = [], n = 12, k = 10, p = (i, j) => { const a = i / n * 6.2832, t = j / k, r = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t * 2 - 1), 5)), 0.5) * (1 - t * 0.20); return [Math.cos(a) * r, t, Math.sin(a) * r]; };
   for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = p(i, j), b = p(i, j + 1), c = p(i + 1, j + 1), d = p(i + 1, j), nn = q => V.uni([q[0], (q[1] - 0.5) * 0.7, q[2]]); for (const q of [a, b, c, a, c, d]) v.push(...q, ...nn(q)); }
   return new Float32Array(v);
 }
@@ -39,7 +39,7 @@ export function pose(s, t, mem) {
     if (caldo) prancha = M.base([Math.cos(g * 0.7), 0, Math.sin(g * 0.7)], [0, 1, 0], [-Math.sin(g * 0.7), 0, Math.cos(g * 0.7)], [s.x + 1.5, s.y + 0.25 + 0.2 * Math.sin(g), s.z - 0.8]);
     const senta = !caldo && s.rema < 0.05 && Math.abs(s.vz) < 2.2 ? 1 : 0; mem.senta = mix(mem.senta || 0, senta, 0.06); const q = mem.senta;
     const hip = w(0, mix(0.14, 0.13, q), mix(-0.22, -0.18, q)), pei = w(0, mix(0.27, 0.58, q), mix(0.26, -0.10, q)), cab = w(0, mix(0.44, 0.84, q), mix(0.42, -0.06, q));
-    L(hip, pei, 0.155, NEO, 0.7); L(V.mix(pei, hip, 0.05), V.mix(pei, cab, 0.6), 0.06, PELE); L(V.mix(cab, pei, 0.22), V.mais(cab, V.vez(U, 0.16)), 0.098, PELE); L(cab, V.mais(cab, V.vez(U, 0.18)), 0.104, CAB);
+    L(hip, pei, 0.155, NEO, 0.7); L(V.mix(pei, hip, 0.05), V.mix(pei, cab, 0.6), 0.06, PELE); L(V.mais(cab, V.vez(U, -0.05)), V.mais(cab, V.vez(U, 0.06)), 0.092, PELE); L(V.mais(cab, V.vez(F, -0.018)), V.mais(V.mais(cab, V.vez(F, -0.022)), V.vez(U, 0.085)), 0.098, CAB);
     for (const d of [-1, 1]) {
       const f = s.remada * 1.25 + (d > 0 ? Math.PI : 0), om = w(d * 0.19, mix(0.27, 0.54, q), mix(0.26, -0.10, q));
       const mao = V.mix(w(d * 0.36, 0.10 + 0.30 * Math.max(-0.75, Math.sin(f)), 0.28 + 0.52 * Math.cos(f)), w(d * 0.26, 0.10, 0.12), q), cot = dobra(om, mao, 0.30, 0.29, V.mais(V.vez(U, 0.6), V.vez(R, d))); L(om, cot, 0.052, NEO); L(cot, mao, 0.042, PELE);
@@ -48,11 +48,11 @@ export function pose(s, t, mem) {
     return { prancha, membros: m };
   }
   const a = s.agacha, tub = clamp(s.tubo * 3, 0, 1), bal = Math.sin(t * 2.3) * 0.02, lad = -s.inclina;
-  const peF = P(0.02, 0.05, 0.36), peT = P(-0.02, 0.05, -0.52), h = mix(0.80, 0.42, a) - tub * 0.05;
-  const hip = P(-0.10 - 0.06 * a - lad * 0.05, h, -0.10 + bal), tr = [0.10 + 0.24 * a, 0.47 - 0.10 * a, 0.10 + 0.10 * a], pei = P(-0.10 + tr[0] - lad * 0.10, h + tr[1], -0.10 + tr[2]), cab = P(-0.05 + tr[0] * 1.35 - lad * 0.12, h + tr[1] + 0.25, 0.02 + tr[2]);
+  const peF = P(0.02, 0.05, 0.36), peT = P(-0.02, 0.05, -0.52), h = mix(0.74, 0.40, a) - tub * 0.05;
+  const hip = P(-0.10 - 0.06 * a - lad * 0.05, h, -0.10 + bal), tr = [0.10 + 0.24 * a, 0.47 - 0.10 * a, 0.10 + 0.10 * a], pei = P(-0.10 + tr[0] - lad * 0.10, h + tr[1], -0.10 + tr[2]), cab = P(-0.05 + tr[0] * 1.35 - lad * 0.12, h + tr[1] + 0.22, 0.02 + tr[2]);
   for (const [p, d] of [[peF, 1], [peT, -1]]) { const q = V.mais(hip, V.vez(F, d * 0.09)), jo = dobra(q, V.mais(p, V.vez(U, 0.06)), 0.44, 0.44, V.mais(V.vez(R, 1), V.vez(F, d * 0.55))); L(q, jo, 0.086, NEO); L(jo, V.mais(p, V.vez(U, 0.04)), 0.058, PELE); L(V.mais(p, V.vez(R, -0.09)), V.mais(p, V.vez(R, 0.16)), 0.045, PELE, 0.8); }
   L(V.mais(hip, V.vez(U, -0.09)), V.mais(pei, V.vez(U, 0.06)), 0.155, NEO, 0.78); L(V.mix(pei, cab, 0.1), V.mix(pei, cab, 0.75), 0.055, PELE);
-  L(V.mix(cab, pei, 0.32), V.mais(cab, V.vez(U, 0.15)), 0.097, PELE); L(V.mais(V.mix(cab, pei, 0.05), V.vez(R, -0.03)), V.mais(cab, V.vez(U, 0.175)), 0.103, CAB);
+  L(V.mais(cab, V.vez(U, -0.05)), V.mais(cab, V.vez(U, 0.06)), 0.092, PELE); L(V.mais(cab, V.vez(R, -0.018)), V.mais(V.mais(cab, V.vez(R, -0.022)), V.vez(U, 0.085)), 0.098, CAB);
   const abre = ar ? 0.35 : 0;
   for (const d of [1, -1]) { // braco da frente aponta a linha; o de tras equilibra na curva
     const om = V.mais(pei, V.vez(F, d * 0.19)), r = 0.18 + (d > 0 ? s.inclina * 0.22 : -s.inclina * 0.30), up = 0.02 + abre + (d < 0 ? 0.20 * Math.abs(s.inclina) : -0.12 * a) + bal * 2;
@@ -62,5 +62,6 @@ export function pose(s, t, mem) {
 }
 
 export function matMembro(a, b, r, ach) {
+  const e = V.vez(V.uni(V.men(b, a)), r * 0.62); a = V.men(a, e); b = V.mais(b, e); // pontas entram na junta
   const y = V.men(b, a), u = V.uni(y), x = V.uni(V.cru(Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], u)), z = V.cru(x, u); return M.base(V.vez(x, r), y, V.vez(z, r * ach), a);
 }

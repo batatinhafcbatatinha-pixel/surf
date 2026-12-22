@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>Física × desenho</title><pre id="r">calculando</pre>
+<script type="module">
+// Mesma onda calculada em JS (fisica) e na placa de video (desenho), por transform feedback.
+import { Mar, MAX_ONDAS } from '../src/onda.js'; import { ONDA } from '../src/shaders.js'; import { por } from '../src/gl.js';
+const C = await (await fetch('../dados/cenarios.json')).json(), gl = document.createElement('canvas').getContext('webgl2'), s = (t, c) => { const o = gl.createShader(t); gl.shaderSource(o, c); gl.compileShader(o); return o; };
+const p = gl.createProgram(); gl.attachShader(p, s(gl.VERTEX_SHADER, `#version 300 es
+precision highp float;precision highp int;uniform float uT;const float PI=3.14159265;float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+#define smoothstep ss
+${ONDA}
+in vec2 a;out vec2 o;void main(){Pt r=ponto(a.x,a.y);o=vec2(r.p.y,r.p.z-a.y-curva(a.x));gl_Position=vec4(0.);gl_PointSize=1.;}`)); gl.attachShader(p, s(gl.FRAGMENT_SHADER, `#version 300 es
+precision mediump float;out vec4 c;void main(){c=vec4(1.);}`));
+gl.transformFeedbackVaryings(p, ['o'], gl.INTERLEAVED_ATTRIBS); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw r.textContent = gl.getProgramInfoLog(p);
+const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const w = gl.getActiveUniform(p, i); u[w.name.replace('[0]', '')] = { l: gl.getUniformLocation(p, w.name), t: w.type, n: w.size }; }
+gl.useProgram(p); const N = 4000, saida = []; let pior = 0;
+for (const praia of ['torres', 'cidreira']) for (const c of ['pequeno', 'tipico', 'ressaca']) {
+  const m = new Mar(praia, C[praia][c]); m.vento = 6; m.ventoDir = [0.6, 0.8]; for (let i = 0; i < 400; i++) m.passo(1 / 60);
+  const o1 = new Float32Array(MAX_ONDAS * 4), o2 = new Float32Array(MAX_ONDAS * 4); m.ondas.forEach((o, i) => { o1.set([o.z, o.H, o.S, o.x0], i * 4); o2.set([o.tq, o.cp, o.cav, o.tb], i * 4); }); const b = m.praia.bancos;
+  por(gl, { u }, { uT: m.t, uO1: o1, uO2: o2, uNO: m.ondas.length, uM1: m.comps.flatMap(k => k.slice(0, 4)), uM2: m.comps.map(k => k[4]), uA: m.praia.A, uIni: m.ini, uBancos: [...b[0], ...(b[1] || [0, 0, 1])] });
+  const e = Float32Array.from({ length: N * 2 }, (_, i) => i % 2 ? m.ini * Math.random() : (Math.random() - 0.5) * 200), B = gl.createBuffer(), S = gl.createBuffer(), l = gl.getAttribLocation(p, 'a');
+  gl.bindBuffer(gl.ARRAY_BUFFER, B); gl.bufferData(gl.ARRAY_BUFFER, e, gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, S); gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, N * 8, gl.STREAM_READ); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, S); gl.enable(gl.RASTERIZER_DISCARD); gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS, 0, N); gl.endTransformFeedback();
+  const g = new Float32Array(N * 2); gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, g); let d = 0, alt = 0; const t = {}; for (let i = 0; i < N; i++) { m.ponto(e[i * 2], e[i * 2 + 1], t); d = Math.max(d, Math.abs(t.y - g[i * 2]), Math.abs(t.dz - g[i * 2 + 1])); alt = Math.max(alt, Math.abs(g[i * 2])); }
+  pior = Math.max(pior, d); saida.push(`${praia} ${c}: maior diferença ${(d * 100).toFixed(2)} cm (onda até ${alt.toFixed(1)} m)`);
+}
+window.pior = pior; r.textContent = saida.join('\n') + `\n${pior < 0.03 ? 'PASSOU' : 'FALHOU'}`; document.title = pior < 0.03 ? 'PASSOU' : 'FALHOU';
+</script>

@@ -8,10 +8,11 @@ export class Prancha {
 
   // Volta para o outside, perto do pico da proxima onda boa
   voltar() {
+    this.precisaVoltar = false;
     const m = this.mar, H = m.cenario.altura_quebra_estimada_m;
     const chega = o => (o.zq - o.z) / o.cq; // segundos ate quebrar
     const vem = m.ondas.filter(o => chega(o) > 6 && chega(o) < 26).sort((a, b) => b.H - a.H)[0];
-    let zq = -300; while (zq < -15 && m.prof(zq) > H / 0.78) zq++;
+    let zq = -600; while (zq < -15 && m.prof(zq) > H / 0.78) zq++;
     const lado = this.sorte() < 0.5 ? -1 : 1, base = vem ? vem.x0 : 0;
     this.x = base + lado * 6; this.z = (vem ? vem.zq : zq) - 5 + curva(this.x); m.foco = clamp(this.x, -70, 70);
     this.y = m.altura(this.x, this.z).y; this.vx = this.vy = this.vz = 0;
@@ -66,8 +67,8 @@ export class Prancha {
       this.vx = ao * fx + la * fz; this.vz = ao * fz - la * fx + s.uz;
       this.mover(dt, ax, az); this.assentar(dt, true);
       // a onda pegou a prancha: levanta
-      const paraPraia = fz > 0.3, desce = s.nz > 0.17 && s.onda && s.d > 0 && s.b < 1.05 && s.b > -9;
-      if (paraPraia && desce && this.vz > s.onda.c * 0.62 && s.H > 0.35) { this.vz = Math.max(this.vz, s.onda.c * 0.98); this.comecar(); }
+      const paraPraia = fz > 0.3, desce = s.onda && s.d > 0 && s.b > -9 && (s.b < 1.05 ? s.nz > 0.17 : s.nz > 0.10); // na espuma tambem da para levantar
+      if (paraPraia && desce && this.vz > s.onda.c * (s.b < 1.05 ? 0.62 : 0.5) && s.H > 0.35) { this.vz = Math.max(this.vz, s.onda.c * 0.98); this.comecar(); }
       if (this.z - curva(this.x) > -9) this.precisaVoltar = true;
       return;
     }
@@ -152,7 +153,8 @@ export class Prancha {
 export function piloto(p, t) {
   const e = { vira: 0, frente: 0, pulo: false }, m = p.mar, zl = p.z - curva(p.x);
   if (p.modo === 'remando') {
-    const o = m.ondas.filter(o => o.z < zl + 1 && Math.abs(zl - o.zq) < 11).sort((a, b) => b.z - a.z)[0]; if (!o) return e;
+    const o = m.ondas.filter(o => o.z < zl + 1 && Math.abs(zl - o.zq) < 11).sort((a, b) => b.z - a.z)[0]; 
+    if (!o) { p.espera = (p.espera || 0) + 1; if (p.espera > 900) { p.espera = 0; p.precisaVoltar = true; } return e; } p.espera = 0; // 15 s sem onda por perto: muda de lugar
     const falta = (zl - o.z) / o.c;
     if (falta < 5.5) { const d = angulo(0.0 - p.rumo); e.vira = clamp(-d * 2, -1, 1); if (falta < 3.2 && Math.abs(d) < 0.5) e.frente = 1; }
   } else if (p.modo === 'surfando') {
