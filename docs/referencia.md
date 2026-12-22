@@ -4,8 +4,6 @@
 - O autor diz: feito com Opus 5.6 em 1 hora, sem motor de jogo, só código e matemática, rodando no navegador. **Não é Unreal.**
 - Analisado por quadros parados. O som e o tempo exato das manobras não foram analisados.
 
-![Quadros do vídeo](../referencia/quadros.jpg)
-
 ## O que igualar ou superar
 
 **Onda**

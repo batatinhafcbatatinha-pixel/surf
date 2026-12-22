@@ -6,6 +6,10 @@ Jogo de surfe no navegador com dois modos: **Torres** (Praia da Guarita) e **Cid
 
 ## Jogar
 
+No navegador, sem instalar: https://batatinhafcbatatinha-pixel.github.io/surf/
+
+Ou no seu computador:
+
 Precisa de [Node.js](https://nodejs.org) e de um navegador atual. Não há nada para instalar além disso.
 
 ```
@@ -56,4 +60,4 @@ WebGL2 e JavaScript puros, sem biblioteca e sem etapa de compilação.
 
 [Referência](docs/referencia.md), [pesquisa das praias](docs/pesquisa.md), [decisões e o que falta](docs/proposta.md), [dados das ondas](dados/cenarios.json).
 
-O [vídeo de referência](referencia/video-referencia.mp4) é de [Leo (@Leo_Elory)](https://x.com/Leo_Elory/status/2135137966590984366), guardado só para comparação. Mantenha o repositório privado ou tire o vídeo antes de abrir ao público.
+O jogo foi inspirado num [vídeo de Leo (@Leo_Elory)](https://x.com/Leo_Elory/status/2135137966590984366). O vídeo é dele e não está neste repositório.
