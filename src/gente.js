@@ -12,6 +12,16 @@ export async function carregarCorpo() {
   return DADOS = { n: j.n, p, povo: j.povo, juntas: preparar(j.juntas) };
 }
 
+// Pessoas com textura (ferramentas/gente3d.py): usam os mesmos ossos e poses do corpo de base
+export let PESSOAS = [];
+export async function carregarPessoas() {
+  const j = await fetch('dados/gente3d.json').then(r => r.json()), b = await fetch('dados/gente3d.bin').then(r => r.arrayBuffer()), T = { p: Int16Array, n: Int8Array, u: Uint16Array, o: Uint8Array, w: Uint8Array, i: Uint16Array };
+  const img = {}; await Promise.all([...new Set(j.pessoas.map(q => q.textura))].map(async n => { const i = img[n] = new Image(); i.src = `dados/gente_${n}.jpg`; await i.decode(); })); // duas pessoas podem dividir a mesma textura
+  return PESSOAS = await Promise.all(j.pessoas.map(async q => {
+    return { ...q, img: img[q.textura], ...Object.fromEntries(Object.keys(T).map(k => { const [o, n] = j.partes[k + '_' + q.nome]; return [k, new T[k](b, o, n)]; })) };
+  }));
+}
+
 // ---- contas com matriz 3x3 em colunas [x, y, z] ----
 const quadro = (eixo, ref) => { const y = V.uni(eixo); let z = V.men(ref, V.vez(y, V.esc(ref, y))); if (Math.hypot(...z) < 1e-3) z = V.cru(y, Math.abs(y[0]) < 0.8 ? [1, 0, 0] : [0, 0, 1]); z = V.uni(z); return [V.cru(y, z), y, z]; };
 const gira = (m, v) => [0, 1, 2].map(i => m[0][i] * v[0] + m[1][i] * v[1] + m[2][i] * v[2]);

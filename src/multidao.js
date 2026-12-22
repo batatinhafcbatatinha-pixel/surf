@@ -2,7 +2,7 @@
 // por quadro so se decide onde cada pessoa esta e qual malha usar, conforme a distancia.
 import { V } from './gl.js';
 import { clamp, mix, curva } from './onda.js';
-import { DADOS, N_OSSOS, esqueleto } from './gente.js';
+import { DADOS, PESSOAS, N_OSSOS, esqueleto } from './gente.js';
 import { gerador, soloDe, PLAT } from './mundo.js';
 
 export const DENSIDADES = { vazia: 0, baixa: 0.05, media: 0.2, alta: 0.5, carnaval: 1 };
@@ -82,7 +82,8 @@ export function povo(praia, dens, minimo = 0) {
   for (let i = 0; i < 170 * M; i++) nova('parado', r() < 0.5 ? 0 : 1, C + (r() * 2 - 1) * L, r() * 9, Math.PI * (r() < 0.6 ? 1 : 2 * r()) + (r() - 0.5));
   for (let i = 0; i < 560 * M; i++) { const t = r() < 0.42 ? 0 : r() < 0.62 ? 1 : 2, x = C + (r() * 2 - 1) * L * 0.95; if (livre(praia, x)) nova(r() < 0.35 ? 'pula' : 'agua', t, x, t === 2 ? -2 - r() * 10 : -3 - Math.pow(r(), 1.6) * 40, (r() < 0.6 ? Math.PI : 0) + (r() - 0.5) * 2, { agua: 1 }); }
   for (let i = 0; i < 26 * M; i++) nova('nada', r() < 0.6 ? 0 : 1, C + (r() * 2 - 1) * L * 0.7, -22 - r() * 28, 0, { anda: (r() < 0.5 ? -1 : 1) * 0.7, vai: 14 + r() * 14, agua: 2 });
-  g.sort((a, b) => a.ordem - b.ordem); barracas.sort((a, b) => a.ordem - b.ordem);
+  g.sort((a, b) => a.ordem - b.ordem);
+  PESSOAS.forEach((q, i) => { let n = 0; for (const p of g) if (p.corpo === DADOS.povo.indexOf(q.base) && !p.px && p.agua !== 3 && n++ % 2 === 0) Object.assign(p, q.fora, { px: i + 1, longo: !!q.fora.longo }); }); // metade de quem tem aquele corpo barracas.sort((a, b) => a.ordem - b.ordem);
   const vem = g.filter(p => p.ordem < dens), tendas = barracas.filter(b => b.ordem < dens);
   if (dens > 0) for (let i = 0, n = Math.round(2 + dens * 4); i < n; i++) { const p = nova('espera', r() < 0.75 ? 0 : 1, (i % 2 ? 1 : -1) * (14 + r() * 48), -(praia === 'torres' ? 118 : 92) - r() * 26, Math.PI + (r() - 0.5) * 0.6, { agua: 3, roupa: 4, cor: [0.02, 0.022, 0.026], ordem: 0.01 }); vem.push(p); }
   if (praia === 'cidreira') for (let i = 0, n = Math.round(6 + dens * 22); i < n; i++) { const s = r() < 0.5 ? -1 : 1; vem.push(nova(r() < 0.65 ? 'pesca' : 'parado', r() < 0.75 ? 0 : 1, PLAT.x + s * 1.9, mix(PLAT.fim + 4, PLAT.ini - 60, r()), s * Math.PI / 2, { alto: PLAT.alto + 0.6, roupa: 3, corte: 0.8, ordem: r() * 0.9 })); }
@@ -90,10 +91,11 @@ export function povo(praia, dens, minimo = 0) {
 }
 
 // decide lugar, instante da pose e malha de cada um; devolve grupos [tipo][nivel] de 16 numeros por pessoa
-const TAM = 16, NIVEIS = 5; let lotes = null, quadro = 0; const sombras = { d: new Float32Array(3000 * 5), n: 0 };
+const TAM = 16, NIVEIS = 5; let lotes = null, comPele = null, quadro = 0; const sombras = { d: new Float32Array(3000 * 5), n: 0 };
 const poe = (g, l) => { if ((g.n + 1) * TAM > g.d.length) { const d = new Float32Array(g.d.length * 2); d.set(g.d); g.d = d; } g.d.set(l, TAM * g.n++); };
 export function mover({ gente, tendas }, t, mar, cam, frente, eu, ocupa, sol, perto = 7, meia = 9) {
   lotes ||= DADOS.povo.map(() => Array.from({ length: NIVEIS }, () => ({ d: new Float32Array(32 * TAM), n: 0 }))); quadro++; // niveis 0 a 3: corpo cada vez mais leve; 4: cabelo comprido
+  comPele ||= PESSOAS.map(() => ({ d: new Float32Array(32 * TAM), n: 0 })); for (const k of comPele) k.n = 0;
   for (const l of lotes) for (const k of l) k.n = 0; sombras.n = 0; const pranchas = [], bate = [];
   const el = Math.max(0.16, sol[1]), cot = Math.min(3, Math.sqrt(1 - Math.min(1, el * el)) / el), sm = V.uni([-sol[0], 0, -sol[2]]), som = (x, y, z, a, b) => { if (sombras.n < 3000) sombras.d.set([x, y, z, a, b], 5 * sombras.n++); };
   for (let i = 0; i < gente.length; i++) {
@@ -109,9 +111,9 @@ export function mover({ gente, tendas }, t, mar, cam, frente, eu, ocupa, sol, pe
     if (p.agua === 3) pranchas.push([x, y, z, rumo]);
     const passo = p.pose === 'anda' ? 0.86 : p.pose === 'corre' ? 1.75 / esc : p.pose === 'pula' ? 0.42 : p.pose === 'nada' ? 0.6 : p.pose === 'cava' ? 0.9 : p.pose === 'agua' ? 0.28 : 0.13, u = ((t * passo * (p.anda ? 1 : p.vel) + p.f * 7) % 1) * Q, f0 = Math.floor(u) % Q, ini = (p.corpo * NOMES.length + NOMES.indexOf(p.pose)) * Q;
     const n = dist < perto ? 0 : dist < (perto ? 26 : 15) ? 1 : dist < (perto ? 70 : 38) ? 2 : 3, dado = [x, y, z, rumo, ini + f0, ini + (f0 + 1) % Q, u - Math.floor(u), esc, p.pele, p.cab, p.roupa, p.f, ...p.cor, p.corte];
-    poe(lotes[p.corpo][n], dado); if (p.longo && n < 3) poe(lotes[p.corpo][4], dado);
+    if (p.px && dist < (perto ? 32 : 14)) poe(comPele[p.px - 1], dado); else poe(lotes[p.corpo][n], dado); if (p.longo && n < 3 && !(p.px && dist < (perto ? 32 : 14))) poe(lotes[p.corpo][4], dado);
     if (!p.agua && !p.alto && dist < 90) { const alt = (p.pose === 'senta' || p.pose === 'cava' ? 0.8 : p.pose === 'toalha' || p.pose === 'brucos' ? 0.25 : p.tipo === 2 ? 1.15 : 1.7) * esc, c = alt * cot; som(x + sm[0] * c / 2, y + 0.025, z + sm[2] * c / 2, c / 2 + 0.24, 0.24); }
   }
   for (const b of tendas) { if (b.ordem > ocupa) continue; const z = b.l + curva(b.x), dist = Math.hypot(b.x - cam[0], z - cam[2]); if (dist < 200) som(b.x + sm[0] * 2.0 * cot, b.solo(b.x, z) + 0.03, z + sm[2] * 2.0 * cot, 1.15 * b.tam * Math.min(1.6, Math.max(1, cot * 0.5)), 1.1 * b.tam); }
-  return { lotes, sombras, pranchas, bate, sm };
+  return { lotes, comPele, sombras, pranchas, bate, sm };
 }

@@ -440,6 +440,20 @@ void main(){
   vec3 c=b*((am*(.80+.30*N.y)+uSolCor*uSol.y*.16*(.6-.4*N.y))*ao+uSolCor*w*.92);
   c+=uSolCor*step(0.,nl)*pow(max(dot(N,normalize(V+uSol)),0.),duro)*(duro+8.)/46.*.05*br+ceuBase(reflect(-V,N))*(.02+.16*pow(1.-max(dot(N,V),0.),5.))*br;
   cor=vec4(tom(nevoa(c,vP)),1.);}`;
+// Pessoa com textura: mesmos ossos e poses da multidao
+export const PESSOA_V = CAB + `
+layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in uvec4 aO;layout(location=3)in vec4 aW;layout(location=4)in vec2 aU;layout(location=5)in vec4 i0;layout(location=6)in vec4 i1;
+uniform highp sampler2D uPoses;out vec3 vP,vN;out vec2 vU;
+vec4 linha(int f,int l){return texelFetch(uPoses,ivec2(l+69*(f/768),f%768),0);}
+void main(){vec4 a=vec4(0.),b=a,c=a;for(int i=0;i<4;i++){if(aW[i]<.01)continue;int k=int(aO[i])*3;a+=mix(linha(int(i1.x),k),linha(int(i1.y),k),i1.z)*aW[i];b+=mix(linha(int(i1.x),k+1),linha(int(i1.y),k+1),i1.z)*aW[i];c+=mix(linha(int(i1.x),k+2),linha(int(i1.y),k+2),i1.z)*aW[i];}
+  vec4 h=vec4(aP*2.,1.);vec3 p=vec3(dot(a,h),dot(b,h),dot(c,h))*i1.w,n=vec3(dot(a.xyz,aN),dot(b.xyz,aN),dot(c.xyz,aN));float s=sin(i0.w),k=cos(i0.w);vU=aU;
+  vP=vec3(p.x*k+p.z*s,p.y,-p.x*s+p.z*k)+i0.xyz;vN=vec3(n.x*k+n.z*s,n.y,-n.x*s+n.z*k);gl_Position=uVP*vec4(vP,1.);}`;
+export const PESSOA_F = CAB + `
+in vec3 vP,vN;in vec2 vU;out vec4 cor;uniform sampler2D uPele;
+void main(){vec3 N=normalize(vN),V=normalize(uCam-vP),b=pow(texture(uPele,vU).rgb,vec3(2.2))*.86;float nl=dot(N,uSol),w=max(nl,0.);vec3 am=mix(vec3(dot(uAmb,vec3(.3,.5,.2)))*vec3(1.05,1.,.92),uAmb,.4);
+  vec3 c=b*(am*(.80+.30*N.y)+uSolCor*uSol.y*.16*(.6-.4*N.y)+uSolCor*w*.92);
+  c+=uSolCor*step(0.,nl)*pow(max(dot(N,normalize(V+uSol)),0.),24.)*.035*.35+ceuBase(reflect(-V,N))*(.02+.16*pow(1.-max(dot(N,V),0.),5.))*.3;
+  cor=vec4(tom(nevoa(c,vP)),1.);}`;
 export const SOMBRA_V = CAB + `
 layout(location=0)in vec4 aI;layout(location=1)in float aB;uniform vec2 uRumoS;out vec2 vU;
 void main(){vU=vec2(gl_VertexID==1||gl_VertexID==2||gl_VertexID==4?1.:-1.,gl_VertexID==2||gl_VertexID==4||gl_VertexID==5?1.:-1.);vec2 d=uRumoS*vU.x*aI.w+vec2(-uRumoS.y,uRumoS.x)*vU.y*aB;gl_Position=uVP*vec4(aI.x+d.x,aI.y+d.y*.028+.02,aI.z+d.y,1.);gl_Position.z-=.0004*gl_Position.w;}`;

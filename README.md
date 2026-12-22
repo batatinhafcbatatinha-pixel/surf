@@ -54,6 +54,7 @@ WebGL2 e JavaScript puros, sem biblioteca e sem etapa de compilação.
 | `src/surfista.js`, `src/gente.js` | Corpo, poses e prancha |
 | `src/multidao.js` | Banhistas, surfistas e guarda-sóis |
 | `ferramentas/corpo.py` | Gera `dados/corpo.bin` a partir do MakeHuman |
+| `ferramentas/gente3d.py` | Dá esqueleto aos banhistas com textura e gera `dados/gente3d.bin` |
 | `src/shaders.js`, `src/gl.js` | Desenho |
 | `src/som.js` | Som gerado na hora |
 | `src/jogo.js` | Junta tudo: câmera, comandos, telas, qualidade |
@@ -66,7 +67,7 @@ WebGL2 e JavaScript puros, sem biblioteca e sem etapa de compilação.
 
 ## Créditos
 
-Os corpos das pessoas partem do [MakeHuman](https://github.com/makehumancommunity/makehuman) (dados em domínio público, CC0). A posição e o contorno da ilha vêm do [OpenStreetMap](https://www.openstreetmap.org/copyright), © colaboradores do OpenStreetMap.
+Os corpos das pessoas partem do [MakeHuman](https://github.com/makehumancommunity/makehuman) (dados em domínio público, CC0). Cinco banhistas com textura (`dados/gente3d.*` e `dados/gente_*.jpg`) foram gerados por IA com a [Tripo](https://www.tripo3d.ai); não retratam pessoas reais, e a licença deles para uso comercial ainda precisa ser confirmada. A posição e o contorno da ilha vêm do [OpenStreetMap](https://www.openstreetmap.org/copyright), © colaboradores do OpenStreetMap.
 
 ## Documentos
 
