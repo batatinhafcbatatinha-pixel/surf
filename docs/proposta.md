@@ -13,7 +13,7 @@
 
 - Qualidade leve, janela de 1350 × 673: 30 quadros por segundo (mediana), com a imagem desenhada a 45% do tamanho. Antes da auditoria eram 35, medidos no mesmo dia. Havia outro programa pesado aberto nas duas medições.
 - Qualidade alta: desenha sem erro, mas é para o desktop. Velocidade lá ainda não medida.
-- Tempo dentro da espuma, com o piloto automático: cerca de 26% em Torres e de 39% a 61% em Cidreira. Uma onda dura de 4 a 21 s.
+- Tempo dentro da espuma, com o piloto automático: de 17% a 29% em Torres e de 44% a 61% em Cidreira. Onda completa costuma durar de 4 a 20 s.
 - Tubos de 0,3 a 1,2 s, raros, mais em Torres.
 
 ## Auditoria contra o vídeo
@@ -27,6 +27,7 @@ Ficou de fora, por contrariar as praias: onda gigante e água turquesa.
 - Jogar e medir no desktop; ajustar a sensação da prancha com alguém jogando.
 - Ouvir o som: ele foi escrito, mas ninguém ouviu ainda.
 - Cidreira em mar pequeno ainda passa 61% do tempo na espuma; a meta era 40%.
+- No meio da espuma grossa a prancha ainda some às vezes.
 - Banhistas ainda são blocos simples. O surfista não tem dedos nem rosto detalhado.
 - Nuvens com volume de verdade, só para placa forte. As de hoje são uma aproximação plana.
 - Respingos ainda cortam seco quando encostam na água.

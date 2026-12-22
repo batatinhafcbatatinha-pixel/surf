@@ -154,7 +154,7 @@ void main(){
   // cristinhas quebradas pelo vento e, no temporal, riscos de espuma arrastados por ele
   float vf=min(uVf,17.);
   esp=max(esp,smoothstep(.95-.024*vf,1.10-.024*vf,texture(uRuido,vec2(vQ.x*.012,vQ.y*.03)-dv*.012).r)*smoothstep(6.,12.,uVf)*smoothstep(.45,.75,bo)*(1.-.6*smoothstep(-120.,-60.,vQ.y))*.8);
-  if(uVf>9.){vec2 w=normalize(uVento+1e-4),rv=vec2(dot(vQ,vec2(-w.y,w.x))*.95+(texture(uRuido,vQ*.013).r-.5)*.8,dot(vQ,w)*.030-uT*.012);esp=max(esp,smoothstep(.62,.84,texture(uRuido,rv).r*.6+bo*.4)*smoothstep(9.,16.,uVf)*.34);}
+  if(uVf>9.){vec2 w=normalize(uVento+1e-4),rv=vec2(dot(vQ,vec2(-w.y,w.x))*.95+(texture(uRuido,vQ*.013).r-.5)*.8,dot(vQ,w)*.030-uT*.012);esp=max(esp,smoothstep(.62,.84,texture(uRuido,rv).r*.6+bo*.4)*smoothstep(9.,16.,uVf)*smoothstep(.45,.75,texture(uRuido,vQ*.031+.6).r)*.20);}
   // beira: lamina fina e linha de espuma na areia
   float pf=prof(vQ.y)+vP.y;
   esp=max(esp,smoothstep(.16,.02,pf)*smoothstep(.35,.62,bo));
