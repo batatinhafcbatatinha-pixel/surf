@@ -1,7 +1,8 @@
 import { Mar, MAX_ONDAS, PRAIAS, clamp, mix, suave, curva } from './onda.js';
 import { Prancha, piloto } from './prancha.js';
 import { Clima, TEMPOS } from './clima.js';
-import { construir, gerador, PLAT } from './mundo.js';
+import { construir, gerador, moveis, PLAT } from './mundo.js';
+import { DENSIDADES, atlas, povo, mover } from './multidao.js';
 import { Som } from './som.js';
 import { M, V, programa, por, ruido, rendaEspuma } from './gl.js';
 import * as S from './shaders.js';
@@ -28,7 +29,7 @@ const PROG = {}; let P = null;
 function programas(n) {
   const { det } = NIVEL[n], leve = n === 'baixa' ? 1 : 0, f = t => t.replace(/uniform float ([^;]*);/g, (_, l) => { const r = l.split(',').filter(v => !['uDet', 'uLeve'].includes(v.trim())); return r.length ? `uniform float ${r.join(',')};` : ''; }).replace('precision highp float;', `precision highp float;const float uDet=${det}.,uLeve=${leve}.;${leve ? '\n#define LEVE\n' : ''}`);
   if (PROG[n]) return PROG[n]; const p = (v, g, nome) => programa(gl, f(v), f(g), nome);
-  try { return PROG[n] = Object.fromEntries(Object.entries({ forma: p(S.FORMA_V, S.FORMA_F, 'forma'), mar: p(S.MAR_V, S.MAR_F, 'mar'), ceu: p(S.CEU_V, S.CEU_F, 'ceu'), coisa: p(S.COISA_V, S.COISA_F, 'coisa'), corpo: p(S.CORPO_V, S.CORPO_F, 'corpo'), part: p(S.PART_V, S.PART_F, 'particula'), chuva: p(S.CHUVA_V, S.CHUVA_F, 'chuva'), fita: p(S.FITA_V, S.FITA_F, 'fita'), pos: p(S.CEU_V, S.POS_F, 'final') }).map(([k, pronto]) => [k, pronto()])); } catch (e) { falha(e.message); }
+  try { return PROG[n] = Object.fromEntries(Object.entries({ forma: p(S.FORMA_V, S.FORMA_F, 'forma'), mar: p(S.MAR_V, S.MAR_F, 'mar'), ceu: p(S.CEU_V, S.CEU_F, 'ceu'), coisa: p(S.COISA_V, S.COISA_F, 'coisa'), corpo: p(S.CORPO_V, S.CORPO_F, 'corpo'), part: p(S.PART_V, S.PART_F, 'particula'), chuva: p(S.CHUVA_V, S.CHUVA_F, 'chuva'), fita: p(S.FITA_V, S.FITA_F, 'fita'), pos: p(S.CEU_V, S.POS_F, 'final'), gente: p(S.GENTE_V, S.GENTE_F, 'gente'), sombra: p(S.SOMBRA_V, S.SOMBRA_F, 'sombra') }).map(([k, pronto]) => [k, pronto()])); } catch (e) { falha(e.message); }
 }
 
 const texRuido = ruido(gl, gerador(5)), vazio = gl.createVertexArray();
@@ -92,7 +93,7 @@ let desl = [0, 0], ceu = [0, 0], eixo = [0, 1];
 function montar(p, cen) {
   praia = p; nomeMar = cen || escolherMar(); limpa = p === 'torres' && Math.random() < 0.3 && nomeMar !== 'ressaca';
   if (mar) mar.foco = 0; mar = new Mar(p, CENARIOS[p][nomeMar]); surf = new Prancha(mar); mem = {}; const vd = (mar.cenario.vento_vem_de_graus + 60) * Math.PI / 180; mar.ventoDir = eixo = [Math.sin(vd), -Math.cos(vd)]; // a marola segue o vento medio: girar a cada rajada faria a agua pular
-  fitaP = []; parts = []; cena(p); cam.pronta = false;
+  fitaP = []; parts = []; cena(p); montarGente(); cam.pronta = false;
 }
 // Mesma frequencia dos dados: ressaca e rara
 function escolherMar() { const r = Math.random(); return r < 0.28 ? 'pequeno' : r < 0.80 ? 'tipico' : r < 0.96 ? 'grande' : 'ressaca'; }
@@ -233,6 +234,28 @@ function ossosDoCorpo(c) {
   const k = clamp(troca.t / 0.28, 0, 1), f = troca.de && k < 1 ? mistura(troca.de, m, k * k * (3 - 2 * k), V.men(o, troca.o)) : m; troca.m = f; troca.p = o; return f;
 }
 
+// ---------- gente na praia ----------
+let dens = 'media', praiaCheia = null, multi = null, ocupa = null;
+function montarGente() {
+  if (!multi) {
+    const { p } = DADOS, at = atlas(), tx = gl.createTexture(), buf = d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; };
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tx); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, at.w, at.h, 0, gl.RGBA, gl.FLOAT, at.d); gl.activeTexture(gl.TEXTURE0);
+    gl.bindVertexArray(null); const bo = buf(p.osso), bp = buf(p.peso), bt = buf(p.pinta);
+    const malhas = ['homem', 'mulher', 'crianca'].map(tipo => { const pos = buf(p['p_' + tipo]), nor = buf(p['n_' + tipo]); return [p.i1, p.i2, p.i3].map(idx => {
+      const a = gl.createVertexArray(), inst = gl.createBuffer(), e = gl.createBuffer(); gl.bindVertexArray(a); const liga = (i, b, n, t, norm, int) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); int ? gl.vertexAttribIPointer(i, n, t, 0, 0) : gl.vertexAttribPointer(i, n, t, norm, 0, 0); };
+      liga(0, pos, 3, gl.SHORT, true); liga(1, nor, 4, gl.BYTE, true); liga(2, bo, 4, gl.UNSIGNED_BYTE, false, true); liga(3, bp, 4, gl.UNSIGNED_BYTE, true); liga(4, bt, 4, gl.UNSIGNED_BYTE, true);
+      gl.bindBuffer(gl.ARRAY_BUFFER, inst); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(5 + i); gl.vertexAttribPointer(5 + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(5 + i, 1); }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); gl.bindVertexArray(null); return { a, inst, n: idx.length }; }); });
+    const sa = gl.createVertexArray(), sb = gl.createBuffer(); gl.bindVertexArray(sa); gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 20, 0); gl.vertexAttribDivisor(0, 1); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 20, 16); gl.vertexAttribDivisor(1, 1); gl.bindVertexArray(null);
+    multi = { malhas, sa, sb, corpos: ['homem', 'mulher', 'crianca'].map(k => { const J = DADOS.juntas[k]; return { uCorpo: [J.pescoco[1] + 0.005, J.peito[1] + 0.12 * J.peito[1] / 1.17, J.ventre[1] - 0.01, J.coxaR[1]], uOlhoM: V.mix(J.olhoR, J.olhoL, 0.5), uOlhoR: [J.olhoR[0], J.olhoR[1], J.olhoR[2], J.raio] }; }) };
+  }
+  if (praiaCheia?.mov) { gl.deleteVertexArray(praiaCheia.mov.a); gl.deleteBuffer(praiaCheia.mov.b); }
+  const q = povo(praia, DENSIDADES[dens]), mv = moveis(praia, q.tendas); praiaCheia = { ...q, cortes: mv.cortes, mov: mv.v.length ? objeto(new Float32Array(mv.v), [3, 3, 4]) : null };
+}
+// a praia esvazia de noite, na chuva e no temporal
+const quantoOcupa = () => clamp((1 - clima.noite) * (1 - 1.05 * suave(0.1, 0.6, clima.v.chuva)) * (1 - 0.45 * suave(0.55, 0.95, clima.v.nuvens)), 0, 1);
+function verGente(fr) { if (!praiaCheia) return null; ocupa = ocupa === null ? quantoOcupa() : mix(ocupa, quantoOcupa(), 0.01); const eu = jogando || auto ? [surf.x, surf.y, surf.z] : [1e4, 0, 1e4]; return mover(praiaCheia, tempo, mar, cam.p, fr, eu, Math.min(1, ocupa * 1.02), clima.sol, nomeNivel === 'baixa' ? 0 : 9); }
+
 function desenhar(nPart, nFita) {
   dimensionar(); const { w, h } = alvo, asp = w / h, treme = surf.modo === 'surfando' && jogando ? surf.veloc * 0.0011 : 0;
   const alvoC = V.mais(cam.a, [sai(treme * 6), sai(treme * 6), 0]), fr = V.uni(V.men(alvoC, cam.p)), dir = V.uni(V.cru(fr, [0, 1, 0])), ver = M.olhar(cam.p, alvoC, V.mais([0, 1, 0], V.vez(dir, cam.rola || 0))), pr = M.persp(asp < 0.8 ? Math.min(1.5, cam.fov * 1.25) : cam.fov, asp, 0.12, 9000), VP = M.mul(pr, ver);
@@ -253,14 +276,22 @@ function desenhar(nPart, nFita) {
 
   // cenario e surfista
   usa(P.coisa, { uM: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }); const g = cena(praia); gl.bindVertexArray(g.a); gl.drawArrays(gl.TRIANGLES, 0, g.n);
-  if (jogando || auto) {
-    por(gl, P.coisa, { uM: corpo.prancha }); gl.bindVertexArray(gPrancha.a); gl.drawArrays(gl.TRIANGLES, 0, gPrancha.n);
+  const gente = verGente(fr); let nMov = 0; if (gente) for (const [f, o] of praiaCheia.cortes) { if (o > ocupa * 1.02) break; nMov = f; }
+  if (nMov) { gl.bindVertexArray(praiaCheia.mov.a); gl.drawArrays(gl.TRIANGLES, 0, nMov); }
+  gl.bindVertexArray(gPrancha.a); if (jogando || auto) { por(gl, P.coisa, { uM: corpo.prancha }); gl.drawArrays(gl.TRIANGLES, 0, gPrancha.n); }
+  if (gente) for (const [x, y, z, r] of gente.pranchas) { const f = [Math.sin(r), 0, Math.cos(r)]; por(gl, P.coisa, { uM: M.base([f[2], 0, -f[0]], [0, 1, 0], f, [x, y, z]) }); gl.drawArrays(gl.TRIANGLES, 0, gPrancha.n); }
+  if (gente?.sombras.n && c.sol[1] > 0.05) {
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindBuffer(gl.ARRAY_BUFFER, multi.sb); gl.bufferData(gl.ARRAY_BUFFER, gente.sombras.d.subarray(0, gente.sombras.n * 5), gl.DYNAMIC_DRAW);
+    usa(P.sombra, { uRumoS: [gente.sm[0], gente.sm[2]], uForca: 0.50 * (1 - 0.8 * suave(0.35, 0.9, c.v.nuvens)) }); gl.bindVertexArray(multi.sa); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, gente.sombras.n); gl.depthMask(true);
   }
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   for (const [u, t] of [[2, grade.ta], [3, grade.tb]]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); } gl.activeTexture(gl.TEXTURE0);
   usa(P.mar, { ...onda, uAgua: cor.agua, uAmbar: cor.ambar, ...ossos, uVf: c.ventoMs });
   gl.bindVertexArray(grade.a); gl.drawElements(gl.TRIANGLES, grade.n, gl.UNSIGNED_INT, 0);
   gl.disable(gl.BLEND); usa(P.ceu); gl.bindVertexArray(vazio); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); // ceu so onde sobrou
+  if (gente) { // depois do mar: a agua ja escreveu a profundidade e cobre o que esta submerso
+    gl.disable(gl.BLEND); usa(P.gente, { uPoses: 5 }); multi.malhas.forEach((ms, k) => { por(gl, P.gente, multi.corpos[k]); ms.forEach((m, j) => { const l = gente.lotes[k][j]; if (!l.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); gl.bufferData(gl.ARRAY_BUFFER, l.d.subarray(0, l.n * 16), gl.DYNAMIC_DRAW); gl.bindVertexArray(m.a); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, l.n); }); }); gl.enable(gl.BLEND);
+  }
   if (visto && malha) { // o corpo e fechado, entao so a frente das faces
     const J = malha.J, leve = nomeNivel === 'baixa', g = leve ? malha.baixa : malha.alta, cam_ = nivel.det ? 22 : leve ? 5 : 10; gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
     usa(P.corpo, { ...ossos, uOs: ossosDoCorpo(corpo), uGola: J.pescoco[1] + 0.012, uOlhoM: V.mix(J.olhoR, J.olhoL, 0.5), uOlhoR: [...J.olhoR, J.raio], uCamadas: 0, uFio: 0 }); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0);
@@ -389,6 +420,7 @@ for (const b of document.querySelectorAll('[data-praia]')) b.onclick = () => { m
 const marcar = p => document.querySelectorAll('[data-praia]').forEach(b => b.setAttribute('aria-checked', b.dataset.praia === p));
 $('mar').onchange = () => montar(praia, $('mar').value); $('tempo').onchange = $('hora').onchange = condicoes;
 $('qualidade').onchange = () => { const q = $('qualidade').value; livre = q === 'auto'; usarNivel(livre ? inicial() : q); try { localStorage.setItem('qualidade', q); } catch { } };
+$('gente').onchange = () => { dens = $('gente').value; try { localStorage.setItem('gente', dens); } catch { } montarGente(); };
 $('entrar').onclick = () => { telaCheia(); som.ligar(); jogando = true; document.body.classList.remove('menu'); $('entrar').blur(); reposicionar(); };
 $('pausar').onclick = () => pausar(true); $('guiaAbre').onclick = () => { abrirGuia(!guiaAberta); $('guiaAbre').blur(); }; $('trocaCam').onclick = () => { trocarCamera(camModo === 0 ? 1 : 0); $('trocaCam').blur(); }; $('voltar').onclick = () => { telaCheia(); pausar(false); $('voltar').blur(); }; $('som').onclick = () => { calado = !calado; $('som').textContent = calado ? 'Som desligado' : 'Som ligado'; };
 $('sair').onclick = () => { pausar(false); jogando = false; surf.fim('saiu'); surf.ultima = null; $('fim').hidden = true; document.body.classList.add('menu'); cam.pronta = false; som.calar(true); }; const religar = som.ligar.bind(som); som.ligar = () => { religar(); som.calar(calado); };
@@ -414,9 +446,10 @@ function quadro(agora) { requestAnimationFrame(quadro); const bruto = (agora - u
 // ---------- partida ----------
 let q = url.get('q'); try { q ||= localStorage.getItem('qualidade'); } catch { } if (q && NIVEL[q]) { livre = false; $('qualidade').value = q; } usarNivel(livre ? inicial() : q);
 for (const [k, id] of [['mar', 'mar'], ['clima', 'tempo']]) if (url.get(k)) $(id).value = url.get(k);
+{ let g = url.get('gente'); try { g ||= localStorage.getItem('gente'); } catch { } if (g in DENSIDADES) dens = g; $('gente').value = dens; }
 const p0 = url.get('praia') || (Math.random() < 0.5 ? 'torres' : 'cidreira'); marcar(p0); montar(p0, $('mar').value); condicoes(); if (url.get('hora')) clima.hora = +url.get('hora'); if (url.has('limpa')) limpa = url.get('limpa') === '1'; if (auto) { jogando = true; document.body.classList.remove('menu'); }
 if (url.has('teste')) { // passo a passo, para capturas repetiveis
-  window.__surf = { gl, clima, cam, get mar() { return mar; }, get surf() { return surf; }, get fps() { return 1 / media; }, get escala() { return escala; }, nivel: () => nomeNivel, corpo: () => corpo, camera: m => camModo = m, comandos, teclas, girar, avanca(s, ate) { let t = 0; while (t < s) { passo(1 / 60); camera(1 / 60); var a = respingos(1 / 60), b = esteira(1 / 60); painel(1 / 60); t += 1 / 60; if (ate && ate(surf, mar)) break; } desenhar(a, b); gl.finish(); return { t, modo: surf.modo, erro: gl.getError() }; }, desenhar: () => desenhar(0, 0), quadroAtual: () => desenhar(respingos(1e-4), esteira(1e-4)),
+  window.__surf = { gl, clima, cam, get mar() { return mar; }, get surf() { return surf; }, get fps() { return 1 / media; }, get escala() { return escala; }, nivel: () => nomeNivel, gente: d => { if (d) { dens = d; montarGente(); ocupa = null; } return praiaCheia; }, corpo: () => corpo, camera: m => camModo = m, comandos, teclas, girar, avanca(s, ate) { let t = 0; while (t < s) { passo(1 / 60); camera(1 / 60); var a = respingos(1 / 60), b = esteira(1 / 60); painel(1 / 60); t += 1 / 60; if (ate && ate(surf, mar)) break; } desenhar(a, b); gl.finish(); return { t, modo: surf.modo, erro: gl.getError() }; }, desenhar: () => desenhar(0, 0), quadroAtual: () => desenhar(respingos(1e-4), esteira(1e-4)),
     // folha de quadros: cada item e uma funcao que prepara a cena; junta tudo num cartaz para conferir de uma vez
     folha(fs, col = 3) { const c = document.getElementById('folha') || document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'folha' })), W = innerWidth / col, H = W * 0.62, l = Math.ceil(fs.length / col); c.width = innerWidth; c.height = H * l; c.style.cssText = 'position:fixed;left:0;top:0;z-index:9'; const g = c.getContext('2d'), r = []; fs.forEach((f, i) => { r.push(f(this)); const h = tela.width * 0.62, y = Math.max(0, (tela.height - h) / 2); g.drawImage(tela, 0, y, tela.width, Math.min(h, tela.height), (i % col) * W, Math.floor(i / col) * H, W - 2, H - 2); }); return r; },
     olha(p, a, fov = 1) { cam.p = p; cam.a = a; cam.fov = fov; desenhar(0, 0); }, monta: (p, m, t, h, l) => { $('tempo').value = t; $('mar').value = m; montar(p, m); condicoes(); clima.hora = h; limpa = !!l; passo(1 / 60); } };

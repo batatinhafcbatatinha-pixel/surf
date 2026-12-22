@@ -78,23 +78,48 @@ export class Malha {
   pedras(x0, z0, x1, z1, n, larg, r, tam = 2.2) {
     for (let i = 0; i < n; i++) { const t = r(), s = tam * (0.35 + r() * r() * 1.1), x = mix(x0, x1, t) + (r() - 0.5) * larg, z = mix(z0, z1, t) + (r() - 0.5) * larg; this.bloco(x, -1.0, z, s * 0.9, 0.5 + s * 0.36, s * 0.7, [0.19, 0.145, 0.12].map(v => v * (0.7 + r() * 0.6)), MAT.liso, r); }
   }
-  pessoa(x, y, z, r) { const c = [[0.7, 0.1, 0.08], [0.08, 0.25, 0.5], [0.75, 0.6, 0.1], [0.05, 0.05, 0.06]][Math.floor(r() * 4)]; this.caixa(x, y, z, 0.28, 0.8, 0.2, [0.36, 0.20, 0.13]); this.caixa(x, y + 0.75, z, 0.42, 0.62, 0.24, c); this.caixa(x, y + 1.42, z, 0.2, 0.24, 0.2, [0.36, 0.20, 0.13]); }
-  sol(x, y, z, cor) { this.caixa(x, y, z, 0.05, 2, 0.05, [0.6, 0.6, 0.6]); for (let i = 0; i < 8; i++) { const a = i * 0.7854, b = a + 0.7854; this.tri([x + Math.cos(a) * 1.3, y + 1.85, z + Math.sin(a) * 1.3], [x, y + 2.3, z], [x + Math.cos(b) * 1.3, y + 1.85, z + Math.sin(b) * 1.3], i % 2 ? cor : [0.8, 0.78, 0.7]); } }
+  sol(x, y, z, cor) { // pano com aba caida e varetas
+    this.cilindro(x, y - 0.1, z, 0.022, 0.022, 2.35, [0.62, 0.61, 0.58], 0, 6); const n = 10, p = (a, k, h) => [x + Math.cos(a) * k, y + h, z + Math.sin(a) * k];
+    for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = a + 6.2832 / n, c = i % 2 ? cor : [0.74, 0.72, 0.65]; this.tri(p(a, 0.62, 2.13), [x, y + 2.30, z], p(b, 0.62, 2.13), c); this.quad(p(a, 1.2, 1.82), p(a, 0.62, 2.13), p(b, 0.62, 2.13), p(b, 1.2, 1.82), c); this.quad(p(a, 1.21, 1.66), p(a, 1.2, 1.82), p(b, 1.2, 1.82), p(b, 1.21, 1.66), c); }
+  }
+  cadeira(x, y, z, g, cor) { // cadeira de praia: tubo de aluminio e lona
+    const c = Math.cos(g), s = Math.sin(g), p = (r, u, f) => [x - r * c + f * s, y + u, z + r * s + f * c], A = [0.55, 0.55, 0.54];
+    const lona = (a, b) => this.quad(p(-0.25, ...a), p(-0.25, ...b), p(0.25, ...b), p(0.25, ...a), cor); lona([0.27, 0.36], [0.20, -0.14]); lona([0.20, -0.14], [0.78, -0.48]);
+    const tubo = (a, b) => { const e = 0.013; this.quad([a[0], a[1] - e, a[2]], [a[0], a[1] + e, a[2]], [b[0], b[1] + e, b[2]], [b[0], b[1] - e, b[2]], A); this.quad([a[0] - e, a[1], a[2]], [a[0] + e, a[1], a[2]], [b[0] + e, b[1], b[2]], [b[0] - e, b[1], b[2]], A); };
+    for (const l of [-0.27, 0.27]) { tubo(p(l, 0.0, 0.30), p(l, 0.46, -0.30)); tubo(p(l, 0.0, -0.34), p(l, 0.44, 0.22)); tubo(p(l, 0.45, 0.26), p(l, 0.47, -0.32)); tubo(p(l, 0.20, -0.14), p(l, 0.78, -0.48)); }
+  }
   carro(x, y, z, r, g) { const c = [[0.55, 0.56, 0.58], [0.05, 0.05, 0.06], [0.38, 0.05, 0.04], [0.7, 0.7, 0.68], [0.06, 0.12, 0.25]][Math.floor(r() * 5)]; this.caixa(x, y + 0.25, z, 4.1, 0.65, 1.7, c, 0, g); this.caixa(x, y + 0.9, z, 2.2, 0.55, 1.5, [0.06, 0.07, 0.08], 0, g); }
 }
 
 const passos = (a, b, n, exp = 1) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n * 2 - 1; return (a + b) / 2 + Math.sign(t) * Math.abs(t) ** exp * (b - a) / 2; });
 const ond = (x, z) => Math.sin(x * 0.061 + 1.3 * Math.sin(z * 0.05)) * 0.5 + Math.sin(x * 0.17 + z * 0.13) * 0.3 + Math.sin(z * 0.21 - x * 0.09) * 0.2;
 
-export function construir(praia, leve = false) {
-  const m = new Malha(leve), r = gerador(praia === 'torres' ? 51 : 97);
-  const AREIA = praia === 'torres' ? [0.40, 0.325, 0.225] : [0.38, 0.335, 0.26], MATO = [0.092, 0.115, 0.045];
+export const soloDe = praia => {
   const larg = praia === 'torres' ? 62 : 88, dunaH = praia === 'torres' ? 2.6 : 3.0;
-  const solo = (x, z) => {
+  return (x, z) => {
     const l = z - curva(x); if (l < 0) return Math.max(-3, l * 0.03);
     const duna = suave(larg, larg + 16, l) * (dunaH * (0.65 + 0.5 * ond(x, z))) * (1 - 0.65 * suave(larg + 30, larg + 60, l));
     return l * 0.028 * (1 - suave(larg, larg + 50, l) * 0.4) + duna;
   };
+};
+
+// guarda-sois, cadeiras e toalhas; cortes[i] diz onde acaba a barraca i, para a praia esvaziar aos poucos
+export function moveis(praia, tendas) {
+  const m = new Malha(), solo = soloDe(praia), cortes = [];
+  for (const b of tendas) {
+    const z = b.l + curva(b.x); m.sol(b.x, solo(b.x, z), z, b.cor);
+    for (const [x, l, g, c] of b.cad) m.cadeira(x, solo(x, l + curva(x)), l + curva(x), g, c);
+    for (const [x, l, c] of b.toa) { const tz = l + curva(x); m.caixa(x, solo(x, tz) + 0.005, tz, 0.95, 0.03, 1.95, c, 0, 0); m.caixa(x, solo(x, tz) + 0.012, tz, 0.95, 0.03, 0.16, [0.7, 0.68, 0.62]); m.caixa(x, solo(x, tz) + 0.012, tz + 0.7, 0.95, 0.03, 0.10, [0.7, 0.68, 0.62]); }
+    m.caixa(b.x - 0.5, solo(b.x, z), z + 0.4, 0.42, 0.34, 0.30, b.ordem * 50 % 1 < 0.5 ? [0.04, 0.16, 0.42] : [0.5, 0.04, 0.03], 0, 0.4); m.caixa(b.x - 0.5, solo(b.x, z) + 0.34, z + 0.4, 0.45, 0.05, 0.33, [0.72, 0.71, 0.67], 0, 0.4);
+    cortes.push([m.v.length / 10, b.ordem]);
+  }
+  return { v: m.v, cortes };
+}
+
+export function construir(praia, leve = false) {
+  const m = new Malha(leve), r = gerador(praia === 'torres' ? 51 : 97);
+  const AREIA = praia === 'torres' ? [0.40, 0.325, 0.225] : [0.38, 0.335, 0.26], MATO = [0.092, 0.115, 0.045];
+  const larg = praia === 'torres' ? 62 : 88, solo = soloDe(praia);
   m.solo = solo;
   const cor = (x, y, z, ny) => { const l = z - curva(x), v = suave(larg + 4, larg + 20, l + 9 * ond(x * 2.3, z * 2.1)); return v > 0.5 ? [...MATO.map((c, i) => c * (0.9 + 0.12 * ond(x * 3, z * 2)) + 0.02 * (i < 2)), MAT.mato] : [...AREIA, MAT.areia]; };
   const xs = passos(-3200, 3200, 90, 2.6), zs = [-14, -7, 0, 5, 11, 20, 32, 46, 58, 66, 74, 82, 90, 98, 108, 122, 140, 165, 200, 260, 380, 700, 1500];
@@ -132,7 +157,6 @@ export function construir(praia, leve = false) {
     for (const x of [-190, 48, 250]) guarita(m, x, solo(x, 60), 60, 'torre');
     for (let i = 0; i < 40; i++) { const x = (r() - 0.5) * 1200, z = larg + 28; m.caixa(x, solo(x, z), z, 0.18, 7, 0.18, [0.3, 0.28, 0.25]); m.caixa(x, solo(x, z) + 7, z, 0.5, 0.2, 0.5, [1, 0.62, 0.28], MAT.luz); }
   }
-  for (let i = 0; i < 34; i++) { const x = (r() - 0.45) * (praia === 'torres' ? 260 : 420), z = 16 + r() * 38 + curva(x), y = solo(x, z); r() < 0.45 ? m.sol(x, y, z, [[0.6, 0.06, 0.05], [0.05, 0.2, 0.5], [0.7, 0.45, 0.04]][Math.floor(r() * 3)]) : m.pessoa(x, y, z, r); }
   return m;
 }
 
@@ -155,5 +179,5 @@ function plataforma(m, x, r, solo) {
   for (const s of [-1, 1]) m.caixa(x, alto + 1.45, fim + s * 2.9, 46, 0.12, 0.12, [0.55, 0.53, 0.47]);
   const casinha = (z, l) => { m.caixa(x, alto + 0.6, z, 4, 2.5, l, [0.62, 0.52, 0.36], 0.1); m.telhado(x, alto + 3.1, z, 5.6, 1.5, l + 1.4, [0.42, 0.09, 0.04]); };
   casinha(fim, 5); casinha(fim + 34, 7); casinha(14, 8);
-  for (let i = 0; i < 16; i++) m.pessoa(x + (r() < 0.5 ? -2 : 2), alto + 0.6, mix(fim, ini - 70, r()), r);
+  for (let i = 0; i < 48; i++) r(); // mantem o sorteio do resto da cidade; os pescadores estao em multidao.js
 }

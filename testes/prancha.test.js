@@ -30,3 +30,8 @@ test('caldo e areia nao mudam o surfista de lugar, e da para voltar ao fundo', (
   anda(200, Math.PI, () => s.z < -100); assert.ok(s.z < -100, `parou em ${s.z}`);
   assert.ok(vistos.has('caldo')); assert.ok(salto < 0.3, `salto de ${salto} m`);
 });
+
+test('a pe, um toque curto vira pouco e segurar vira bastante', () => {
+  const gira = seg => { const mar = new Mar('cidreira', C.cidreira.tipico, () => 0.5), p = new Prancha(mar); p.modo = 'andando'; p.x = 0; p.z = 12; p.rumo = 1; for (let t = 0; t < seg + 0.6; t += 1 / 90) p.passo(1 / 90, { vira: t < seg ? 1 : 0, frente: 0, ir: null }); return Math.abs(p.rumo - 1); };
+  const toque = gira(0.1), segura = gira(1); assert.ok(toque < 0.12, `toque virou ${toque}`); assert.ok(segura > 1 && segura < 2, `segurar virou ${segura}`);
+});
