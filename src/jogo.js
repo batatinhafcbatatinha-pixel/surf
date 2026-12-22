@@ -8,10 +8,10 @@ import { Som } from './som.js';
 import { M, V, programa, por, ruido, rendaEspuma } from './gl.js';
 import * as S from './shaders.js';
 import { malhaPrancha, pose, Cordinha, VERT_CORDA } from './surfista.js';
-import { DADOS, PESSOAS, carregarCorpo, carregarPessoas, esqueleto, mistura } from './gente.js';
+import { DADOS, PESSOAS, PERTO, PELE_DE, carregarCorpo, carregarPessoas, carregarPerto, esqueleto, mistura } from './gente.js';
 
 const $ = id => document.getElementById(id), url = new URLSearchParams(location.search);
-const [CENARIOS] = await Promise.all([fetch('dados/cenarios.json').then(r => r.json()), carregarCorpo(), carregarPessoas()]);
+const [CENARIOS] = await Promise.all([fetch('dados/cenarios.json').then(r => r.json()), carregarCorpo(), carregarPessoas(), carregarPerto()]);
 const tela = $('tela'), gl = tela.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
 const falha = t => { $('erro').hidden = false; $('erro').textContent = t; throw new Error(t); };
 if (!gl) falha('Este navegador não tem WebGL2. Atualize o Chrome ou o Edge e ligue a aceleração de hardware.');
@@ -30,7 +30,7 @@ const PROG = {}; let P = null;
 function programas(n) {
   const { det } = NIVEL[n], leve = n === 'baixa' ? 1 : 0, f = t => t.replace(/uniform float ([^;]*);/g, (_, l) => { const r = l.split(',').filter(v => !['uDet', 'uLeve'].includes(v.trim())); return r.length ? `uniform float ${r.join(',')};` : ''; }).replace('precision highp float;', `precision highp float;const float uDet=${det}.,uLeve=${leve}.;${leve ? '\n#define LEVE\n' : ''}`);
   if (PROG[n]) return PROG[n]; const p = (v, g, nome) => programa(gl, f(v), f(g), nome);
-  try { return PROG[n] = Object.fromEntries(Object.entries({ forma: p(S.FORMA_V, S.FORMA_F, 'forma'), mar: p(S.MAR_V, S.MAR_F, 'mar'), ceu: p(S.CEU_V, S.CEU_F, 'ceu'), coisa: p(S.COISA_V, S.COISA_F, 'coisa'), corpo: p(S.CORPO_V, S.CORPO_F, 'corpo'), part: p(S.PART_V, S.PART_F, 'particula'), chuva: p(S.CHUVA_V, S.CHUVA_F, 'chuva'), fita: p(S.FITA_V, S.FITA_F, 'fita'), pos: p(S.CEU_V, S.POS_F, 'final'), gente: p(S.GENTE_V, S.GENTE_F, 'gente'), pessoa: p(S.PESSOA_V, S.PESSOA_F, 'pessoa'), sombra: p(S.SOMBRA_V, S.SOMBRA_F, 'sombra') }).map(([k, pronto]) => [k, pronto()])); } catch (e) { falha(e.message); }
+  try { return PROG[n] = Object.fromEntries(Object.entries({ forma: p(S.FORMA_V, S.FORMA_F, 'forma'), mar: p(S.MAR_V, S.MAR_F, 'mar'), ceu: p(S.CEU_V, S.CEU_F, 'ceu'), coisa: p(S.COISA_V, S.COISA_F, 'coisa'), corpo: p(S.CORPO_V, S.CORPO_F, 'corpo'), part: p(S.PART_V, S.PART_F, 'particula'), chuva: p(S.CHUVA_V, S.CHUVA_F, 'chuva'), fita: p(S.FITA_V, S.FITA_F, 'fita'), pos: p(S.CEU_V, S.POS_F, 'final'), gente: p(S.GENTE_V, S.GENTE_F, 'gente'), pele: p(S.PELE_V, S.PELE_F, 'pele'), cabelo: p(S.CABELO_V, S.CABELO_F, 'cabelo'), pessoa: p(S.PESSOA_V, S.PESSOA_F, 'pessoa'), sombra: p(S.SOMBRA_V, S.SOMBRA_F, 'sombra') }).map(([k, pronto]) => [k, pronto()])); } catch (e) { falha(e.message); }
 }
 
 const texRuido = ruido(gl, gerador(5)), vazio = gl.createVertexArray();
@@ -265,6 +265,15 @@ function montarGente() {
       liga(0, posDe[tipo], 3, gl.SHORT, true); liga(1, nor, 4, gl.BYTE, true); liga(2, bo, 4, gl.UNSIGNED_BYTE, false, true); liga(3, bp, 4, gl.UNSIGNED_BYTE, true); liga(4, bt, 4, gl.UNSIGNED_BYTE, true); liga(9, posDe[ref[tipo[0]]], 3, gl.SHORT, true);
       gl.bindBuffer(gl.ARRAY_BUFFER, inst); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(5 + i); gl.vertexAttribPointer(5 + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(5 + i, 1); }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); gl.bindVertexArray(null); return { a, inst, n: idx.length }; }); });
+    // de perto: o nivel 0 usa a malha com pele, e o cabelo tem malha propria
+    const textura = img => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.bindTexture(gl.TEXTURE_2D, null); return t; }, texDe = Object.fromEntries(Object.entries(PERTO.img).map(([k, i]) => [k, textura(i)]));
+    const pp = PERTO.p, junta = (at, idx, ni) => { // at: [lugar, buffer, n, tipo, normalizado, inteiro]
+      const a = gl.createVertexArray(), inst = gl.createBuffer(), e = gl.createBuffer(); gl.bindVertexArray(a); for (const [i, b, n, t, norm, int] of at) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); int ? gl.vertexAttribIPointer(i, n, t, 0, 0) : gl.vertexAttribPointer(i, n, t, norm, 0, 0); }
+      gl.bindBuffer(gl.ARRAY_BUFFER, inst); for (let i = 0; i < ni; i++) { gl.enableVertexAttribArray(5 + i); gl.vertexAttribPointer(5 + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(5 + i, 1); }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); gl.bindVertexArray(null); return { a, inst, n: idx.length }; };
+    gl.bindVertexArray(null); const qo = buf(pp.osso), qp = buf(pp.peso), qt = buf(pp.pinta), qu = buf(pp.uv), ql = {}; for (const k of DADOS.povo) ql[k] = buf(pp['p_' + k]);
+    DADOS.povo.forEach((k, i) => { const nor = buf(pp['n_' + k]); malhas[i][0] = junta([[0, ql[k], 3, gl.SHORT, true], [1, nor, 4, gl.BYTE, true], [2, qo, 4, gl.UNSIGNED_BYTE, false, true], [3, qp, 4, gl.UNSIGNED_BYTE, true], [4, qt, 4, gl.UNSIGNED_BYTE, true], [9, ql[ref[k[0]]], 3, gl.SHORT, true], [10, qu, 2, gl.UNSIGNED_SHORT, true]], pp.i, 4); malhas[i][0].tex = texDe['pele_' + PELE_DE[k]]; });
+    const cabelos = PERTO.cabelos.map(c => ({ ...junta([[0, buf(pp['cp_' + c]), 3, gl.SHORT, true], [1, buf(pp['cn_' + c]), 4, gl.BYTE, true], [2, buf(pp['cu_' + c]), 2, gl.UNSIGNED_SHORT, true]], pp['ci_' + c], 3), tex: texDe['cabelo_' + c], aj: DADOS.povo.map(k => new Float32Array(PERTO.ajuste[c + '/' + k])) }));
     const sa = gl.createVertexArray(), sb = gl.createBuffer(); gl.bindVertexArray(sa); gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 20, 0); gl.vertexAttribDivisor(0, 1); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 20, 16); gl.vertexAttribDivisor(1, 1); gl.bindVertexArray(null);
     const daImg = new Map(), pessoas = PESSOAS.map(q => {
       const a = gl.createVertexArray(), inst = gl.createBuffer(), e = gl.createBuffer(), tex = daImg.get(q.img) || gl.createTexture();
@@ -273,7 +282,7 @@ function montarGente() {
       gl.bindBuffer(gl.ARRAY_BUFFER, inst); for (let i = 0; i < 2; i++) { gl.enableVertexAttribArray(5 + i); gl.vertexAttribPointer(5 + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(5 + i, 1); }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, q.i, gl.STATIC_DRAW); gl.bindVertexArray(null); gl.bindTexture(gl.TEXTURE_2D, null); return { a, inst, tex, n: q.i.length, m: new Float32Array(q.m) };
     });
-    multi = { pessoas, malhas, sa, sb, corpos: DADOS.povo.map(k => { const J = DADOS.juntas[ref[k[0]]]; return { uCorpo: [J.pescoco[1] + 0.005, J.seio[1], J.seio[0], J.coxaR[1]], uOlhoM: V.mix(J.olhoR, J.olhoL, 0.5), uOlhoR: [J.olhoR[0], J.olhoR[1], J.olhoR[2], J.raio] }; }) };
+    multi = { pessoas, cabelos, malhas, sa, sb, corpos: DADOS.povo.map(k => { const J = DADOS.juntas[ref[k[0]]]; return { uCorpo: [J.pescoco[1] + 0.005, J.seio[1], J.seio[0], J.coxaR[1]], uOlhoM: V.mix(J.olhoR, J.olhoL, 0.5), uOlhoR: [J.olhoR[0], J.olhoR[1], J.olhoR[2], J.raio] }; }) };
   }
   if (praiaCheia?.mov) { gl.deleteVertexArray(praiaCheia.mov.a); gl.deleteBuffer(praiaCheia.mov.b); }
   const q = povo(praia, DENSIDADES[dens]), mv = moveis(praia, q.tendas); praiaCheia = { ...q, trechos: mv.trechos, mov: mv.v.length ? objeto(new Float32Array(mv.v), [3, 3, 4]) : null };
@@ -332,7 +341,12 @@ function desenhar(nPart, nFita) {
   gl.bindVertexArray(grade.a); gl.drawElements(gl.TRIANGLES, grade.n, gl.UNSIGNED_INT, 0);
   gl.disable(gl.BLEND); usa(P.ceu); gl.bindVertexArray(vazio); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); // ceu so onde sobrou
   if (gente) { // depois do mar: a agua ja escreveu a profundidade e cobre o que esta submerso
-    gl.disable(gl.BLEND); usa(P.gente, { uPoses: 5 }); multi.malhas.forEach((ms, k) => { por(gl, P.gente, multi.corpos[k]); ms.forEach((m, j) => { const l = gente.lotes[k][j]; if (!l.n) return; gl.uniform1i(P.gente.u.uLonge.l, j === 3 ? 1 : 0); gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); gl.bufferData(gl.ARRAY_BUFFER, l.d.subarray(0, l.n * 16), gl.DYNAMIC_DRAW); gl.bindVertexArray(m.a); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, l.n); }); });
+    gl.disable(gl.BLEND); usa(P.gente, { uPoses: 5 }); multi.malhas.forEach((ms, k) => { por(gl, P.gente, multi.corpos[k]); ms.forEach((m, j) => { const l = gente.lotes[k][j]; if (!l.n || !j) return; gl.uniform1i(P.gente.u.uLonge.l, j === 3 ? 1 : 0); gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); gl.bufferData(gl.ARRAY_BUFFER, l.d.subarray(0, l.n * 16), gl.DYNAMIC_DRAW); gl.bindVertexArray(m.a); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, l.n); }); });
+    const solta = (m, l) => { gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); gl.bufferData(gl.ARRAY_BUFFER, l.d.subarray(0, l.n * 16), gl.DYNAMIC_DRAW); gl.bindVertexArray(m.a); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, l.n); };
+    if (gente.lotes.some(l => l[0].n)) {
+      usa(P.pele, { uPoses: 5, uPele: 6, uLonge: 0 }); gl.activeTexture(gl.TEXTURE6); multi.malhas.forEach((ms, k) => { const l = gente.lotes[k][0]; if (!l.n) return; por(gl, P.pele, multi.corpos[k]); gl.bindTexture(gl.TEXTURE_2D, ms[0].tex); solta(ms[0], l); });
+      gl.activeTexture(gl.TEXTURE0); usa(P.cabelo, { uPoses: 5, uPele: 6 }); gl.activeTexture(gl.TEXTURE6); const uAj = P.cabelo.u['uAj[0]']?.l ?? P.cabelo.u.uAj.l; multi.cabelos.forEach((m, c) => { gl.bindTexture(gl.TEXTURE_2D, m.tex); gente.cabelos.forEach((ls, k) => { const l = ls[c]; if (!l.n) return; gl.uniform4fv(uAj, m.aj[k]); gl.uniform1f(P.cabelo.u.uNuca.l, DADOS.juntas[DADOS.povo[k]].pescoco[1]); solta(m, l); }); }); gl.activeTexture(gl.TEXTURE0);
+    }
     if (gente.comPele.some(l => l.n)) { usa(P.pessoa, { uPoses: 5, uPele: 6 }); gl.activeTexture(gl.TEXTURE6); multi.pessoas.forEach((m, k) => { const l = gente.comPele[k]; if (!l.n) return; gl.uniform4fv(P.pessoa.u['uFoto[0]']?.l ?? P.pessoa.u.uFoto.l, m.m); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); gl.bufferData(gl.ARRAY_BUFFER, l.d.subarray(0, l.n * 16), gl.DYNAMIC_DRAW); gl.bindVertexArray(m.a); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, l.n); }); gl.activeTexture(gl.TEXTURE0); } gl.enable(gl.BLEND);
   }
   if (visto && malha) { // o corpo e fechado, entao so a frente das faces

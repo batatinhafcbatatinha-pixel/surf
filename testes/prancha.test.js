@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { Mar } from '../src/onda.js';
 import { Prancha, piloto } from '../src/prancha.js';
 import { ILHA, chaoIlha } from '../src/ilha.js';
+import { FEITOS } from '../src/praia.js';
+import { curva } from '../src/onda.js';
 const C = JSON.parse(readFileSync(new URL('../dados/cenarios.json', import.meta.url)));
 const sorte = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
@@ -47,4 +49,12 @@ test('da para subir remando na Ilha dos Lobos, andar nas pedras e voltar para a 
 
 test('comecar na areia deixa em pe, de frente para as pessoas', () => {
   for (const p of ['torres', 'cidreira']) { const m = new Mar(p, C[p].pequeno, sorte(3)), s = new Prancha(m, sorte(3)); s.irParaAreia(); for (let i = 0; i < 600; i++) { m.passo(1 / 60); s.passo(1 / 60, { vira: 0, frente: 1, ir: null }); } assert.equal(s.modo, 'andando'); assert.ok(s.z > 20, `so andou ate ${s.z}`); }
+});
+
+test('na areia, ninguem atravessa quiosque nem guarita', () => {
+  for (const p of ['torres', 'cidreira']) for (const f of FEITOS[p]) {
+    const r = sorte(3), m = new Mar(p, C[p].tipico, r), s = new Prancha(m, r); s.modo = 'andando'; s.x = f.x + 0.3; s.z = f.l + curva(f.x) - 7; s.y = s.chao(s.x, s.z); s.rumo = 0; let perto = 99;
+    for (let i = 0; i < 60 * 6; i++) { m.passo(1 / 60); s.passo(1 / 60, { vira: 0, frente: 1, pulo: false, ir: 0 }); perto = Math.min(perto, Math.hypot(s.x - f.x, s.z - f.l - curva(f.x))); }
+    assert.ok(perto > f.r - 0.6, `${p} ${f.t} ${f.x}: chegou a ${perto}`);
+  }
 });

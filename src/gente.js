@@ -24,6 +24,16 @@ export async function carregarPessoas() {
   }));
 }
 
+// De perto: corpo com pele em textura e cabelo em malha (tambem de ferramentas/corpo.py)
+export let PERTO = null;
+export const PELE_DE = { h_medio: 'young_caucasian_male', h_forte: 'young_african_male', h_magro: 'young_caucasian_male', h_barriga: 'middleage_caucasian_male', h_gordo: 'middleage_caucasian_male', h_idoso: 'old_caucasian_male', m_media: 'young_caucasian_female', m_curvas: 'young_african_female', m_magra: 'young_caucasian_female', m_gorda: 'middleage_caucasian_female', m_cheia: 'middleage_caucasian_female', m_idosa: 'old_caucasian_female', c_claro: 'young_caucasian_male', c_negro: 'young_african_male', c_cheio: 'young_caucasian_male' };
+export async function carregarPerto() {
+  const [j, b] = await Promise.all([fetch('dados/pele.json').then(r => r.json()), fetch('dados/pele.bin').then(r => r.arrayBuffer())]), p = {}, T = k => /^(i|uv|c[iu]_.*)$/.test(k) ? Uint16Array : /^(p_|cp_)/.test(k) ? Int16Array : /^(n_|cn_)/.test(k) ? Int8Array : Uint8Array;
+  for (const k in j.partes) { const [o, n] = j.partes[k]; p[k] = new (T(k))(b, o, n); }
+  const img = {}; await Promise.all([...new Set(Object.values(PELE_DE)).values()].map(n => 'pele_' + n).concat(j.cabelos.map(n => 'cabelo_' + n)).map(async n => { const i = img[n] = new Image(); i.src = `dados/${n}.webp`; await i.decode(); }));
+  return PERTO = { p, img, cabelos: j.cabelos, ajuste: j.ajuste };
+}
+
 // ---- contas com matriz 3x3 em colunas [x, y, z] ----
 const quadro = (eixo, ref) => { const y = V.uni(eixo); let z = V.men(ref, V.vez(y, V.esc(ref, y))); if (Math.hypot(...z) < 1e-3) z = V.cru(y, Math.abs(y[0]) < 0.8 ? [1, 0, 0] : [0, 0, 1]); z = V.uni(z); return [V.cru(y, z), y, z]; };
 const gira = (m, v) => [0, 1, 2].map(i => m[0][i] * v[0] + m[1][i] * v[1] + m[2][i] * v[2]);

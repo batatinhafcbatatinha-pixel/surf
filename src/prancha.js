@@ -1,5 +1,6 @@
 // Fisica do surfista. Sem desenho aqui: da para testar com node.
 import { chaoIlha, ILHA } from './ilha.js';
+import { FEITOS } from './praia.js';
 import { G, clamp, mix, suave, curva } from './onda.js';
 
 const angulo = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -63,7 +64,10 @@ export class Prancha {
     // na areia vai ate o pe das dunas; em Torres, so entre os dois morros
     const l = this.z - curva(this.x), mi = torres ? -2100 : this.mar.ini + 60, x = this.x, ma = torres ? (x > 64 ? 22 : 58) : 82;
     if (l > ma) { this.z -= l - ma; this.vz = Math.min(0, this.vz); } else if (l < mi) { this.z += mi - l; this.vz = Math.max(0, this.vz); }
-    this.x = clamp(x, torres ? (l > -60 ? -108 : -2950) : -1200, 1200); if (this.x !== x) this.vx = 0;
+    if (l > 20) for (const f of FEITOS[torres ? 'torres' : 'cidreira']) { // quiosques e guaritas sao solidos; embaixo da guarita da para passar perto
+      const r = f.r - 0.4, dx = this.x - f.x, dz = this.z - (f.l + curva(f.x)), D = Math.hypot(dx, dz); if (D < r) { this.x = f.x + dx / (D || 1) * r; this.z += dz / (D || 1) * (r - D); }
+    }
+    this.x = clamp(this.x, torres ? (l > -60 ? -108 : -2950) : -1200, 1200); if (this.x !== x) this.vx = 0;
   }
 
   // De pe no raso ou na areia, com a prancha debaixo do braco. ent.ir: rumo desejado no mundo

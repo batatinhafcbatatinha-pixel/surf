@@ -379,12 +379,19 @@ void main(){
 export const GENTE_V = CAB + `
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in uvec4 aO;layout(location=3)in vec4 aW;layout(location=4)in vec4 aT;layout(location=9)in vec3 aR;
 layout(location=5)in vec4 i0;layout(location=6)in vec4 i1;layout(location=7)in vec4 i2;layout(location=8)in vec4 i3; // lugar e rumo; quadros e tamanho; pele, cabelo, roupa, sorte; cor e corte
+
+#ifdef PELE_
+layout(location=10)in vec2 aU;out vec2 vU;
+#endif
 uniform highp sampler2D uPoses;uniform int uLonge;uniform vec4 uCorpo,uOlhoR;uniform vec3 uOlhoM;out vec3 vP,vN,vR;out vec4 vT;flat out vec4 vI,vC; // uCorpo: pescoco, altura e meia distancia do peito, quadril
 vec4 linha(int f,int l){return texelFetch(uPoses,ivec2(l+69*(f/768),f%768),0);}
 vec4 osso(int l){if(uLonge==1)return linha(int(i1.x),l);return mix(linha(int(i1.x),l),linha(int(i1.y),l),i1.z);}
 void main(){vec4 a=vec4(0.),b=a,c=a;for(int i=0;i<4;i++){if(uLonge==1&&i>0)break;if(aW[i]<.02)continue;int k=int(aO[i])*3;a+=osso(k)*aW[i];b+=osso(k+1)*aW[i];c+=osso(k+2)*aW[i];}if(uLonge==1){a/=aW[0];b/=aW[0];c/=aW[0];}
   vR=aR*2.;vT=vec4(aT.x,aT.y*3.,aT.z*3.,aT.w);vI=i2;vC=i3;vec3 q=(vR-uOlhoM)*(.0297/abs(uOlhoR.x)),e=aP*2.;
   float est=floor(i2.y/8.),rp=i2.z,y=vR.y;
+#ifdef PELE_
+  vU=aU;if(est>.5&&est<4.5)est=0.; // o cabelo e outra malha
+#endif
   if(aT.w<.3){ // cabelo colado na cabeca e folga do pano; a malha de cabelo comprido entra pronta
     float topo=clamp(smoothstep(.030,.075,q.y)+smoothstep(-.03,-.07,q.z)*smoothstep(-.09,-.04,q.y),0.,1.)*step(-.10,q.y),d=topo*(est<.5?.003:est<1.5?.014:est<2.5?.036:est<3.5?.010:est<4.5?.012:est<5.5?0.:.017);if(est>5.5){float aba=smoothstep(.052,.062,q.y)*smoothstep(.082,.070,q.y)*smoothstep(-.012,.0,q.z);e.z+=aba*.062*sqrt(max(0.,1.-pow(q.x/.075,2.)));e.y-=aba*.012;}
     if(est>3.5&&est<4.5)d+=.055*smoothstep(.045,.0,length(vec2(q.x,q.y-.045)))*smoothstep(-.09,-.13,q.z);
@@ -394,9 +401,13 @@ void main(){vec4 a=vec4(0.),b=a,c=a;for(int i=0;i<4;i++){if(uLonge==1&&i>0)break
   vec4 h=vec4(e,1.);vec3 p=vec3(dot(a,h),dot(b,h),dot(c,h))*i1.w,n=vec3(dot(a.xyz,aN),dot(b.xyz,aN),dot(c.xyz,aN));float s=sin(i0.w),k=cos(i0.w);
   vP=vec3(p.x*k+p.z*s,p.y,-p.x*s+p.z*k)+i0.xyz;vN=vec3(n.x*k+n.z*s,n.y,-n.x*s+n.z*k);gl_Position=uVP*vec4(vP,1.);}`;
 export const GENTE_F = CAB + `
+
+#ifdef PELE_
+in vec2 vU;uniform sampler2D uPele;
+#endif
 in vec3 vP,vN,vR;in vec4 vT;flat in vec4 vI,vC;out vec4 cor;uniform vec4 uCorpo,uOlhoR;uniform vec3 uOlhoM;
 const vec3 PELE[7]=vec3[7](vec3(.56,.345,.255),vec3(.49,.285,.195),vec3(.42,.225,.135),vec3(.33,.145,.066),vec3(.225,.112,.062),vec3(.115,.056,.034),vec3(.060,.031,.021));
-const vec3 CAB_[7]=vec3[7](vec3(.012,.009,.008),vec3(.032,.018,.011),vec3(.085,.043,.020),vec3(.26,.155,.060),vec3(.62,.50,.27),vec3(.27,.265,.26),vec3(.17,.035,.016));
+const vec3 CAB_[7]=vec3[7](vec3(.012,.009,.008),vec3(.032,.018,.011),vec3(.085,.043,.020),vec3(.26,.155,.060),vec3(.52,.43,.26),vec3(.27,.265,.26),vec3(.17,.035,.016));
 const vec3 PAR[6]=vec3[6](vec3(.62,.60,.56),vec3(.02,.02,.025),vec3(.60,.36,.03),vec3(.03,.20,.30),vec3(.45,.06,.14),vec3(.05,.22,.09));
 float lim(float d){return clamp(d/max(fwidth(d),1e-5)+.5,0.,1.);} // borda sem serrilhado
 float faixa(float d,float w){return lim(w-abs(d));}
@@ -406,15 +417,19 @@ void main(){
   vec3 N=normalize(vN),V=normalize(uCam-vP),pele=PELE[int(vI.x)],b,q=(vR-uOlhoM)*(.0297/abs(uOlhoR.x));q.x=abs(q.x);
   float br=.35,duro=30.,rp=vI.z,y=vR.y,x=abs(vR.x),z=vR.z,pano=0.,k=vC.w,so=vI.w,est=floor(vI.y/8.),ruido=texture(uRuido,vR.xy*1.7+so).r,ao=vT.x;vec3 cc=CAB_[int(mod(vI.y,8.))];
   if(vI.x<1.5)pele=mix(pele,vec3(.55,.20,.14),.45*step(.5,fract(so*7.))*smoothstep(uCorpo.x-.16,uCorpo.x,y)*smoothstep(.3,.7,ruido)); // queimadinho de sol
-  b=pele;
-  if(vT.w>.8){float r=length(vR.xy-vec2(sign(vR.x)*abs(uOlhoR.x),uOlhoR.y))/uOlhoR.w;b=mix(vec3(.55,.52,.48),vec3(.03,.016,.01),smoothstep(.52,.44,r));}
+  b=pele;float temPele=0.;
+#ifdef PELE_
+  temPele=1.;if(vT.w<.3)b*=pow(texture(uPele,vU).rgb,vec3(2.2))/.42;
+#endif
+  if(vT.w>.8){float r=length(vR.xy-vec2(sign(vR.x)*abs(uOlhoR.x),uOlhoR.y))/uOlhoR.w;b=mix(vec3(.55,.52,.48),mix(vec3(.008),vec3(.05,.024,.012),smoothstep(.16,.24,r)),smoothstep(.52,.44,r))*mix(1.,.45,smoothstep(.1,.6,(vR.y-uOlhoR.y)/uOlhoR.w));br=1.2;duro=90.;}
   else if(vT.w>.3){if(q.z>-.035&&q.y<.055&&q.x<.075||q.z>.03)discard; // o rosto fica livre
     b=cc*(.6+.8*texture(uRuido,vec2(vR.x*9.+vR.z*5.,vR.y*.8)).b);br=.7;duro=14.;pano=.5;}
   else{
     // ---- roupa, desenhada no corpo de referencia: cai no lugar certo em qualquer corpo
-    float veste=0.,sx=x-uCorpo.z,sy=y-uCorpo.y,fr=smoothstep(-.02,.03,z),est2=fract(so*5.3),tronco=lim(.30-vT.y);vec3 c=vC.rgb;
+    float veste=0.,sx=x-uCorpo.z,sy=y-uCorpo.y,fr=smoothstep(-.10,-.02,z),est2=fract(so*5.3),tronco=lim(.13-vT.y);vec3 c=vC.rgb;
     float calcao=lim(uCorpo.w+.085-y)*lim(mix(.20,1.05,smoothstep(.25,1.,k))-vT.z)*step(vT.y,.02);
     if(rp<.5)veste=k<.25?calcinha(.55+k,x,y,z):calcao;
+    else if(rp>6.5){veste=max(lim(.12-vT.y)*lim(uCorpo.x-.03-.35*smoothstep(.16,.08,x)*.25-y)*lim(y-uCorpo.w-.05),calcao);if(y<uCorpo.w+.075)c=vec3(.50,.025,.02);} // salva-vidas
     else if(rp<1.5||rp>4.5){
       float w=.058+.030*k,cima;
       if(est2<.45){float u=clamp((sy+.055)/.15,0.,1.);cima=max(lim(w*(1.-u*.92)-abs(sx+.012*u))*step(-.055,sy)*lim(.095-sy)*fr,faixa(sy+.055,.006)*tronco);cima=max(cima,faixa(x-mix(uCorpo.z-.012,.045,clamp((sy-.08)/max(uCorpo.x-uCorpo.y-.08,.01),0.,1.)),.0045)*step(.07,sy)*lim(uCorpo.x-y)*step(vT.y,.5));}
@@ -433,13 +448,14 @@ void main(){
       else if(e<.36)c=mix(c,c2,smoothstep(.50,.56,texture(uRuido,vec2(vR.x+z*.6,y)*3.1+so).g));
       else if(e<.50)c=mix(c,c2,lim(x-.135)*step(y,uCorpo.w+.09));
       else if(e<.58)c=mix(c,c2,smoothstep(-.10,.12,y-uCorpo.w));}
+    if(temPele>.5&&(rp<.5&&k>.3||rp>1.5&&rp<3.5)){float dobra=texture(uRuido,vec2(vR.x*2.6+vR.z*2.2,vR.y*.7)+so).b-.5;N=normalize(N+vec3(dobra,-.2*dobra,dobra*.6)*.55*veste);} // pano solto faz dobra
     if(q.y<-.13){b=mix(b,c*(.88+.24*ruido),veste);br=mix(.35,.2,veste);duro=mix(30.,12.,veste);pano=veste;}
     else{float f=smoothstep(-.045,-.02,q.z);
-      b=mix(b,cc*.8+.004,f*.75*smoothstep(.0045,.0015,abs(q.y-.0225+.08*max(q.x-.034,0.)))*step(.014,q.x)*step(q.x,.052));
-      b=mix(b,mix(pele*vec3(.75,.45,.42),vec3(.42,.05,.06),step(.5,rp)*step(rp,1.5)*step(.6,est2)),f*.6*smoothstep(.024,.020,q.x)*smoothstep(.008,.005,abs(q.y+.069)));b*=1.-.35*f*smoothstep(.022,.014,length((q.xy-vec2(.0297,0.))*vec2(1.,1.6)));
-      if(rp<.5&&fract(so*13.)<.45){float barba=smoothstep(-.040,-.056,q.y-.35*max(q.x-.03,0.))*smoothstep(-.075,-.045,q.z)*(1.-smoothstep(.026,.021,q.x)*smoothstep(.011,.007,abs(q.y+.069)));b=mix(b,cc,barba*mix(.35,.85,fract(so*23.)));}
+      b=mix(b,cc*.8+.004,f*.75*smoothstep(.0045,.0015,abs(q.y-.0225+.11*abs(q.x-.039)))*step(.014,q.x)*step(q.x,.052));
+      b=mix(b,mix(pele*vec3(.75,.45,.42),vec3(.42,.05,.06),step(.5,rp)*step(rp,1.5)*step(.6,est2)),f*.6*(1.-temPele*(1.-step(.5,rp)*step(rp,1.5)*step(.6,est2)))*smoothstep(.024,.020,q.x)*smoothstep(.008,.005,abs(q.y+.069)));b*=1.-.35*(1.-temPele)*f*smoothstep(.022,.014,length((q.xy-vec2(.0297,0.))*vec2(1.,1.6)));
+      if(rp<.5&&fract(so*13.)<.45){float barba=smoothstep(-.040,-.056,q.y-.35*max(q.x-.03,0.))*smoothstep(-.075,-.045,q.z)*(1.-smoothstep(.026,.021,q.x)*smoothstep(.011,.007,abs(q.y+.069)));b=mix(b,cc,barba*mix(.30,.75,fract(so*23.))*(1.-temPele*.35*smoothstep(.35,.65,texture(uRuido,vR.xy*9.).b)));}
       float cab=clamp(lim(q.y-.060)+lim(-.052-q.z)*lim(q.y+.085),0.,1.);if(est>4.5&&est<5.5)cab*=lim(.045-q.y);
-      vec3 h=cc*(.7+.6*texture(uRuido,vec2(vR.x*6.,vR.y*2.+vR.z*3.)*(est>1.5&&est<2.5?4.:1.)).b);if(est<.5)h=mix(pele,h,.72);
+      vec3 h=cc*(.7+.6*texture(uRuido,vec2(vR.x*6.,vR.y*2.+vR.z*3.)*(est>1.5&&est<2.5?4.:1.)).b);if(est<.5){h=mix(pele,h,.62);if(temPele>.5)cab*=max(smoothstep(.055,.078,q.y+.012*ruido),lim(-.052-q.z)*smoothstep(-.085,-.06,q.y));}if(temPele>.5&&est>.5&&est<4.5)cab=max(smoothstep(.060,.082,q.y),lim(-.058-q.z)*lim(q.y+.07));
       if(est>5.5&&q.y>.050)h=mix(vC.brg*.9+.02,PAR[int(fract(so*41.)*6.)],step(.4,fract(so*37.)));
       if(rp!=2.&&fract(so*19.)<.30){float oc=f*smoothstep(.0185,.0165,length((q.xy-vec2(.030,-.002))*vec2(.85,1.15)))+f*step(abs(q.y-.004),.003)*step(q.x,.055);b=mix(b,vec3(.008),clamp(oc,0.,1.));br=mix(br,1.6,clamp(oc,0.,1.));}
       b=mix(b,h,cab);br=mix(br,.6,cab);duro=mix(duro,14.,cab);pano=cab*.6;}
@@ -448,6 +464,24 @@ void main(){
   float nl=dot(N,uSol),w=max(nl,0.);vec3 am=mix(vec3(dot(uAmb,vec3(.3,.5,.2)))*vec3(1.05,1.,.92),uAmb,.4);
   vec3 c=b*((am*(.80+.30*N.y)+uSolCor*uSol.y*.16*(.6-.4*N.y))*ao+uSolCor*w*.92);
   c+=uSolCor*step(0.,nl)*pow(max(dot(N,normalize(V+uSol)),0.),duro)*(duro+8.)/46.*.05*br+ceuBase(reflect(-V,N))*(.02+.16*pow(1.-max(dot(N,V),0.),5.))*br;
+  cor=vec4(tom(nevoa(c,vP)),1.);}`;
+const comPele=s=>s.replace(CAB,CAB+'#define PELE_\n');
+export const PELE_V=comPele(GENTE_V),PELE_F=comPele(GENTE_F);
+// Cabelo em malha: segue a cabeca e, no comprido, tambem as costas
+export const CABELO_V = CAB + `
+layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aU;layout(location=5)in vec4 i0;layout(location=6)in vec4 i1;layout(location=7)in vec4 i2;
+uniform highp sampler2D uPoses;uniform vec4 uAj[3];uniform float uNuca;out vec3 vP,vN;out vec2 vU;flat out vec2 vI;
+vec4 linha(int f,int l){return texelFetch(uPoses,ivec2(l+69*(f/768),f%768),0);}
+vec4 osso(int l){return mix(linha(int(i1.x),l),linha(int(i1.y),l),i1.z);}
+void main(){vec4 h=vec4(aP*2.,1.);h.xyz=vec3(dot(uAj[0],h),dot(uAj[1],h),dot(uAj[2],h));float w=smoothstep(uNuca-.10,uNuca+.05,h.y);
+  vec4 a=mix(osso(6),osso(12),w),b=mix(osso(7),osso(13),w),c=mix(osso(8),osso(14),w);vec3 p=vec3(dot(a,h),dot(b,h),dot(c,h))*i1.w,n=vec3(dot(a.xyz,aN),dot(b.xyz,aN),dot(c.xyz,aN));float s=sin(i0.w),k=cos(i0.w);
+  vU=aU;vI=i2.yw;vP=vec3(p.x*k+p.z*s,p.y,-p.x*s+p.z*k)+i0.xyz;vN=vec3(n.x*k+n.z*s,n.y,-n.x*s+n.z*k);gl_Position=uVP*vec4(vP,1.);}`;
+export const CABELO_F = CAB + `
+in vec3 vP,vN;in vec2 vU;flat in vec2 vI;out vec4 cor;uniform sampler2D uPele;
+const vec3 CAB_[7]=vec3[7](vec3(.012,.009,.008),vec3(.032,.018,.011),vec3(.085,.043,.020),vec3(.26,.155,.060),vec3(.52,.43,.26),vec3(.27,.265,.26),vec3(.17,.035,.016));
+void main(){vec4 t=texture(uPele,vU);if(t.a<.42)discard;vec3 N=normalize(vN),V=normalize(uCam-vP);if(dot(N,V)<0.)N=-N;
+  vec3 b=CAB_[int(mod(vI.x,8.))]*(.25+1.7*t.r*t.r*1.6);float nl=dot(N,uSol),w=max(nl*.8+.2,0.);vec3 am=mix(vec3(dot(uAmb,vec3(.3,.5,.2)))*vec3(1.05,1.,.92),uAmb,.4);
+  vec3 c=b*(am*(.72+.35*N.y)+uSolCor*w*.85);c+=uSolCor*step(0.,nl)*pow(max(dot(N,normalize(V+uSol)),0.),16.)*.05*t.r*(.3+b);
   cor=vec4(tom(nevoa(c,vP)),1.);}`;
 // Pessoa com textura: mesmos ossos e poses da multidao
 export const PESSOA_V = CAB + `

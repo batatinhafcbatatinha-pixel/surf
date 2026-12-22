@@ -1,5 +1,6 @@
 // Cenario das praias, montado a partir dos videos de drone. x: norte negativo, sul positivo; z: terra positiva.
 import { malhaIlha } from './ilha.js';
+import { construcoes } from './praia.js';
 import { curva, suave, mix } from './onda.js';
 
 const MAT = { liso: 0, predio: 0.1, rocha: 0.2, areia: 0.3, mato: 0.4, luz: 0.5, laje: 0.6 };
@@ -127,7 +128,7 @@ export function construir(praia, leve = false) {
   const m = new Malha(leve), r = gerador(praia === 'torres' ? 51 : 97);
   const AREIA = praia === 'torres' ? [0.40, 0.325, 0.225] : [0.38, 0.335, 0.26], MATO = [0.092, 0.115, 0.045];
   const larg = praia === 'torres' ? 62 : 88, solo = soloDe(praia);
-  m.solo = solo;
+  m.solo = solo; m.AREIA = MAT.areia; construcoes(m, praia, solo, curva);
   const cor = (x, y, z, ny) => { const l = z - curva(x), v = suave(larg + 4, larg + 20, l + 9 * ond(x * 2.3, z * 2.1)); return v > 0.5 ? [...MATO.map((c, i) => c * (0.9 + 0.12 * ond(x * 3, z * 2)) + 0.02 * (i < 2)), MAT.mato] : [...AREIA, MAT.areia]; };
   const xs = passos(-3200, 3200, 90, 2.6), zs = [-14, -7, 0, 5, 11, 20, 32, 46, 58, 66, 74, 82, 90, 98, 108, 122, 140, 165, 200, 260, 380, 700, 1500];
   m.terreno(xs, zs.map(z => z), solo, cor);
@@ -146,7 +147,6 @@ export function construir(praia, leve = false) {
     m.torreao(205, 78, 66, 56, 33, 5, [[1, 0.80, 0.18], [0.90, 0.97, 0.10]], 2.3);
     m.terreno(faixa(120, 290, 58), faixa(26, 220, 62), (x, z) => solo(x, z) - 0.8 + 34 * suave(1.0, 0.80, Math.hypot((x - 205) / 66, Math.min(0, z - 84) / 56)) * (1 - suave(100, 205, z + 10 * ond(x, z))) * (0.96 + 0.07 * ond(x * 3, z * 3)), verde);
     m.pedras(150, 14, 250, 8, 90, 16, r, 2.4);
-    for (const [x, z] of [[-62, 57], [34, 60]]) guarita(m, x, solo(x, z), z, 'casa');
     for (let i = 0; i < 26; i++) { const x = -900 - r() * 1500, z = 60 + r() * 520, h = 18 + r() * r() * 52; m.caixa(x, solo(x, z) - 1, z, 13 + r() * 12, h, 13 + r() * 10, [0.62, 0.60, 0.56].map(v => v * (0.75 + r() * 0.4)), MAT.predio, r() * 0.3); }
     m.morro(-640, 40, 90, 80, 34, 12, 0.5); m.cilindro(-640, 34, 52, 2.2, 1.6, 18, [0.72, 0.70, 0.66]); m.caixa(-640, 52, 52, 2.4, 2, 2.4, [1, 0.9, 0.7], MAT.luz); // Morro do Farol
     for (let i = 0; i < 90; i++) { const x = (r() - 0.5) * 900, z = 118 + r() * 130; m.arvore(x, solo(x, z) - 0.2, z, 7 + r() * 7, r, [0.045, 0.080, 0.030]); }
@@ -161,17 +161,9 @@ export function construir(praia, leve = false) {
     for (let i = 0; i < 12; i++) { const x = (r() - 0.5) * 1500, z = 190 + r() * 200; m.caixa(x, solo(x, z), z, 13, 9 + r() * 12, 11, [0.6, 0.57, 0.5], MAT.predio); }
     for (let i = 0; i < 130; i++) { const x = (r() - 0.5) * 1500, z = 125 + r() * 180; m.arvore(x, solo(x, z) - 0.2, z, 3 + r() * 5, r, [0.045, 0.08, 0.03]); }
     for (let i = 0; i < 15; i++) { const x = -90 + (i % 8) * 6.5 + r(), z = 56 + Math.floor(i / 8) * 9; m.carro(x, solo(x, z), z, r, 1.45 + r() * 0.2); }
-    for (const x of [-190, 48, 250]) guarita(m, x, solo(x, 60), 60, 'torre');
     for (let i = 0; i < 40; i++) { const x = (r() - 0.5) * 1200, z = larg + 28; m.caixa(x, solo(x, z), z, 0.18, 7, 0.18, [0.3, 0.28, 0.25]); m.caixa(x, solo(x, z) + 7, z, 0.5, 0.2, 0.5, [1, 0.62, 0.28], MAT.luz); }
   }
   return m;
-}
-
-function guarita(m, x, y, z, tipo) {
-  const V = [0.55, 0.035, 0.035], B = [0.78, 0.76, 0.70];
-  if (tipo === 'casa') { m.caixa(x, y - 0.3, z, 4.2, 3, 3.4, B); m.caixa(x, y + 1.3, z - 1.72, 2.6, 1, 0.06, [0.06, 0.06, 0.07]); m.telhado(x, y + 2.7, z, 5.4, 1.5, 4.6, V); }
-  else { for (const a of [-1, 1]) for (const b of [-1, 1]) m.caixa(x + a * 1.3, y - 0.2, z + b * 1.3, 0.16, 2.9, 0.16, V, 0, 0, -a * 0.3, -b * 0.3); m.caixa(x, y + 2.6, z, 2.4, 0.15, 2.4, V); m.caixa(x, y + 2.75, z + 0.3, 1.9, 1.7, 1.6, V); m.telhado(x, y + 4.45, z, 2.9, 0.7, 2.9, V); }
-  m.caixa(x + 3.4, y, z - 2, 0.07, 4.2, 0.07, [0.7, 0.7, 0.7]); m.caixa(x + 3.95, y + 3.4, z - 2, 1.1, 0.75, 0.03, [0.75, 0.5, 0.02]);
 }
 
 // Comprimento estimado pelas imagens; a medida oficial nao foi encontrada.
