@@ -3,15 +3,14 @@ import { curva, suave, mix } from './onda.js';
 
 const MAT = { liso: 0, predio: 0.1, rocha: 0.2, areia: 0.3, mato: 0.4, luz: 0.5 };
 export function gerador(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const cru = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const men = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const uni = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 
 export class Malha {
   constructor() { this.v = []; }
-  tri(a, b, c, cor, m = 0, na, nb, nc) {
-    const n = uni(cru(men(b, a), men(c, a)));
-    [[a, na], [b, nb], [c, nc]].forEach(([p, k]) => this.v.push(...p, ...(k || n), cor[0], cor[1], cor[2], m));
+  tri(a, b, c, cor, m = 0) {
+    let x = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), y = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), z = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    const l = Math.sqrt(x * x + y * y + z * z) || 1, v = this.v; x /= l; y /= l; z /= l;
+    v.push(a[0], a[1], a[2], x, y, z, cor[0], cor[1], cor[2], m, b[0], b[1], b[2], x, y, z, cor[0], cor[1], cor[2], m, c[0], c[1], c[2], x, y, z, cor[0], cor[1], cor[2], m);
   }
   quad(a, b, c, d, cor, m) { this.tri(a, b, c, cor, m); this.tri(a, c, d, cor, m); }
   // caixa com giro em y; topo pode ser menor (inc) para pilares inclinados
@@ -34,13 +33,34 @@ export class Malha {
     const f = typeof cor === 'function' ? cor : () => cor;
     for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, p = (t, r, u) => [x + Math.cos(t) * r, y + u * h, z + Math.sin(t) * r]; this.quad(p(a, r0, 0), p(a, r1, 1), p(b, r1, 1), p(b, r0, 0), f(i / n), m); this.tri(p(a, r1, 1), [x, y + h, z], p(b, r1, 1), f(i / n), m); }
   }
-  arvore(x, y, z, h, r, cor) { // casuarinas e arbustos: copa de camadas irregulares
-    this.caixa(x, y, z, h * 0.05, h * 0.4, h * 0.05, [0.12, 0.085, 0.06]);
-    for (let k = 0; k < 3; k++) { const n = 6, R = h * (0.30 - k * 0.07), yy = y + h * (0.22 + k * 0.24), top = yy + h * 0.38, o = r() * 6; for (let i = 0; i < n; i++) { const a = o + i / n * 6.2832, b = o + (i + 1) / n * 6.2832; this.tri([x + Math.cos(a) * R, yy, z + Math.sin(a) * R], [x, top, z], [x + Math.cos(b) * R, yy, z + Math.sin(b) * R], cor, MAT.mato); } }
+  // volume irregular: serve de pedra e de tufo de folhas
+  bloco(x, y, z, rx, ry, rz, cor, mat, r, n = 6) {
+    const o = r() * 6, an = [[0.0, 0.80], [0.42, 1.0], [0.80, 0.62]].map(([h, k]) => Array.from({ length: n }, (_, i) => { const a = o + i / n * 6.2832, j = k * (0.78 + r() * 0.42); return [x + Math.cos(a) * rx * j, y + (h + (r() - 0.5) * 0.16) * ry * 2, z + Math.sin(a) * rz * j]; })), t = [x + (r() - 0.5) * rx * 0.4, y + ry * 2, z];
+    for (let i = 0; i < n; i++) { const k = (i + 1) % n; for (let j = 0; j < 2; j++) this.quad(an[j][i], an[j + 1][i], an[j + 1][k], an[j][k], cor, mat); this.tri(an[2][i], t, an[2][k], cor, mat); }
+  }
+  arvore(x, y, z, h, r, cor) { // casuarina: tronco fino, copa alta e rala em tufos
+    this.caixa(x, y, z, h * 0.035, h * 0.85, h * 0.035, [0.12, 0.085, 0.06]); const v = (r() - 0.35) * h * 0.10; // penteada pelo vento
+    for (let k = 0; k < 5; k++) { const t = 0.26 + k * 0.155, R = h * (0.17 - Math.abs(k - 1.4) * 0.028); this.bloco(x + (r() - 0.5) * R * 1.3 + v * k * 0.4, y + h * t, z + (r() - 0.5) * R * 1.3, R * (0.8 + r() * 0.5), h * 0.10 * (0.8 + r() * 0.5), R * (0.8 + r() * 0.5), cor.map(c => c * (0.7 + r() * 0.7)), MAT.mato, r, 5); }
+  }
+  // Torre de basalto: cascas de colunas verticais, as de dentro mais altas, como na Guarita
+  torreao(cx, cz, rx, rz, h, sem, cascas, larg = 2.6) {
+    const r = gerador(sem);
+    for (const [fr, fh, var_] of cascas) {
+      const nc = Math.max(8, Math.round(6.2832 * Math.sqrt(rx * rz) * fr / larg)); let a0 = 0;
+      for (let c = 0; c < nc; c++) {
+        const a1 = c === nc - 1 ? 6.2832 : (c + 1 + (r() - 0.5) * 0.55) / nc * 6.2832, am = (a0 + a1) / 2, j = 1 + (r() - 0.5) * 0.10, topo = h * fh * (1 - var_ / 2 + r() * var_), cz2 = cz + rz * 0.05, cinza = 0.80 + r() * 0.42, cor = [0.335, 0.305, 0.258].map(v => v * cinza), tomba = 0.07 + r() * 0.035;
+        const p = (a, k, t) => { const q = fr * j * k * (1 - t * tomba + (t < 0.12 ? (0.12 - t) * 0.5 : 0)); return [cx + Math.cos(a) * rx * q, t * topo - 1, cz2 + Math.sin(a) * rz * q]; };
+        const niv = [0, 0.12, 0.38, 0.7, 1], q0 = 0.75 + r() * 0.2, d = r() < 0.4 ? 0.90 : 1; // algumas colunas tem um degrau quebrado
+        for (let i = 0; i < 4; i++) { const t0 = niv[i], t1 = niv[i + 1], k = i > 2 ? d : 1; for (const [u, ku, v, kv] of [[a0, 0.93, am, 1], [am, 1, a1, 0.93]]) this.quad(p(u, ku * k, t0), p(u, ku * k, t1), p(v, kv * k, t1), p(v, kv * k, t0), cor, MAT.rocha); }
+        const cimo = [cx + Math.cos(am) * rx * fr * 0.35, topo * (1 + 0.04 * q0) - 1, cz2 + Math.sin(am) * rz * fr * 0.35]; this.tri(p(a0, 0.93 * d, 1), cimo, p(am, d, 1), cor, MAT.rocha); this.tri(p(am, d, 1), cimo, p(a1, 0.93 * d, 1), cor, MAT.rocha); this.tri(p(a0, 0.93 * d, 1), [cx, topo - 1, cz2], cimo, cor, MAT.rocha); this.tri(p(a1, 0.93 * d, 1), cimo, [cx, topo - 1, cz2], cor, MAT.rocha);
+        a0 = a1;
+      }
+    }
   }
   // superficie de alturas f(x,z) -> y com cor(x,y,z,ny) -> [r,g,b,mat]
   terreno(xs, zs, f, cor) {
-    const P = xs.map(x => zs.map(z => { const y = f(x, z), n = uni([f(x - 0.5, z) - f(x + 0.5, z), 1, f(x, z - 0.5) - f(x, z + 0.5)]); return [x, y, z, ...n, ...cor(x, y, z, n[1])]; }));
+    const Y = xs.map(x => zs.map(z => f(x, z))), X = xs.length - 1, Z = zs.length - 1;
+    const P = xs.map((x, i) => zs.map((z, j) => { const i0 = Math.max(0, i - 1), i1 = Math.min(X, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(Z, j + 1), y = Y[i][j], n = uni([-(Y[i1][j] - Y[i0][j]) / (xs[i1] - xs[i0]), 1, -(Y[i][j1] - Y[i][j0]) / (zs[j1] - zs[j0])]); return [x, y, z, ...n, ...cor(x, y, z, n[1])]; }));
     for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) { const a = P[i][j], b = P[i][j + 1], c = P[i + 1][j + 1], d = P[i + 1][j]; for (const q of [a, b, c, a, c, d]) this.v.push(...q); }
   }
   // morro de basalto: paredao do lado do mar, encosta verde atras
@@ -56,7 +76,7 @@ export class Malha {
     for (let i = 0; i < n; i++) { for (let j = 0; j < k; j++) this.quad(anel(i, j), anel(i, j + 1), anel(i + 1, j + 1), anel(i + 1, j), cor, MAT.rocha); this.tri(anel(i, k), [cx, h * 1.04, cz + rz * 0.12], anel(i + 1, k), cor, MAT.rocha); }
   }
   pedras(x0, z0, x1, z1, n, larg, r, tam = 2.2) {
-    for (let i = 0; i < n; i++) { const t = r(), s = tam * (0.4 + r()), x = mix(x0, x1, t) + (r() - 0.5) * larg, z = mix(z0, z1, t) + (r() - 0.5) * larg; this.caixa(x, -1.2, z, s * 1.4, 1.2 + s * 0.6, s, [0.17, 0.12, 0.10].map(v => v * (0.7 + r() * 0.6)), 0, r() * 3, s * 0.2, s * 0.1); }
+    for (let i = 0; i < n; i++) { const t = r(), s = tam * (0.35 + r() * r() * 1.1), x = mix(x0, x1, t) + (r() - 0.5) * larg, z = mix(z0, z1, t) + (r() - 0.5) * larg; this.bloco(x, -1.0, z, s * 0.9, 0.5 + s * 0.36, s * 0.7, [0.19, 0.145, 0.12].map(v => v * (0.7 + r() * 0.6)), MAT.liso, r); }
   }
   pessoa(x, y, z, r) { const c = [[0.7, 0.1, 0.08], [0.08, 0.25, 0.5], [0.75, 0.6, 0.1], [0.05, 0.05, 0.06]][Math.floor(r() * 4)]; this.caixa(x, y, z, 0.28, 0.8, 0.2, [0.36, 0.20, 0.13]); this.caixa(x, y + 0.75, z, 0.42, 0.62, 0.24, c); this.caixa(x, y + 1.42, z, 0.2, 0.24, 0.2, [0.36, 0.20, 0.13]); }
   sol(x, y, z, cor) { this.caixa(x, y, z, 0.05, 2, 0.05, [0.6, 0.6, 0.6]); for (let i = 0; i < 8; i++) { const a = i * 0.7854, b = a + 0.7854; this.tri([x + Math.cos(a) * 1.3, y + 1.85, z + Math.sin(a) * 1.3], [x, y + 2.3, z], [x + Math.cos(b) * 1.3, y + 1.85, z + Math.sin(b) * 1.3], i % 2 ? cor : [0.8, 0.78, 0.7]); } }
@@ -81,16 +101,24 @@ export function construir(praia) {
   m.terreno(xs, zs.map(z => z), solo, cor);
 
   if (praia === 'torres') {
-    m.morro(-245, 8, 120, 95, 24, 3, 0.55);           // Morro das Furnas: verde, com ponta de pedra no mar
-    m.pedras(-190, -78, -128, -40, 90, 26, r, 3.4); m.pedras(-150, -45, -118, 12, 40, 14, r, 2.4);
-    m.morro(96, 62, 17, 21, 27, 8, 0.12);             // Torre da Guarita
-    m.pedras(82, 40, 112, 46, 34, 14, r, 2.0);
-    m.morro(205, 78, 66, 62, 33, 5, 0.16);            // Torre Sul
-    m.pedras(150, 12, 250, 4, 90, 18, r, 2.6);
+    const faixa = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), verde = (x, y, z, ny) => [...[0.080, 0.125, 0.032].map(c => c * (0.85 + 0.25 * ond(x * 4, z * 4))), ny < 0.62 ? MAT.rocha : MAT.mato];
+    // Morro das Furnas: lombada verde continua, paredao baixo e uma ponta de pedra entrando no mar
+    const furnas = (x, z) => { const borda = -34 + 9 * ond(x * 1.7, 3) - 26 * Math.exp(-(((x + 172) / 26) ** 2)), sobe = suave(borda, borda + 9, z) * 0.55 + suave(borda + 8, borda + 62, z) * 0.45, h = 24 * suave(-134, -205, x + 6 * ond(z, x)) * (1 - 0.35 * suave(-420, -560, x)) * sobe * (1 - suave(70, 165, z + 12 * ond(x, 9))); return Math.max(h * (0.90 + 0.12 * ond(x * 1.3, z * 1.6)) + 0.35 * ond(x * 6, z * 7) * Math.min(1, h / 4) - 0.6, solo(x, z) - 0.8); };
+    m.terreno(faixa(-600, -122, 110), faixa(-72, 175, 62), furnas, (x, y, z, ny) => { const c = verde(x, y, z, ny); return c[3] === MAT.rocha || y < 4 ? [0.23, 0.185, 0.155, MAT.rocha] : c; });
+    m.pedras(-190, -72, -128, -34, 80, 22, r, 3.0); m.pedras(-150, -45, -118, 12, 40, 12, r, 2.0);
+    // Guarita: agulha estreita com encosta de mato atras e laje avermelhada na base
+    m.torreao(96, 58, 21, 20, 3.6, 61, [[1, 1, 0.5]], 5); m.torreao(96, 62, 13.5, 13, 27, 8, [[1, 0.56, 0.26], [0.76, 0.80, 0.20], [0.50, 0.98, 0.14]], 2.4);
+    m.terreno(faixa(68, 128, 30), faixa(56, 118, 31), (x, z) => solo(x, z) - 0.8 + 17 * Math.exp(-(((x - 97) / 13) ** 2)) * suave(56, 68, z) * (1 - suave(68, 112, z)) * (1 + 0.2 * ond(x * 5, z * 5)), verde);
+    m.pedras(80, 38, 114, 44, 36, 12, r, 1.6);
+    // Torre Sul: paredao largo, topo de mato e queda suave para a terra
+    m.torreao(205, 78, 66, 56, 33, 5, [[1, 0.80, 0.18], [0.90, 0.97, 0.10]], 2.3);
+    m.terreno(faixa(120, 290, 58), faixa(26, 220, 62), (x, z) => solo(x, z) - 0.8 + 34 * suave(1.0, 0.80, Math.hypot((x - 205) / 66, Math.min(0, z - 84) / 56)) * (1 - suave(100, 205, z + 10 * ond(x, z))) * (0.96 + 0.07 * ond(x * 3, z * 3)), verde);
+    m.pedras(150, 14, 250, 8, 90, 16, r, 2.4);
     for (const [x, z] of [[-62, 57], [34, 60]]) guarita(m, x, solo(x, z), z, 'casa');
     for (let i = 0; i < 26; i++) { const x = -900 - r() * 1500, z = 60 + r() * 520, h = 18 + r() * r() * 52; m.caixa(x, solo(x, z) - 1, z, 13 + r() * 12, h, 13 + r() * 10, [0.62, 0.60, 0.56].map(v => v * (0.75 + r() * 0.4)), MAT.predio, r() * 0.3); }
     m.morro(-640, 40, 90, 80, 34, 12, 0.5); m.cilindro(-640, 34, 52, 2.2, 1.6, 18, [0.72, 0.70, 0.66]); m.caixa(-640, 52, 52, 2.4, 2, 2.4, [1, 0.9, 0.7], MAT.luz); // Morro do Farol
-    for (let i = 0; i < 90; i++) { const x = (r() - 0.5) * 900, z = 118 + r() * 130; m.arvore(x, solo(x, z) - 0.2, z, 4 + r() * 7, r, [0.05, 0.085, 0.03]); }
+    for (let i = 0; i < 90; i++) { const x = (r() - 0.5) * 900, z = 118 + r() * 130; m.arvore(x, solo(x, z) - 0.2, z, 7 + r() * 7, r, [0.045, 0.080, 0.030]); }
+    for (let i = 0; i < 64; i++) { const x = -110 + i * 5.2 + r() * 3, z = 172 + 10 * Math.sin(x * 0.02) + r() * 5; m.arvore(x, solo(x, z) - 0.2, z, 9 + r() * 6, r, [0.042, 0.075, 0.030]); } // renque de casuarinas do parque
     m.caixa(-900, -1, -1700, 210, 2.6, 60, [0.10, 0.095, 0.09]); m.pedras(-1000, -1700, -800, -1700, 24, 50, r, 7); // Ilha dos Lobos
   } else {
     plataforma(m, -118, r, solo);
