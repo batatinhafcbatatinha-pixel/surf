@@ -18,7 +18,7 @@ export class Prancha {
     this.y = m.altura(this.x, this.z).y; this.vx = this.vy = this.vz = 0;
     this.rumo = Math.PI; // rumo 0 aponta para +z (praia); PI olha para o mar
     this.modo = 'remando'; this.inclina = 0; this.agacha = 0; this.equilibrio = 1; this.tempo = 0;
-    this.remada = 0; this.girado = 0; this.jato = 0; this.tubo = 0; this.onda = null; this.s = m.sonda(this.x, this.z);
+    this.remada = 0; this.folego = 1; this.fundo = 0; this.passada = 0; this.girado = 0; this.jato = 0; this.tubo = 0; this.onda = null; this.s = m.sonda(this.x, this.z);
   }
 
   comecar() {
@@ -39,13 +39,37 @@ export class Prancha {
 
   cair() { if (this.modo === 'caldo') return; this.fim('caldo'); this.modo = 'caldo'; this.tempo = 0; this.avisos.push(['caldo', 0]); }
 
-  // entrada: { vira: -1..1 (direita positiva), frente: -1..1, pulo: bool }
+  // Altura do chao: fundo do mar ou areia seca
+  chao(x, z) { const l = z - curva(x); return l > 0 ? l * 0.028 : -this.mar.prof(l); }
+
+  // Ate onde da para ir: a areia antes das dunas, o mar aberto e, em Torres, o pe do Morro das Furnas
+  cerca() {
+    const l = this.z - curva(this.x), mi = this.mar.ini + 60, x = this.x;
+    if (l > 22) { this.z -= l - 22; this.vz = Math.min(0, this.vz); } else if (l < mi) { this.z += mi - l; this.vz = Math.max(0, this.vz); }
+    this.x = clamp(x, this.mar.praia.nome === 'Torres' ? -108 : -1200, 1200); if (this.x !== x) this.vx = 0;
+  }
+
+  // De pe no raso ou na areia, com a prancha debaixo do braco. ent.ir: rumo desejado no mundo
+  andar(dt, ent, s) {
+    const l = this.z - curva(this.x), h = Math.max(0, s.y - this.chao(this.x, this.z)), quer = ent.ir ?? null;
+    if (quer !== null) this.rumo = angulo(this.rumo + clamp(angulo(quer - this.rumo), -5 * dt, 5 * dt));
+    else this.rumo = angulo(this.rumo - ent.vira * 2.6 * dt);
+    const anda = quer !== null ? 1 : Math.max(0, ent.frente), v = anda * 2.6 * (1 - 0.55 * clamp(h / 0.8, 0, 1)), k = 1 - Math.exp(-7 * dt);
+    const leva = clamp(h / 0.9, 0, 1) * 0.35 * s.uz; // a espuma empurra as pernas
+    this.vx = mix(this.vx, Math.sin(this.rumo) * v, k); this.vz = mix(this.vz, Math.cos(this.rumo) * v + leva, k); this.vy = 0;
+    this.passada += Math.hypot(this.vx, this.vz - leva) * dt * 4.2; this.inclina = 0; this.fundo = 0;
+    this.mover(dt, 0, 0); this.cerca(); this.y = mix(this.y, this.chao(this.x, this.z), 1 - Math.exp(-14 * dt));
+    if (l < -16 || h > 1.0 && l < -6) { this.modo = 'remando'; this.tempo = 0; this.vx = Math.sin(this.rumo) * 1.2; this.vz = Math.cos(this.rumo) * 1.2; }
+  }
+
+  // entrada: { vira: -1..1 (direita positiva), frente: -1..1, pulo: bool, deita: bool, ir: rumo no mundo ou null }
   passo(dt, ent) {
     const m = this.mar, s = this.s = m.sonda(this.x, this.z); this.tempo += dt; this.jato = 0;
     const fx = Math.sin(this.rumo), fz = Math.cos(this.rumo);
     const vh = Math.hypot(this.vx, this.vz);
     this.veloc = Math.hypot(vh, this.vy);
     if (this.modo === 'ar') return this.voo(dt, ent, s);
+    if (this.modo === 'andando') return this.andar(dt, ent, s);
 
     // gravidade ao longo da superficie
     let ax = G * s.ny * s.nx, az = G * s.ny * s.nz;
@@ -53,23 +77,31 @@ export class Prancha {
     let ao = rx * fx + rz * fz, la = rx * fz - rz * fx;
 
     if (this.modo === 'caldo') {
-      const k = Math.exp(-1.6 * dt); this.vx *= k; this.vz = mix(s.b > 1 ? s.uz * 0.5 : 0, this.vz, k);
-      this.mover(dt, ax * 0.2, az * 0.2); this.y = mix(this.y, m.altura(this.x, this.z).y - 0.5 * Math.max(0, 1 - this.tempo / 2.2), 1 - Math.exp(-6 * dt));
+      const k = Math.exp(-1.6 * dt), nada = this.tempo > 1 && (ent.ir ?? null) !== null ? 2.2 * dt : 0; this.vx *= k; this.vz = mix(s.b > 1 ? s.uz * 0.5 : 0, this.vz, k);
+      this.vx += Math.sin(ent.ir) * nada || 0; this.vz += Math.cos(ent.ir) * nada || 0;
+      this.mover(dt, ax * 0.2, az * 0.2); this.y = mix(this.y, m.altura(this.x, this.z).y - 0.5 * Math.max(0, 1 - this.tempo / 2.2), 1 - Math.exp(-6 * dt)); this.cerca();
+      // volta para cima da prancha ali mesmo, onde a onda largou
+      if (this.tempo > 2.4) { this.modo = 'remando'; this.tempo = 0; this.precisaVoltar = true; this.fundo = 0; }
       return;
     }
 
     if (this.modo === 'remando') {
+      // furar a onda: afunda a prancha e a agua passa por cima; o folego dura uns 3 s
+      const fura = ent.pulo && this.folego > (this.fundo > 0.3 ? 0 : 0.3); this.folego = clamp(this.folego + (fura ? -0.32 : 0.28) * dt, 0, 1);
+      this.fundo = mix(this.fundo, fura ? 1 : 0, 1 - Math.exp(-6 * dt)); const solto = 1 - 0.92 * this.fundo; ax *= solto; az *= solto;
+      const uz = s.uz * solto; rz = this.vz - uz; ao = rx * fx + rz * fz; la = rx * fz - rz * fx;
       const rema = clamp(ent.frente, 0, 1); this.entradaFrente = rema; this.remada += dt * rema * 5;
       this.rumo = angulo(this.rumo - ent.vira * 1.9 * dt);
       // braco humano: cerca de 2 m/s no maximo; o resto quem da e a onda
       ao += (rema * 5 * clamp(1 - ao / 2.3, 0, 1) - 0.12 * ao - 0.045 * ao * Math.abs(ao)) * dt; la *= Math.exp(-2.5 * dt);
       this.inclina = mix(this.inclina, ent.vira * 0.15, 1 - Math.exp(-5 * dt));
-      this.vx = ao * fx + la * fz; this.vz = ao * fz - la * fx + s.uz;
-      this.mover(dt, ax, az); this.assentar(dt, true);
+      this.vx = ao * fx + la * fz; this.vz = ao * fz - la * fx + uz;
+      this.mover(dt, ax, az); this.cerca(); this.assentar(dt, true, 0.75 * this.fundo);
       // a onda pegou a prancha: levanta
       const paraPraia = fz > 0.3, desce = s.onda && s.d > 0 && s.b > -9 && (s.b < 1.05 ? s.nz > 0.17 : s.nz > 0.10); // na espuma tambem da para levantar
-      if (paraPraia && desce && this.vz > s.onda.c * (s.b < 1.05 ? 0.62 : 0.5) && s.H > 0.35) { this.vz = Math.max(this.vz, s.onda.c * 0.98); this.comecar(); }
-      if (this.z - curva(this.x) > -9) this.precisaVoltar = true;
+      if (rema > 0.2 && paraPraia && desce && this.fundo < 0.3 && this.vz > s.onda.c * (s.b < 1.05 ? 0.62 : 0.5) && s.H > 0.35) { this.vz = Math.max(this.vz, s.onda.c * 0.98); this.comecar(); }
+      const zr = this.z - curva(this.x); if (zr > -9) this.precisaVoltar = true;
+      if (zr > -11 && s.y - this.chao(this.x, this.z) < 0.8) { this.modo = 'andando'; this.tempo = 0; }
       return;
     }
 
@@ -123,12 +155,12 @@ export class Prancha {
     this.equilibrio = clamp(this.equilibrio + (naEspuma ? -(0.34 + 0.16 * s.H) : 0.35) * dt, 0, 1);
     if (this.teto > 0 && this.teto - this.y < 0.75) this.equilibrio -= (this.teto - this.y < 0.5 ? 6 : 1.3) * dt; // o labio bate na cabeca: abaixo de meio metro nao cabe ninguem
     if (this.equilibrio <= 0) return this.cair();
-    // a secao fechou: sem parede por 4 s, acabou a onda
+    // a secao fechou: sem parede; quem decide deitar e quem joga (o piloto deita depois de 4 s)
     this.fechada = s.b > 1.15 || !s.onda ? (this.fechada || 0) + dt : 0;
-    if (this.fechada > 4) { this.fechada = 0; this.fim('fechou'); this.modo = 'remando'; this.tempo = 0; this.precisaVoltar = true; return; }
-    v.pontos += dt * (6 + this.veloc);
+    if (ent.deita && v.tempo > 0.5) { this.fim(this.fechada > 1 ? 'fechou' : 'saiu'); this.fechada = 0; this.modo = 'remando'; this.tempo = 0; this.precisaVoltar = true; return; }
+    if (this.fechada < 1) v.pontos += dt * (6 + this.veloc); // na espuma da para seguir ate a areia, mas nao soma
     const zl = this.z - curva(this.x);
-    if (zl > -13) { this.fim('praia'); this.precisaVoltar = true; this.modo = 'remando'; }
+    if (zl > -9) { this.fim('praia'); this.precisaVoltar = true; this.modo = 'andando'; this.tempo = 0; }
     else if (!o || !m.ondas.includes(o) || zl < o.z - 2.6 * s.H - 1.5 || zl > o.z + 24 || (vh < 1.3 && v.tempo > 1.5)) { this.fim('saiu'); this.modo = 'remando'; this.tempo = 0; }
   }
 
@@ -154,8 +186,8 @@ export class Prancha {
 
   mover(dt, ax, az) { this.vx += ax * dt; this.vz += az * dt; this.x += this.vx * dt; this.z += this.vz * dt; }
 
-  assentar(dt, macio) {
-    const y = this.mar.altura(this.x, this.z).y, vy = clamp((y - this.y) / dt, -9, 9);
+  assentar(dt, macio, abaixo = 0) {
+    const y = Math.max(this.mar.altura(this.x, this.z).y - abaixo, this.chao(this.x, this.z)), vy = clamp((y - this.y) / dt, -9, 9);
     this.vy = mix(this.vy, vy, 1 - Math.exp(-(macio ? 10 : 25) * dt)); this.y = macio ? mix(this.y, y, 1 - Math.exp(-18 * dt)) : y;
   }
 }
@@ -171,7 +203,7 @@ export function piloto(p, t) {
   } else if (p.modo === 'surfando') {
     const lado = Math.sign(p.onda ? p.x - p.onda.x0 || 1 : 1);
     if (p.volta.tempo < 1.6) e.vira = clamp(-angulo(lado * 1.05 - p.rumo) * 2, -1, 1);
-    e.frente = p.s.b > 0.4 ? 1 : 0;
+    e.frente = p.s.b > 0.4 ? 1 : 0; e.deita = p.fechada > 4;
   }
   return e;
 }

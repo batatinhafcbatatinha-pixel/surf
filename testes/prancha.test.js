@@ -21,3 +21,12 @@ for (const [p, c] of [['torres', 'tipico'], ['torres', 'grande'], ['cidreira', '
     assert.ok(Math.max(...voltas.map(v => v.tubo)) < 6, 'tubo curto');
     assert.ok(max > 5 && max < 14, 'velocidade real de surfe');
   });
+
+test('caldo e areia nao mudam o surfista de lugar, e da para voltar ao fundo', () => {
+  const r = sorte(7), m = new Mar('torres', C.torres.tipico, r), s = new Prancha(m, r), dt = 1 / 60, vistos = new Set(); let salto = 0;
+  const anda = (seg, ir, fim) => { for (let t = 0; t < seg && !fim?.(); t += dt) { const x = s.x, z = s.z; m.passo(dt); s.passo(dt, { vira: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(ir - s.rumo), Math.cos(ir - s.rumo)) * 3)), frente: 1, ir }); salto = Math.max(salto, Math.hypot(s.x - x, s.z - z)); vistos.add(s.modo); } };
+  s.comecar(); s.cair(); anda(4, Math.PI); assert.equal(s.modo, 'remando');
+  s.z = -14; anda(20, 0); assert.equal(s.modo, 'andando');
+  anda(200, Math.PI, () => s.z < -100); assert.ok(s.z < -100, `parou em ${s.z}`);
+  assert.ok(vistos.has('caldo')); assert.ok(salto < 0.3, `salto de ${salto} m`);
+});
