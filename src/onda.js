@@ -6,8 +6,8 @@ export const MAX_ONDAS = 10;
 // A: coeficiente do perfil de praia de Dean para areia fina (profundidade = A * distancia^(2/3)).
 // cav: quanto o labio se projeta. pico: distancia entre picos. corre: velocidade com que a onda abre de lado.
 export const PRAIAS = {
-  torres: { nome: 'Torres', A: 0.100, bancos: [[92, 0.45, 20]], cav: [0.35, 1.05], pico: [105, 165], corre: [5.2, 7.4] },
-  cidreira: { nome: 'Cidreira', A: 0.086, bancos: [[70, 0.35, 16], [150, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [5.4, 8.2] },
+  torres: { nome: 'Torres', A: 0.100, bancos: [[92, 0.45, 20]], cav: [0.35, 1.05], pico: [105, 165], corre: [3.8, 6.0] },
+  cidreira: { nome: 'Cidreira', A: 0.086, bancos: [[70, 0.35, 16], [150, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [4.2, 6.8] },
 };
 
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -70,7 +70,8 @@ export class Mar {
   // Estagio da quebra: <0 armando, 0 a 1 labio caindo, >1 espuma.
   estagio(o, x) {
     const r = x - o.x0, k = r - o.S * Math.round(r / o.S);
-    return (o.tq - (Math.sqrt(k * k + 9) - 3) / o.cp) / o.tb;
+    // o labio nao cai reto: a linha da quebra tem recortes
+    return (o.tq - (Math.sqrt(k * k + 9) - 3) / o.cp) / o.tb + 0.13 * Math.sin(x * 0.83 + o.S * 7) + 0.07 * Math.sin(x * 2.1 + o.S * 3);
   }
 
   local(o, x) {
@@ -92,11 +93,12 @@ export class Mar {
       const arma = suave(-7, 0.4, b);
       const wf = mix(2.6 * H + 5, 0.85 * H + 0.12, arma), wb = mix(3.4 * H + 6, 2.3 * H + 0.8, arma);
       const w = d > 0 ? wf : wb, ch = Math.cosh(clamp(d / w, -12, 12)), e = 1 / (ch * ch);
-      const joga = suave(-0.7, 0.75, b) * (1 - post) * o.cav, cai = suave(0.05, 1, b) * (1 - post);
+      const cav = o.cav * (1 + 0.22 * Math.sin(x * 0.47 + o.S * 5) + 0.10 * Math.sin(x * 1.7 + o.S * 2));
+      const joga = suave(-0.7, 0.75, b) * (1 - post) * cav, cai = suave(0.22, 1.02, b) * (1 - post);
       const m = (d - 0.3 * wf) / (0.24 * wf), ponta = Math.exp(-m * m);
       const v = (d - 2.1 * wf) / (1.3 * wf);
       y += H * (e - 0.13 * arma * Math.exp(-v * v) - ponta * cai * 0.86);
-      dz += H * (1.1 * joga * e * e * e + ponta * cai * 0.85 * o.cav);
+      dz += H * (1.1 * joga * e * e * e + ponta * cai * 0.85 * cav);
     }
     saida.y = y + this.marola(x, q); saida.dz = dz; return saida;
   }
@@ -131,15 +133,15 @@ export class Mar {
     return { y: p.y, q };
   }
 
-  // Tem labio por cima? Procura outra folha mais alta no mesmo ponto.
+  // Altura do labio por cima do ponto, ou 0 se o ceu esta aberto.
   teto(x, z, q0, y0, H) {
     const zl = z - curva(x), p = {}; let ant = -1;
     for (let q = q0 - 0.15; q > q0 - 3.4 * H; q -= 0.12) {
       this.ponto(x, q, p); const er = q + p.dz - zl;
-      if (ant < 0 && er > 0 || ant > 0 && er <= 0) { if (p.y > y0 + 0.4 * H) return true; }
+      if (ant < 0 && er > 0 || ant > 0 && er <= 0) { if (p.y > y0 + 0.4 * H) return p.y; }
       ant = er;
     }
-    return false;
+    return 0;
   }
 
   // Tudo o que a prancha precisa saber no ponto

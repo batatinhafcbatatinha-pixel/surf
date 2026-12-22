@@ -24,7 +24,7 @@ export class Prancha {
   comecar() {
     this.modo = 'surfando'; this.tempo = 0; this.equilibrio = 1; this.onda = this.s.onda;
     this.volta = { pontos: 0, tempo: 0, dist: 0, max: 0, tubo: 0, manobras: [], altura: this.s.H };
-    this.arco = 0; this.multi = 1; this.avisos.push(['em pé', 0]);
+    this.arco = 0; this.multi = 1; this.fechada = 0; this.avisos.push(['em pé', 0]);
   }
 
   ponto(nome, v) {
@@ -59,7 +59,7 @@ export class Prancha {
     }
 
     if (this.modo === 'remando') {
-      const rema = clamp(ent.frente, 0, 1); this.remada += dt * rema * 5;
+      const rema = clamp(ent.frente, 0, 1); this.entradaFrente = rema; this.remada += dt * rema * 5;
       this.rumo = angulo(this.rumo - ent.vira * 1.9 * dt);
       // braco humano: cerca de 2 m/s no maximo; o resto quem da e a onda
       ao += (rema * 5 * clamp(1 - ao / 2.3, 0, 1) - 0.12 * ao - 0.045 * ao * Math.abs(ao)) * dt; la *= Math.exp(-2.5 * dt);
@@ -115,13 +115,17 @@ export class Prancha {
     this.arcoAlto = Math.max(this.arcoAlto || 0, s.e);
 
     // tubo
-    if (o && s.b > 0.1 && s.b < 1.25 && s.d > 0 && s.d < 2.6 * s.H && m.teto(this.x, this.z, s.q, s.y, s.H)) { this.tubo += dt; v.tubo += dt; }
-    else { if (this.tubo > 0.45) this.ponto(`tubo ${this.tubo.toFixed(1)} s`, 260 * this.tubo); this.tubo = 0; }
+    if (o && s.b > 0.1 && s.b < 1.25 && s.d > 0 && s.d < 2.6 * s.H && (this.teto = this.vao(s))) { this.tubo += dt; v.tubo += dt; }
+    else { if (this.tubo > 0.45) this.ponto(`tubo ${this.tubo.toFixed(1)} s`, 260 * this.tubo); this.tubo = 0; this.teto = 0; }
 
     // espuma derruba quem fica nela; velocidade ajuda a segurar
     const naEspuma = o && s.onda === o && s.b > 1.15 && s.d > -1.2 * s.H && s.d < 1.7 * s.H;
     this.equilibrio = clamp(this.equilibrio + (naEspuma ? -(0.34 + 0.16 * s.H) : 0.35) * dt, 0, 1);
+    if (this.teto > 0 && this.teto - this.y < 0.62) this.equilibrio -= 1.3 * dt; // o labio esta batendo na cabeca
     if (this.equilibrio <= 0) return this.cair();
+    // a secao fechou: sem parede por 4 s, acabou a onda
+    this.fechada = s.b > 1.15 || !s.onda ? (this.fechada || 0) + dt : 0;
+    if (this.fechada > 4) { this.fechada = 0; this.fim('fechou'); this.modo = 'remando'; this.tempo = 0; this.precisaVoltar = true; return; }
     v.pontos += dt * (6 + this.veloc);
     const zl = this.z - curva(this.x);
     if (zl > -13) { this.fim('praia'); this.precisaVoltar = true; this.modo = 'remando'; }
@@ -139,6 +143,13 @@ export class Prancha {
     if (erro >= 2.3) this.rumo = angulo(this.rumo + Math.PI); // aterrissou de costas: troca a base
     this.equilibrio = Math.max(0.25, this.equilibrio - queda * 0.05);
     if (ar > 0.35) { const g = Math.round(Math.abs(this.girado) / Math.PI) * 180; this.ponto(g ? `aéreo ${g}` : 'aéreo', 180 * ar + g * 0.9); }
+  }
+
+  // teto mais baixo em volta do corpo; 0 fora do tubo
+  vao(s) {
+    const m = this.mar, t = m.teto(this.x, this.z, s.q, s.y, s.H); if (!t) return 0; let r = t;
+    for (const dz of [-0.3, 0.3]) { const a = m.altura(this.x, this.z + dz), u = m.teto(this.x, this.z + dz, a.q, a.y, s.H); if (u) r = Math.min(r, u); }
+    return r;
   }
 
   mover(dt, ax, az) { this.vx += ax * dt; this.vz += az * dt; this.x += this.vx * dt; this.z += this.vz * dt; }
