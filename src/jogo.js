@@ -5,6 +5,7 @@ import { construir, gerador, moveis, PLAT } from './mundo.js';
 import { ILHA, bando, chaoIlha, lugar, malhaLobo, mapaIlha, margemIlha } from './ilha.js';
 import { DENSIDADES, atlas, povo, mover } from './multidao.js';
 import { Som } from './som.js';
+import { malhasCoisas } from './coisas.js';
 import { LUGAR, ORDEM, carregarLugares } from './lugares.js';
 import { M, V, programa, por, ruido, rendaEspuma } from './gl.js';
 import * as S from './shaders.js';
@@ -339,6 +340,12 @@ function desenhar(nPart, nFita) {
     gl.bindVertexArray(gPrancha.a);
   }
   if (gente) for (const [x, y, z, r] of gente.pranchas) { const f = [Math.sin(r), 0, Math.cos(r)]; por(gl, P.coisa, { uM: M.base([f[2], 0, -f[0]], [0, 1, 0], f, [x, y, z]) }); gl.drawArrays(gl.TRIANGLES, 0, gPrancha.n); }
+  if (gente?.coisas.length) { // carga dos ambulantes, bolas, raquetes, boias e pranchinhas
+    gCoisas ||= Object.fromEntries(Object.entries(malhasCoisas()).map(([k, v]) => [k, objeto(new Float32Array(v), [3, 3, 4])])); gente.coisas.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0); let atual = null;
+    for (const [k, x, y, z, r, e = 1] of gente.coisas) { const o = gCoisas[k]; if (!o) continue; if (o !== atual) { gl.bindVertexArray(o.a); atual = o; } const c = Math.cos(r) * e, s = Math.sin(r) * e; por(gl, P.coisa, { uM: M.base([c, 0, -s], [0, e, 0], [s, 0, c], [x, y, z]) }); gl.drawArrays(gl.TRIANGLES, 0, o.n); }
+    gl.bindVertexArray(gPrancha.a);
+  }
+  ultimaGente = gente;
   if (gente?.sombras.n && c.sol[1] > 0.05) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindBuffer(gl.ARRAY_BUFFER, multi.sb); gl.bufferData(gl.ARRAY_BUFFER, gente.sombras.d.subarray(0, gente.sombras.n * 5), gl.DYNAMIC_DRAW);
     usa(P.sombra, { uRumoS: [gente.sm[0], gente.sm[2]], uForca: 0.50 * (1 - 0.8 * suave(0.35, 0.9, c.v.nuvens)) }); gl.bindVertexArray(multi.sa); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, gente.sombras.n); gl.depthMask(true);
@@ -506,9 +513,9 @@ function passo(dt) { // fisica em passos fixos e curtos
   if (auto && surf.precisaVoltar) reposicionar(); // quem joga so volta ao pico se apertar R
   for (const t of clima.trovoes) { t.em -= dt; if (t.em < 0) som.trovao(t.forte); } clima.trovoes = clima.trovoes.filter(t => t.em > 0);
   const s = surf, molha = (jogando || auto) ? (s.modo === 'caldo' ? 1 : s.tubo > 0.2 ? 0.7 : s.jato * 0.3) : 0; gotas = Math.max(gotas * Math.exp(-dt / 2.2), molha, clima.v.chuva * 0.75); cam.borra = mix(cam.borra, s.modo === 'surfando' && (camModo === 0 || camModo === 2) && jogando ? clamp((s.veloc - 4) / 9, 0, 1) * 0.016 : 0, 1 - Math.exp(-4 * dt));
-  const o = s.s.onda; som.quadro({ perto: jogando ? clamp(1 - Math.abs(s.s.d) / 16, 0.15, 1) : 0.35, H: o ? o.H : 1, vento: clima.ventoMs, chuva: clima.v.chuva, veloc: s.modo === 'surfando' ? s.veloc : 0, jato: s.jato });
+  const o = s.s.onda; som.quadro({ perto: jogando ? clamp(1 - Math.abs(s.s.d) / 16, 0.15, 1) : 0.35, H: o ? o.H : 1, vento: clima.ventoMs, chuva: clima.v.chuva, veloc: s.modo === 'surfando' ? s.veloc : 0, jato: s.jato }); som.gente(ultimaGente);
 }
-let ultimo = 0, quadros = 0;
+let ultimo = 0, quadros = 0, gCoisas = null, ultimaGente = null;
 function quadro(agora) { requestAnimationFrame(quadro); const bruto = (agora - ultimo) / 1000; ultimo = agora; if (bruto > 0 && bruto < 0.5) adaptar(bruto); if (pausado) return; const dt = clamp(bruto, 0.001, 0.05); passo(dt); camera(dt); const a = respingos(dt), b = esteira(dt); painel(dt); desenhar(a, b); quadros++; }
 
 // ---------- partida ----------
@@ -517,7 +524,7 @@ for (const [k, id] of [['mar', 'mar'], ['clima', 'tempo']]) if (url.get(k)) $(id
 { let g = url.get('gente'); try { g ||= localStorage.getItem('gente'); } catch { } if (g in DENSIDADES) dens = g; $('gente').value = dens; }
 const p0 = ORDEM.includes(url.get('praia')) ? url.get('praia') : ORDEM[Math.floor(Math.random() * ORDEM.length)]; marcar(p0); montar(p0, $('mar').value); condicoes(); if (url.get('hora')) clima.hora = +url.get('hora'); if (url.has('limpa')) limpa = url.get('limpa') === '1'; if (auto) { jogando = true; document.body.classList.remove('menu'); }
 if (url.has('teste')) { // passo a passo, para capturas repetiveis
-  window.__surf = { lobos: () => lobos?.b, gl, clima, cam, get mar() { return mar; }, get surf() { return surf; }, get fps() { return 1 / media; }, get escala() { return escala; }, nivel: () => nomeNivel, gente: d => { if (d) { dens = d; montarGente(); ocupa = null; } return praiaCheia; }, corpo: () => corpo, camera: m => camModo = m, comandos, teclas, girar, avanca(s, ate) { let t = 0; while (t < s) { passo(1 / 60); camera(1 / 60); var a = respingos(1 / 60), b = esteira(1 / 60); painel(1 / 60); t += 1 / 60; if (ate && ate(surf, mar)) break; } desenhar(a, b); gl.finish(); return { t, modo: surf.modo, erro: gl.getError() }; }, desenhar: () => desenhar(0, 0), quadroAtual: () => desenhar(respingos(1e-4), esteira(1e-4)),
+  window.__surf = { lobos: () => lobos?.b, curva, ultima: () => ultimaGente, gl, clima, cam, get mar() { return mar; }, get surf() { return surf; }, get fps() { return 1 / media; }, get escala() { return escala; }, nivel: () => nomeNivel, gente: d => { if (d) { dens = d; montarGente(); ocupa = null; } return praiaCheia; }, corpo: () => corpo, camera: m => camModo = m, comandos, teclas, girar, avanca(s, ate) { let t = 0; while (t < s) { passo(1 / 60); camera(1 / 60); var a = respingos(1 / 60), b = esteira(1 / 60); painel(1 / 60); t += 1 / 60; if (ate && ate(surf, mar)) break; } desenhar(a, b); gl.finish(); return { t, modo: surf.modo, erro: gl.getError() }; }, desenhar: () => desenhar(0, 0), quadroAtual: () => desenhar(respingos(1e-4), esteira(1e-4)),
     // folha de quadros: cada item e uma funcao que prepara a cena; junta tudo num cartaz para conferir de uma vez
     folha(fs, col = 3) { const c = document.getElementById('folha') || document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'folha' })), W = innerWidth / col, H = W * 0.62, l = Math.ceil(fs.length / col); c.width = innerWidth; c.height = H * l; c.style.cssText = 'position:fixed;left:0;top:0;z-index:9'; const g = c.getContext('2d'), r = []; fs.forEach((f, i) => { r.push(f(this)); const h = tela.width * 0.62, y = Math.max(0, (tela.height - h) / 2); g.drawImage(tela, 0, y, tela.width, Math.min(h, tela.height), (i % col) * W, Math.floor(i / col) * H, W - 2, H - 2); }); return r; },
     olha(p, a, fov = 1) { cam.p = p; cam.a = a; cam.fov = fov; desenhar(0, 0); }, monta: (p, m, t, h, l) => { $('tempo').value = t; $('mar').value = m; montar(p, m); condicoes(); clima.hora = h; limpa = !!l; passo(1 / 60); } };

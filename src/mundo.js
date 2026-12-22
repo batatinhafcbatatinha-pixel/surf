@@ -81,12 +81,40 @@ export class Malha {
   pedras(x0, z0, x1, z1, n, larg, r, tam = 2.2) {
     for (let i = 0; i < n; i++) { const t = r(), s = tam * (0.35 + r() * r() * 1.1), x = mix(x0, x1, t) + (r() - 0.5) * larg, z = mix(z0, z1, t) + (r() - 0.5) * larg; this.bloco(x, -1.0, z, s * 0.9, 0.5 + s * 0.36, s * 0.7, [0.19, 0.145, 0.12].map(v => v * (0.7 + r() * 0.6)), MAT.liso, r); }
   }
-  sol(x, y, z, cor, cor2, pano, tam) { // pano com aba caida: gomos brancos, de duas cores, liso ou colorido
-    const n = 8, B = [0.74, 0.72, 0.65], T = [[0.62, 0.05, 0.04], [0.68, 0.43, 0.04], [0.05, 0.32, 0.16], [0.04, 0.14, 0.45]], p = (a, k, h) => [x + Math.cos(a) * k * tam, y + h, z + Math.sin(a) * k * tam]; this.cilindro(x, y - 0.1, z, 0.02, 0.02, 2.35, [0.62, 0.61, 0.58], 0, 3);
+  sol(x, y, z, cor, cor2, pano, tam, inc = 0, az = 0) { // pano com aba caida: gomos brancos, de duas cores, liso ou colorido; inc deita o cabo para o lado az
+    const n = 8, B = [0.74, 0.72, 0.65], T = [[0.62, 0.05, 0.04], [0.68, 0.43, 0.04], [0.05, 0.32, 0.16], [0.04, 0.14, 0.45]], dx = Math.sin(inc) * Math.cos(az), dz = Math.sin(inc) * Math.sin(az), ci = Math.cos(inc);
+    const p = (a, k, h) => { const ox = Math.cos(a) * k * tam, oz = Math.sin(a) * k * tam, d = ox * dx + oz * dz; return [x + ox + dx * h - dx * d * 0.5, y + h * ci - d * Math.sin(inc), z + oz + dz * h - dz * d * 0.5]; };
+    this.caixa(x, y - 0.25, z, 0.04, 2.55 * ci, 0.04, [0.62, 0.61, 0.58], 0, 0, dx * 2.55, dz * 2.55);
     for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = a + 6.2832 / n, c = pano < 0.42 ? cor : pano < 0.68 ? (i % 2 ? cor : B) : pano < 0.86 ? (i % 2 ? cor : cor2) : T[i % 4]; this.tri(p(a, 0.62, 2.13), [x, y + 2.30, z], p(b, 0.62, 2.13), c); this.quad(p(a, 1.2, 1.82), p(a, 0.62, 2.13), p(b, 0.62, 2.13), p(b, 1.2, 1.82), c); this.quad(p(a, 1.21, 1.66), p(a, 1.2, 1.82), p(b, 1.2, 1.82), p(b, 1.21, 1.66), pano < 0.2 ? B : c); }
   }
   tenda(x, y, z, cor) { // tenda sanfonada de quatro pes
     const k = 1.45, q = [[-k, -k], [k, -k], [k, k], [-k, k]]; q.forEach(([a, b], i) => { const [c, d] = q[(i + 1) % 4]; this.caixa(x + a, y, z + b, 0.05, 2.2, 0.05, [0.6, 0.6, 0.6]); this.tri([x + a, y + 2.2, z + b], [x, y + 2.95, z], [x + c, y + 2.2, z + d], cor); this.quad([x + a, y + 1.95, z + b], [x + a, y + 2.2, z + b], [x + c, y + 2.2, z + d], [x + c, y + 1.95, z + d], cor); });
+  }
+  iglu(x, y, z, cor, g = 0) { // barraca de praia: meia cupula aberta para o mar
+    const n = 9, m = 4, c = Math.cos(g), s = Math.sin(g), p = (i, j) => { const a = i / n * Math.PI, b = j / m * Math.PI / 2, u = Math.cos(a) * Math.cos(b) * 1.15, w = Math.sin(a) * Math.cos(b) * 1.05; return [x + u * c + w * s, y + Math.sin(b) * 1.05, z - u * s + w * c]; };
+    const esc = cor.map(v => v * 0.55);
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const k = (i + j) % 2 ? cor : esc; this.quad(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), k); this.quad(p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), p(i, j), cor.map(v => v * 0.35)); }
+    this.caixa(x, y + 0.005, z + 0.35 * c, 2.2, 0.02, 1.1, [0.32, 0.30, 0.27], 0, g);
+  }
+  bola(x, y, z, r, cor, cor2 = cor) { // gomos de duas cores
+    const n = 6, m = 4, p = (i, j) => { const a = i / n * 6.2832, b = (j / m - 0.5) * Math.PI; return [x + Math.cos(a) * Math.cos(b) * r, y + r + Math.sin(b) * r, z + Math.sin(a) * Math.cos(b) * r]; };
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) this.quad(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), (i + j) % 2 ? cor : cor2);
+  }
+  anel(x, y, z, R, r, cor) { // boia deitada
+    const n = 12, m = 5, p = (i, j) => { const a = i / n * 6.2832, b = j / m * 6.2832, k = R + Math.cos(b) * r; return [x + Math.cos(a) * k, y + r + Math.sin(b) * r, z + Math.sin(a) * k]; };
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) this.quad(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), j % 2 && i % 3 === 0 ? [0.75, 0.74, 0.7] : cor);
+  }
+  deitada(x, y, z, g, comp, larg, cor) { // prancha deitada na areia: contorno de bico fino e rabeta larga
+    const c = Math.cos(g), s = Math.sin(g), q = (f, l) => [x + f * s + l * c, y + 0.035, z + f * c - l * s], n = 8, borda = [];
+    for (let i = 0; i <= n; i++) { const f = -comp / 2 + comp * i / n, k = Math.sin(Math.PI * (0.08 + 0.84 * i / n)) ** 0.6 * larg / 2 * (i === n ? 0.25 : 1); borda.push([f, k]); }
+    for (let i = 0; i < n; i++) { const [f0, k0] = borda[i], [f1, k1] = borda[i + 1]; this.quad(q(f0, -k0), q(f0, k0), q(f1, k1), q(f1, -k1), cor); this.quad(q(f0, -k0), q(f1, -k1), [...q(f1, -k1).slice(0, 1), y + 0.005, q(f1, -k1)[2]], [...q(f0, -k0).slice(0, 1), y + 0.005, q(f0, -k0)[2]], cor.map(v => v * 0.7)); }
+  }
+  rede(x, y, z, larg) { // rede de volei de praia, esticada no sentido do mar
+    const A = [0.6, 0.6, 0.58], R = [0.05, 0.05, 0.06], W = [0.85, 0.84, 0.8];
+    this.caixa(x, y, z - larg / 2, 0.07, 2.6, 0.07, A); this.caixa(x, y, z + larg / 2, 0.07, 2.6, 0.07, A);
+    for (const o of [-0.01, 0.01]) { const a = [x + o, y + 1.62, z - larg / 2], b = [x + o, y + 2.36, z - larg / 2], c = [x + o, y + 2.36, z + larg / 2], d = [x + o, y + 1.62, z + larg / 2]; o < 0 ? this.quad(a, b, c, d, R) : this.quad(d, c, b, a, R); }
+    this.caixa(x, y + 2.36, z, 0.03, 0.07, larg, W);
+    for (const k of [-1, 1]) this.caixa(x + k * 8, y + 0.005, z, 0.05, 0.01, larg * 0.9, [0.1, 0.3, 0.55]);
   }
   cadeira(x, y, z, g, cor) { // cadeira de praia: tubo de aluminio e lona
     const c = Math.cos(g), s = Math.sin(g), p = (r, u, f) => [x - r * c + f * s, y + u, z + r * s + f * c], A = [0.55, 0.55, 0.54];
@@ -116,10 +144,14 @@ export function moveis(praia, tendas) {
   const solo = soloDe(praia), trechos = new Map(), v = [];
   for (const b of [...tendas].sort((p, q) => p.ordem - q.ordem)) {
     const k = Math.floor(b.x / 45); if (!trechos.has(k)) trechos.set(k, { x: (k + 0.5) * 45, partes: [new Malha(), new Malha()], cortes: [[], []], ini: [0, 0] });
-    const q = trechos.get(k), z = b.l + curva(b.x), y = solo(b.x, z), [pano, m] = q.partes; b.tenda ? pano.tenda(b.x, y, z, b.cor) : pano.sol(b.x, y, z, b.cor, b.cor2, b.pano, b.tam);
+    const q = trechos.get(k), z = b.l + curva(b.x), y = solo(b.x, z), [pano, m] = q.partes, chao = (x, l) => [x, solo(x, l + curva(x)), l + curva(x)];
+    if (b.so === 'rede') pano.rede(b.x, y, z, 9);
+    else if (b.so === 'bocha') for (const [x, l, c] of b.bolas) { const [a, h, w] = chao(x, l); m.bola(a, h, w, c ? 0.055 : 0.03, c || [0.85, 0.84, 0.8]); }
+    else if (b.tenda) pano.tenda(b.x, y, z, b.cor); else if (b.iglu) pano.iglu(b.x, y, z, b.cor, b.giro); else pano.sol(b.x, y, z, b.cor, b.cor2, b.pano, b.tam, b.inc, b.az);
+    for (const [x, l, t, c] of b.mais || []) { const [a, h, w] = chao(x, l); if (t === 'fut') m.bola(a, h, w, 0.11, [0.85, 0.85, 0.82], [0.05, 0.05, 0.06]); else if (t === 'volei') m.bola(a, h, w, 0.105, [0.85, 0.80, 0.30], [0.10, 0.25, 0.60]); else if (t === 'boia') m.anel(a, h, w, 0.28, 0.08, c); else if (t === 'balde') m.cilindro(a, h, w, 0.08, 0.1, 0.16, c, 0, 6); else m.deitada(a, h, w, c[3], t === 'body' ? 1.0 : 2.0, t === 'body' ? 0.5 : 0.52, c); }
     for (const [x, l, g, c] of b.cad) m.cadeira(x, solo(x, l + curva(x)), l + curva(x), g, c);
     for (const [x, l, c] of b.toa) { const tz = l + curva(x); m.caixa(x, solo(x, tz) + 0.005, tz, 0.95, 0.03, 1.95, c, 0, 0); m.caixa(x, solo(x, tz) + 0.012, tz, 0.95, 0.03, 0.16, [0.7, 0.68, 0.62]); m.caixa(x, solo(x, tz) + 0.012, tz + 0.7, 0.95, 0.03, 0.10, [0.7, 0.68, 0.62]); }
-    m.caixa(b.x - 0.5, y, z + 0.4, 0.42, 0.34, 0.30, b.ordem * 50 % 1 < 0.5 ? [0.04, 0.16, 0.42] : [0.5, 0.04, 0.03], 0, 0.4); m.caixa(b.x - 0.5, y + 0.34, z + 0.4, 0.45, 0.05, 0.33, [0.72, 0.71, 0.67], 0, 0.4);
+    if (!b.so) m.caixa(b.x - 0.5, y, z + 0.4, 0.42, 0.34, 0.30, b.ordem * 50 % 1 < 0.5 ? [0.04, 0.16, 0.42] : [0.5, 0.04, 0.03], 0, 0.4); if (!b.so) m.caixa(b.x - 0.5, y + 0.34, z + 0.4, 0.45, 0.05, 0.33, [0.72, 0.71, 0.67], 0, 0.4);
     q.partes.forEach((p, i) => q.cortes[i].push([p.v.length / 10, b.ordem]));
   }
   for (const q of trechos.values()) { q.partes.forEach((p, i) => { q.ini[i] = v.length / 10; for (const n of p.v) v.push(n); }); delete q.partes; }

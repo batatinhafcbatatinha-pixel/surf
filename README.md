@@ -37,7 +37,7 @@ No celular, jogue com a tela deitada: alavanca à esquerda, Furar ou Saltar, Dei
 
 As **guaritas de salva-vidas**, os quiosques e o aluguel de cadeiras seguem fotos das duas praias. Na Guarita, o lugar da guarita e do quiosque veio do Street View; os outros lugares são aproximados.
 
-**Gente na praia** vai de Ninguém a Carnaval. Quanto mais cheia, mais pesa: em computador fraco, use Pouca ou Média.
+**Gente na praia** vai de Ninguém a Carnaval. Quanto mais cheia, mais pesa: em computador fraco, use Pouca ou Média. Cada praia lota do seu jeito, a partir de fotos de Carnaval e Ano-Novo: fileiras de guarda-sol alugado em Camboriú, Joaquina e Capão, tendas sanfonadas em Capão, barracas de praia no RS, gente concentrada perto do centro na Ferrugem e no Rosa. Tem vôlei, frescobol, altinha, bocha, crianças de boia e de pranchinha, e ambulantes de picolé, sorvete, churipan, queijo coalho, castanha, canga e chapéu. O som da praia muda com o que está perto: conversa, pagode numa caixinha de som e a batida da bola.
 
 Em Torres, a **Ilha dos Lobos** fica no lugar e no tamanho reais (OpenStreetMap), a cerca de 3 km da Guarita. Dá para ir remando, em uns 27 minutos, ou escolher "Começar em" na tela inicial. Os lobos-marinhos variam de quantidade a cada partida. No jogo dá para subir nas pedras e chegar perto deles; na vida real, o desembarque é proibido.
 
@@ -63,6 +63,7 @@ WebGL2 e JavaScript puros, sem biblioteca e sem etapa de compilação.
 | `src/surfista.js`, `src/gente.js` | Corpo, poses e prancha |
 | `src/praia.js` | Guaritas, quiosques e aluguel de cadeiras |
 | `src/multidao.js` | Banhistas, surfistas e guarda-sóis |
+| `src/coisas.js` | Carga dos ambulantes, bolas, raquetes, boias e pranchinhas |
 | `ferramentas/corpo.py` | Gera `dados/corpo.bin`, `dados/pele.*` e os cabelos a partir do MakeHuman |
 | `ferramentas/gente3d.py` | Dá esqueleto aos banhistas com textura e gera `dados/gente3d.bin` |
 | `src/shaders.js`, `src/gl.js` | Desenho |
