@@ -1,6 +1,6 @@
 # Surf Gaúcho
 
-Jogo de surfe no navegador com dois modos: **Torres** (Praia da Guarita) e **Cidreira** (plataforma de pesca), no Rio Grande do Sul. Ondas, vento, cor da água e cenário partem de dados e vídeos reais das duas praias.
+Jogo de surfe no navegador com oito praias: **Torres** (Praia da Guarita), **Cidreira** (plataforma de pesca) e **Capão da Canoa**, no Rio Grande do Sul; **Garopaba**, **Ferrugem**, **Praia do Rosa**, **Joaquina** (Florianópolis) e **Balneário Camboriú**, em Santa Catarina. Ondas, vento, cor da água e cenário partem de dados reais de cada lugar.
 
 ![Cidreira](docs/imagens/cidreira.jpg)
 
@@ -43,6 +43,10 @@ Em Torres, a **Ilha dos Lobos** fica no lugar e no tamanho reais (OpenStreetMap)
 
 Também aceita controle. Mar, tempo e hora são sorteados, ou escolhidos na tela inicial. Em **Imagem**, "Automática" escolhe pela placa de vídeo.
 
+### Praias novas
+
+Nas seis praias novas, o tamanho e o intervalo das ondas e o vento vêm das mesmas séries de 2023 a 2025 da Open-Meteo usadas em Torres e Cidreira. A onda de cada hora é descontada pela proteção dos morros, medida no relevo real: por isso Garopaba e Camboriú, que são baías abrigadas, têm mar bem mais calmo. A curva da beira segue o contorno do OpenStreetMap, e os morros vêm do relevo SRTM. Em Camboriú, os prédios com altura no OpenStreetMap estão no lugar real; em Capão, as guaritas também. A profundidade do fundo, a largura da areia, a cor da água e o tamanho das cidades são estimativas, ainda sem conferir em vídeo.
+
 ## Como é feito
 
 WebGL2 e JavaScript puros, sem biblioteca e sem etapa de compilação.
@@ -52,7 +56,9 @@ WebGL2 e JavaScript puros, sem biblioteca e sem etapa de compilação.
 | `src/onda.js` | Forma e movimento das ondas, fundo do mar |
 | `src/prancha.js` | Física da prancha, manobras, pontos |
 | `src/clima.js` | Hora, sol, lua, chuva, temporal, vento, maresia |
-| `src/mundo.js` | Cenário das duas praias |
+| `src/mundo.js` | Cenário das praias |
+| `src/lugares.js` | O que muda de uma praia para outra: areia, gente, cidade e morros reais |
+| `ferramentas/praias.py` | Gera `dados/praias.json` e `dados/relevo_*.png` (curva da beira, morros, prédios, guaritas e proteção contra as ondas) |
 | `src/ilha.js` | Ilha dos Lobos e os lobos-marinhos |
 | `src/surfista.js`, `src/gente.js` | Corpo, poses e prancha |
 | `src/praia.js` | Guaritas, quiosques e aluguel de cadeiras |
@@ -71,7 +77,7 @@ WebGL2 e JavaScript puros, sem biblioteca e sem etapa de compilação.
 
 ## Créditos
 
-Os corpos das pessoas partem do [MakeHuman](https://github.com/makehumancommunity/makehuman) (dados em domínio público, CC0). As peles e os cabelos de perto também são do acervo CC0 do MakeHuman, obtidos pelo [HumanGen Web](https://github.com/NastyFFM/HumanGenWeb). Cinco banhistas com textura (`dados/gente3d.*` e `dados/gente_*.jpg`) foram gerados por IA com a [Tripo](https://www.tripo3d.ai); não retratam pessoas reais, e a licença deles para uso comercial ainda precisa ser confirmada. A posição e o contorno da ilha vêm do [OpenStreetMap](https://www.openstreetmap.org/copyright), © colaboradores do OpenStreetMap.
+Os corpos das pessoas partem do [MakeHuman](https://github.com/makehumancommunity/makehuman) (dados em domínio público, CC0). As peles e os cabelos de perto também são do acervo CC0 do MakeHuman, obtidos pelo [HumanGen Web](https://github.com/NastyFFM/HumanGenWeb). Cinco banhistas com textura (`dados/gente3d.*` e `dados/gente_*.jpg`) foram gerados por IA com a [Tripo](https://www.tripo3d.ai); não retratam pessoas reais, e a licença deles para uso comercial ainda precisa ser confirmada. A posição e o contorno da ilha, a beira das praias novas, os prédios de Camboriú e as guaritas de Capão vêm do [OpenStreetMap](https://www.openstreetmap.org/copyright), © colaboradores do OpenStreetMap. O relevo dos morros vem dos [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) da AWS (SRTM e outras fontes públicas).
 
 ## Documentos
 
