@@ -79,7 +79,7 @@ export class Prancha {
     let vira = ent.vira;
     if (Math.abs(vira) < 0.08 && o) { // sem comando, a prancha procura a linha da onda
       const lado = Math.sign(Math.abs(fx) > 0.15 ? fx : this.x - o.x0 || 1);
-      const alvoZ = clamp(c + (s.e - 0.5) * 5.5, 0.5, 14), sen = clamp(alvoZ / Math.max(vh, 4), -0.25, 0.92);
+      const alvoZ = clamp(c + (s.e - (this.tubo > 0 ? 0.30 : 0.5)) * 5.5, 0.5, 14), sen = clamp(alvoZ / Math.max(vh, 4), -0.25, 0.92);
       const alvo = lado * Math.acos(sen); vira = clamp(-angulo(alvo - this.rumo) * 1.5, -0.55, 0.55);
     }
     const giro = vira * clamp(0.9 + 0.27 * Math.abs(ao), 1.1, 3.1) * (ent.frente < -0.3 ? 1.25 : 1);
@@ -121,7 +121,7 @@ export class Prancha {
     // espuma derruba quem fica nela; velocidade ajuda a segurar
     const naEspuma = o && s.onda === o && s.b > 1.15 && s.d > -1.2 * s.H && s.d < 1.7 * s.H;
     this.equilibrio = clamp(this.equilibrio + (naEspuma ? -(0.34 + 0.16 * s.H) : 0.35) * dt, 0, 1);
-    if (this.teto > 0 && this.teto - this.y < 0.62) this.equilibrio -= 1.3 * dt; // o labio esta batendo na cabeca
+    if (this.teto > 0 && this.teto - this.y < 0.75) this.equilibrio -= (this.teto - this.y < 0.5 ? 6 : 1.3) * dt; // o labio bate na cabeca: abaixo de meio metro nao cabe ninguem
     if (this.equilibrio <= 0) return this.cair();
     // a secao fechou: sem parede por 4 s, acabou a onda
     this.fechada = s.b > 1.15 || !s.onda ? (this.fechada || 0) + dt : 0;

@@ -16,13 +16,16 @@ export const V = {
   uni(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
 };
 
+// Devolve uma funcao: pedir todos os programas antes de conferir o primeiro deixa o driver compilar em paralelo
 export function programa(gl, v, f, nome) {
   const s = (t, c) => { const o = gl.createShader(t); gl.shaderSource(o, c); gl.compileShader(o); return o; };
   const a = s(gl.VERTEX_SHADER, v), b = s(gl.FRAGMENT_SHADER, f), p = gl.createProgram(); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
+  return () => {
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`shader ${nome}: ${gl.getShaderInfoLog(a) || ''} ${gl.getShaderInfoLog(b) || ''} ${gl.getProgramInfoLog(p) || ''}`);
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const w = gl.getActiveUniform(p, i), k = w.name.replace('[0]', ''); u[k] = { l: gl.getUniformLocation(p, w.name), t: w.type, n: w.size }; }
   return { p, u };
+  };
 }
 export function por(gl, prog, valores) {
   for (const k in valores) {

@@ -6,7 +6,7 @@ export function gerador(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let 
 const uni = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 
 export class Malha {
-  constructor() { this.v = []; }
+  constructor(leve) { this.v = []; this.leve = leve; }
   tri(a, b, c, cor, m = 0) {
     let x = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), y = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), z = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     const l = Math.sqrt(x * x + y * y + z * z) || 1, v = this.v; x /= l; y /= l; z /= l;
@@ -40,7 +40,7 @@ export class Malha {
   }
   arvore(x, y, z, h, r, cor) { // casuarina: tronco fino, copa alta e rala em tufos
     this.caixa(x, y, z, h * 0.035, h * 0.85, h * 0.035, [0.12, 0.085, 0.06]); const v = (r() - 0.35) * h * 0.10; // penteada pelo vento
-    for (let k = 0; k < 5; k++) { const t = 0.26 + k * 0.155, R = h * (0.17 - Math.abs(k - 1.4) * 0.028); this.bloco(x + (r() - 0.5) * R * 1.3 + v * k * 0.4, y + h * t, z + (r() - 0.5) * R * 1.3, R * (0.8 + r() * 0.5), h * 0.10 * (0.8 + r() * 0.5), R * (0.8 + r() * 0.5), cor.map(c => c * (0.7 + r() * 0.7)), MAT.mato, r, 5); }
+    for (let k = 0; k < 5; k += this.leve ? 2 : 1) { const t = 0.26 + k * 0.155, R = h * (0.17 - Math.abs(k - 1.4) * 0.028); this.bloco(x + (r() - 0.5) * R * 1.3 + v * k * 0.4, y + h * t, z + (r() - 0.5) * R * 1.3, R * (0.8 + r() * 0.5), h * 0.10 * (0.8 + r() * 0.5), R * (0.8 + r() * 0.5), cor.map(c => c * (0.7 + r() * 0.7)), MAT.mato, r, this.leve ? 3 : 5); }
   }
   // Torre de basalto: cascas de colunas verticais, as de dentro mais altas, como na Guarita
   torreao(cx, cz, rx, rz, h, sem, cascas, larg = 2.6) {
@@ -86,8 +86,8 @@ export class Malha {
 const passos = (a, b, n, exp = 1) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n * 2 - 1; return (a + b) / 2 + Math.sign(t) * Math.abs(t) ** exp * (b - a) / 2; });
 const ond = (x, z) => Math.sin(x * 0.061 + 1.3 * Math.sin(z * 0.05)) * 0.5 + Math.sin(x * 0.17 + z * 0.13) * 0.3 + Math.sin(z * 0.21 - x * 0.09) * 0.2;
 
-export function construir(praia) {
-  const m = new Malha(), r = gerador(praia === 'torres' ? 51 : 97);
+export function construir(praia, leve = false) {
+  const m = new Malha(leve), r = gerador(praia === 'torres' ? 51 : 97);
   const AREIA = praia === 'torres' ? [0.40, 0.325, 0.225] : [0.38, 0.335, 0.26], MATO = [0.092, 0.115, 0.045];
   const larg = praia === 'torres' ? 62 : 88, dunaH = praia === 'torres' ? 2.6 : 3.0;
   const solo = (x, z) => {
@@ -101,7 +101,7 @@ export function construir(praia) {
   m.terreno(xs, zs.map(z => z), solo, cor);
 
   if (praia === 'torres') {
-    const faixa = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), verde = (x, y, z, ny) => [...[0.080, 0.125, 0.032].map(c => c * (0.85 + 0.25 * ond(x * 4, z * 4))), ny < 0.62 ? MAT.rocha : MAT.mato];
+    const faixa = (a, b, k) => { const n = leve ? Math.ceil(k / 2) : k; return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); }, verde = (x, y, z, ny) => [...[0.080, 0.125, 0.032].map(c => c * (0.85 + 0.25 * ond(x * 4, z * 4))), ny < 0.62 ? MAT.rocha : MAT.mato];
     // Morro das Furnas: lombada verde continua, paredao baixo e uma ponta de pedra entrando no mar
     const furnas = (x, z) => { const borda = -34 + 9 * ond(x * 1.7, 3) - 26 * Math.exp(-(((x + 172) / 26) ** 2)), sobe = suave(borda, borda + 9, z) * 0.55 + suave(borda + 8, borda + 62, z) * 0.45, h = 24 * suave(-134, -205, x + 6 * ond(z, x)) * (1 - 0.35 * suave(-420, -560, x)) * sobe * (1 - suave(70, 165, z + 12 * ond(x, 9))); return Math.max(h * (0.90 + 0.12 * ond(x * 1.3, z * 1.6)) + 0.35 * ond(x * 6, z * 7) * Math.min(1, h / 4) - 0.6, solo(x, z) - 0.8); };
     m.terreno(faixa(-600, -122, 110), faixa(-72, 175, 62), furnas, (x, y, z, ny) => { const c = verde(x, y, z, ny); return c[3] === MAT.rocha || y < 4 ? [0.23, 0.185, 0.155, MAT.rocha] : c; });

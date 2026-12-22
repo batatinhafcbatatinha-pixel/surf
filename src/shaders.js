@@ -49,7 +49,7 @@ Pt ponto(float x,float q){
     float arma=smoothstep(-7.,.4,b);
     float wf=mix(2.6*H+5.,.85*H+.12,arma),wb=mix(3.4*H+6.,2.3*H+.8,arma),w=d>0.?wf:wb;
     float ch=cosh(clamp(d/w,-12.,12.)),e=1./(ch*ch);
-    float joga=smoothstep(-.7,.75,b)*(1.-post)*cav,cai=smoothstep(.22,1.02,b)*(1.-post);
+    float joga=smoothstep(-.7,.75,b)*(1.-post)*cav,cai=smoothstep(.40,1.10,b)*(1.-post);
     float m=(d-.3*wf)/(.24*wf),ponta=exp(-m*m),v=(d-2.1*wf)/(1.3*wf);
     y+=H*(e-.13*arma*exp(-v*v)-ponta*cai*.86);
     dz+=H*(1.1*joga*e*e*e+ponta*cai*.85*cav);
@@ -124,7 +124,7 @@ void main(){
   vec3 R=reflect(-V,N);float baixo=smoothstep(.25,-.35,R.y);R.y=abs(R.y);
   vec3 refl=ceuBase(normalize(R));refl=mix(refl,uAgua*uAmb*1.1,baixo*.7);refl=mix(refl,dot(refl,vec3(.3,.55,.15))*vec3(1.03,1.,.93),.34);
   // agua turva: devolve luz difusa; longe da praia fica mais azul-acinzentada
-  float fundo=smoothstep(-70.,-300.,vQ.y);
+  float fundo=smoothstep(uIni+130.,uIni-170.,vQ.y); // alem da arrebentacao, onde a areia nao levanta
   vec3 ag=mix(uAgua,uAgua*vec3(.55,.85,1.05)+vec3(.0,.012,.02),fundo);
   float dif=max(dot(N,uSol),0.);
   vec3 c=ag*(uAmb*(.95+.40*N.y)+uSolCor*(dif*.60+.10));
@@ -136,7 +136,7 @@ void main(){
   c=mix(c,refl,clamp(F,0.,1.));
   // brilho do sol e da lua
   vec3 Hs=normalize(V+uSol);float rug=mix(900.,260.,clamp(uVf/12.,0.,1.))/(1.+dist*.012);
-  float seco=(1.-uNuvens*.85)*(1.-.7*vE.z),liso=texture(uRuido,vQ*.07-dv*.05).b; // manchas lisas e asperas
+  float seco=(1.-uNuvens*.85)*(1.-.7*vE.z),liso=uLeve>.5?.5:texture(uRuido,vQ*.07-dv*.05).b; // manchas lisas e asperas
   c+=uSolCor*pow(max(dot(N,Hs),0.),rug*mix(.45,1.5,liso))*mix(2.6,1.1,uDet)*seco;
   if(uDet>.5){vec2 fa=(texture(uRuido,vQ*.71-dv*.3).rb-.5)*.30+(texture(uRuido,vQ.yx*2.3+dv*.5).br-.5)*.34*f2; // facetas que piscam
     c+=uSolCor*pow(max(dot(normalize(N+vec3(fa.x,0.,fa.y)*va),Hs),0.),700.)*7.*seco;}
@@ -147,19 +147,19 @@ void main(){
   vec2 fq=vec2(vQ.x,vQ.y-vP.y*1.3)+(texture(uRuido,vQ*.031+uT*.0015).rb-.5)*.75+(texture(uRuido,vQ.yx*.13).rb-.5)*.30;
   vec4 e1=texture(uEsp,fq*.125),e2=uLeve>.5?e1:texture(uEsp,mat2(.8,.6,-.6,.8)*fq*.345+.37);
   float zona=smoothstep(uIni+150.,uIni+240.,vQ.y)*.10+smoothstep(-30.,-4.,vQ.y)*.13;
-  float mancha=texture(uEsp,vQ*vec2(.021,.034)+.2).a*.6+e1.a*.4;
+  float mancha=uLeve>.5?e1.a:texture(uEsp,vQ*vec2(.021,.034)+.2).a*.6+e1.a*.4;
   float cobre=max(vE.x,zona)*(.30+1.06*mancha),bo=mix(bolhas(e1),bolhas(e2),.38),lim=1.-cobre*.93;
   float esp=smoothstep(lim-.05,lim+.17,bo*.72+mancha*.28)*(.45+.55*smoothstep(.12,.75,cobre));
   esp=max(esp,smoothstep(.10,.60,vE.w*(.62+.55*bo+.35*(mancha-.5))));
   // cristinhas quebradas pelo vento e, no temporal, riscos de espuma arrastados por ele
   float vf=min(uVf,17.);
   esp=max(esp,smoothstep(.95-.024*vf,1.10-.024*vf,texture(uRuido,vec2(vQ.x*.012,vQ.y*.03)-dv*.012).r)*smoothstep(6.,12.,uVf)*smoothstep(.45,.75,bo)*(1.-.6*smoothstep(-120.,-60.,vQ.y))*.8);
-  if(uVf>9.){vec2 w=normalize(uVento+1e-4),rv=vec2(dot(vQ,vec2(-w.y,w.x))*.34,dot(vQ,w)*.022-uT*.012);esp=max(esp,smoothstep(.60,.86,texture(uRuido,rv).r*.7+bo*.3)*smoothstep(9.,16.,uVf)*.42);}
+  if(uVf>9.){vec2 w=normalize(uVento+1e-4),rv=vec2(dot(vQ,vec2(-w.y,w.x))*.95+(texture(uRuido,vQ*.013).r-.5)*.8,dot(vQ,w)*.030-uT*.012);esp=max(esp,smoothstep(.62,.84,texture(uRuido,rv).r*.6+bo*.4)*smoothstep(9.,16.,uVf)*.34);}
   // beira: lamina fina e linha de espuma na areia
   float pf=prof(vQ.y)+vP.y;
   esp=max(esp,smoothstep(.16,.02,pf)*smoothstep(.35,.62,bo));
   // relevo: a espuma velha e um filme fino; a da quebra tem gomos
-  vec2 w3=fq-vec2(0.,uT*.5);vec4 r3=texture(uRuido,w3*.11),r4=texture(uRuido,w3*.43+.2);float rugo=mix(.35,1.,vE.w);
+  vec2 w3=fq-vec2(0.,uT*.5);vec4 r3=texture(uRuido,w3*.11),r4=uLeve>.5?e1:texture(uRuido,w3*.43+.2);float rugo=mix(.35,1.,vE.w);
   vec3 ne=normalize(N+vec3(r3.r-.5+(r4.b-.5)*.8+(e2.g-e1.g)*.35,.25,r3.b-.5+(r4.r-.5)*.8+(e1.b-e2.b)*.3)*2.1*rugo);
   vec3 ambE=mix(vec3(dot(uAmb,vec3(.3,.5,.2))),uAmb,.5);
   vec3 ec=uEspumaCor*(ambE*(.82+.35*ne.y)+uSolCor*(max(dot(ne,uSol),0.)*.72+.07)+uNoite*(1.-uNuvens*.6)*vec3(.045,.055,.075))*(1.-.30*vE.z)*mix(.70+.38*bo,.50+.45*r3.r+.25*r4.b+.22*e1.g,vE.w);
@@ -281,7 +281,7 @@ void main(){
   float ao=clamp(corpo(p+N0*.07)/.07,0.,1.)*.55+.45;
   vec3 c0=b0*(uAmb*(.60+.40*N0.y)*ao+uSolCor*w*so*.95+uSolCor*(roupa?0.:.05)*smoothstep(-.4,.3,dot(N0,l))*vec3(1.,.45,.3));
   vec3 V=-rd,H=normalize(V+l);float fr=pow(1.-max(dot(N0,V),0.),5.);
-  c0+=uSolCor*so*pow(max(dot(N0,H),0.),42.)*.22*brilho+ceuBase(reflect(rd,N0))*(.03+.42*fr)*brilho*ao;
+  c0+=uSolCor*so*pow(max(dot(N0,H),0.),42.)*.09*brilho+ceuBase(reflect(rd,N0))*(.02+.25*fr)*brilho*ao;
   c0=nevoa(c0,p);vec4 cp=uVP*vec4(p,1.);gl_FragDepth=cp.z/cp.w*.5+.5;cor=vec4(tom(c0),a);
 }`;
 

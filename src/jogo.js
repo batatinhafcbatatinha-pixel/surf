@@ -22,11 +22,13 @@ const COR = {
 const NIVEL = { baixa: { nx: 150, nz: 270, esc: 0.62, det: 0, part: 500, chuva: 900 }, media: { nx: 220, nz: 380, esc: 0.8, det: 0, part: 900, chuva: 1800 }, alta: { nx: 400, nz: 640, esc: 1, det: 1, part: 2200, chuva: 4500 } };
 
 if (!gl.getExtension('EXT_color_buffer_float')) falha('Esta placa de vídeo não consegue calcular a forma da onda. Tente atualizar o driver ou o navegador.');
-const P = {};
-try {
-  P.forma = programa(gl, S.FORMA_V, S.FORMA_F, 'forma'); P.mar = programa(gl, S.MAR_V, S.MAR_F, 'mar'); P.ceu = programa(gl, S.CEU_V, S.CEU_F, 'ceu'); P.coisa = programa(gl, S.COISA_V, S.COISA_F, 'coisa');
-  P.corpo = programa(gl, S.CORPO_V, S.CORPO_F, 'corpo'); P.part = programa(gl, S.PART_V, S.PART_F, 'particula'); P.chuva = programa(gl, S.CHUVA_V, S.CHUVA_F, 'chuva'); P.fita = programa(gl, S.FITA_V, S.FITA_F, 'fita'); P.pos = programa(gl, S.CEU_V, S.POS_F, 'final');
-} catch (e) { falha(e.message); }
+// Um conjunto de programas por qualidade: detalhe e leveza viram constantes, e o compilador corta o que a qualidade nao usa
+const PROG = {}; let P = null;
+function programas(n) {
+  const { det } = NIVEL[n], leve = n === 'baixa' ? 1 : 0, f = t => t.replace(/uniform float ([^;]*);/g, (_, l) => { const r = l.split(',').filter(v => !['uDet', 'uLeve'].includes(v.trim())); return r.length ? `uniform float ${r.join(',')};` : ''; }).replace('precision highp float;', `precision highp float;const float uDet=${det}.,uLeve=${leve}.;`);
+  if (PROG[n]) return PROG[n]; const p = (v, g, nome) => programa(gl, f(v), f(g), nome);
+  try { return PROG[n] = Object.fromEntries(Object.entries({ forma: p(S.FORMA_V, S.FORMA_F, 'forma'), mar: p(S.MAR_V, S.MAR_F, 'mar'), ceu: p(S.CEU_V, S.CEU_F, 'ceu'), coisa: p(S.COISA_V, S.COISA_F, 'coisa'), corpo: p(S.CORPO_V, S.CORPO_F, 'corpo'), part: p(S.PART_V, S.PART_F, 'particula'), chuva: p(S.CHUVA_V, S.CHUVA_F, 'chuva'), fita: p(S.FITA_V, S.FITA_F, 'fita'), pos: p(S.CEU_V, S.POS_F, 'final') }).map(([k, pronto]) => [k, pronto()])); } catch (e) { falha(e.message); }
+}
 
 const texRuido = ruido(gl, gerador(5)), vazio = gl.createVertexArray();
 gl.activeTexture(gl.TEXTURE4); rendaEspuma(gl, gerador(9)); gl.activeTexture(gl.TEXTURE0); // fica presa na unidade 4
@@ -36,13 +38,13 @@ function objeto(dados, partes, dinamico) {
   gl.bindVertexArray(null); return { a, b, n: (dados.length ?? dados / 4) / (passo / 4) };
 }
 const gPrancha = objeto(malhaPrancha(), [3, 3, 4]), cenas = {};
-const cena = p => cenas[p] ||= objeto(new Float32Array(construir(p).v), [3, 3, 4]);
+const cena = p => { const k = nomeNivel === 'baixa' ? 'leve' : 'cheia'; return cenas[p + k] ||= objeto(new Float32Array(construir(p, k === 'leve').v), [3, 3, 4]); };
 const MAXP = 2200, dPart = new Float32Array(MAXP * 8), gPart = objeto(dPart, [4, 4], true), NF = 60, dFita = new Float32Array(NF * 6 * 8 * 2), gFita = objeto(dFita, [4, 4], true);
 
 // ---------- grade do mar e alvo de desenho ----------
 let nivel = NIVEL.baixa, nomeNivel = 'baixa', grade = null, alvo = null, escala = 0.62;
 function usarNivel(n) {
-  nomeNivel = n; nivel = NIVEL[n]; escala = nivel.esc; const { nx, nz } = nivel, w = Math.max(nx, nz), idx = new Uint32Array((nx - 1) * (nz - 1) * 6); let k = 0;
+  P = programas(n); nomeNivel = n; nivel = NIVEL[n]; escala = nivel.esc; const { nx, nz } = nivel, w = Math.max(nx, nz), idx = new Uint32Array((nx - 1) * (nz - 1) * 6); let k = 0;
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; idx[k++] = a; idx[k++] = a + nx; idx[k++] = a + 1; idx[k++] = a + 1; idx[k++] = a + nx; idx[k++] = a + nx + 1; }
   if (grade) { gl.deleteTexture(grade.t); gl.deleteBuffer(grade.i); gl.deleteVertexArray(grade.a); gl.deleteFramebuffer(grade.f); gl.deleteTexture(grade.ta); gl.deleteTexture(grade.tb); }
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST);
@@ -149,7 +151,7 @@ function camera(dt) {
   else { // rente a agua, atras e do lado da praia: a parede e que ocupa a tela
     const v = Math.hypot(s.vx, s.vz) || 1, H = Math.max(s.s.H || 1, 1), d0 = [s.vx / v, 0, s.vz / v], ex = r => 1 - Math.exp(-r * dt); cam.d = V.uni(V.mix(cam.d || d0, d0, ex(5))); const d = cam.d;
     const tubo = cam.tuboT = s.tubo > 0.25 ? 0.6 : Math.max(0, (cam.tuboT || 0) - dt), lado = Math.sign(s.vx || 1); // no tubo, filma da boca olhando para dentro
-    const quer = tubo > 0 ? Math.atan2(lado * 4.4, 2.5) : Math.atan2(-d[0] * 5.9, -d[2] * 2.3 + 3.9), raio = tubo > 0 ? 4.4 : 6.2 + 0.35 * H;
+    const quer = tubo > 0 ? Math.atan2(lado * 5, 1.2) : Math.atan2(-d[0] * 5.9, -d[2] * 2.3 + 3.9), raio = tubo > 0 ? 4.4 : 6.2 + 0.35 * H;
     if (!cam.pronta || cam.modo !== 'onda') { cam.ang = quer; cam.raio = raio; cam.sai = 0; } cam.modo = 'onda';
     cam.ang += Math.atan2(Math.sin(quer - cam.ang), Math.cos(quer - cam.ang)) * ex(tubo > 0 ? 3.2 : 2.1); cam.raio = mix(cam.raio, raio, ex(3));
     p = [s.x + Math.sin(cam.ang) * cam.raio, 0, s.z + Math.cos(cam.ang) * cam.raio];
