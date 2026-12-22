@@ -28,11 +28,11 @@ function mola(mem, nome, alvo, w, dt) {
 }
 
 export function pose(s, t, mem, mar, dt) {
-  const k1 = r => 1 - Math.exp(-r * dt), ar = s.modo === 'ar', caldo = s.modo === 'caldo';
+  const k1 = r => 1 - Math.exp(-r * dt), ar = s.modo === 'ar', caldo = s.modo === 'caldo', anda = s.modo === 'andando';
   // a prancha apoia em cinco pontos, nao em um: bico, rabeta, bordas e meio
   const F0 = [Math.sin(s.rumo), 0, Math.cos(s.rumo)], R0 = [-F0[2], 0, F0[0]], alt = (f, r) => mar.altura(s.x + F0[0] * f + R0[0] * r, s.z + F0[2] * f + R0[2] * r).y;
   let y = s.y, cima = s.s ? [s.s.nx, s.s.ny, s.s.nz] : [0, 1, 0];
-  if (!ar && !caldo && dt > 0) {
+  if (anda) cima = [0, 1, 0]; else if (!ar && !caldo && dt > 0) {
     const b = clamp(alt(0.75, 0), s.y - 0.7, s.y + 0.7), a = clamp(alt(-0.7, 0), s.y - 0.7, s.y + 0.7), e = clamp(alt(0, -0.24), s.y - 0.3, s.y + 0.3), d = clamp(alt(0, 0.24), s.y - 0.3, s.y + 0.3);
     y = Math.max(s.y, (a + b) / 2 - 0.02, (e + d) / 2) + 0.015;
     cima = V.uni(V.cru(V.uni([F0[0] * 1.45, b - a, F0[2] * 1.45]), V.uni([R0[0] * 0.48, d - e, R0[2] * 0.48]))); if (cima[1] < 0) cima = V.vez(cima, -1);
@@ -46,9 +46,15 @@ export function pose(s, t, mem, mar, dt) {
   let prancha = M.base(V.vez(R, -1), U, F, O);
   const reto = mix(0.42, 0.85, mem.tub || 0), Uc = V.uni(V.mix(U, [0, 1, 0], ar ? 0 : reto)), Rc = V.uni(V.cru(F, Uc)), Fc = V.cru(Uc, Rc);
   let Pc = ([r, u, f]) => [0, 1, 2].map(i => O[i] + Rc[i] * r + Uc[i] * u + Fc[i] * f);
-  let hip, pei, cab, latH, latP, olha, maoF, maoT, peF, peT, joelho = [1, 0.25, 0], cotF = [-0.5, -1, 0], cotT = [-0.5, -1, 0];
+  let hip, pei, cab, latH, latP, olha, maoF, maoT, peF, peT, joelho = [1, 0.25, 0], cotF = [-1, 0.12, -0.25], cotT = [-1, 0.12, 0.25]; // cotovelo para tras do peito, na altura da mao
 
-  if (s.modo === 'remando' || caldo) {
+  if (anda) { // de pe no raso, prancha debaixo do braco direito
+    const f = s.passada, n = mem.passo = mix(mem.passo || 0, clamp(Math.hypot(s.vx, s.vz) / 2, 0, 1), k1(6)), sn = Math.sin(f), cs = Math.cos(f);
+    prancha = M.base(U, R, F, P([0.33, 0.86, 0.10])); hip = [0, 0.87 - 0.025 * n * (1 - Math.cos(2 * f)) / 2, 0]; pei = [0, 1.28, 0.03 + 0.03 * n]; cab = [0, 1.54, 0.06 + 0.03 * n];
+    latH = [1, 0, 0.12 * n * sn]; latP = [1, 0, -0.10 * n * sn]; olha = [0, -0.06, 1]; joelho = [0, 0.1, 1];
+    peF = [0.09, 0.07 + 0.13 * n * Math.max(0, cs), 0.30 * n * sn]; peT = [-0.09, 0.07 + 0.13 * n * Math.max(0, -cs), -0.30 * n * sn];
+    maoF = [0.35, 0.80, 0.10]; maoT = [-0.27, 0.80, 0.05 + 0.26 * n * sn]; cotF = [0.5, 0, -1]; cotT = [-0.2, 0, -1]; Pc = P; mem.quadril = mem.peito = mem.cabeca = mem.maoF = mem.maoT = null;
+  } else if (s.modo === 'remando' || caldo) {
     if (caldo) {
       const g = t * 4.6, cs = Math.cos(g), sn = Math.sin(g), ox = s.x + 0.4 * Math.sin(t * 3), oy = s.y + 0.25, oz = s.z;
       P = ([r, u, f]) => { const a = u * cs - f * sn, b = u * sn + f * cs; return [ox + r + 0.25 * a, oy + a * 0.9, oz + b]; }; D = q => V.men(P(q), P([0, 0, 0]));
@@ -70,11 +76,11 @@ export function pose(s, t, mem, mar, dt) {
     let dp = [0.17 + 0.17 * a + 0.10 * dedo, 0.40 - 0.09 * a - 0.03 * dedo, 0.08 + 0.05 * a]; dp = pondera(dp, [0.25, 0.26, 0.20], tub); dp = pondera(dp, [0.24, 0.31, 0.04], voa); pei = V.mais(hip, dp);
     cab = V.mais(pei, pondera([0.05 + 0.05 * a, 0.235, 0.055], [0.10, 0.19, 0.10], tub));
     const tor = 0.28 + 0.55 * dedo - 0.45 * calc + 0.5 * topo * Math.sign(inc); latP = [Math.sin(tor), 0.10 * dedo - 0.12 * calc, Math.cos(tor)]; latH = [Math.sin(tor * 0.4), 0, Math.cos(tor * 0.4)]; olha = V.uni([0.35 + 0.8 * dedo - 0.9 * calc, -0.12, 1]);
-    maoF = V.mais(pei, [0.16, -0.05 - 0.08 * a, 0.53]); maoT = V.mais(pei, [-0.10, 0.06 + 0.05 * a, -0.55]);
-    maoF = pondera(maoF, V.mais(pei, [0.42, -0.30, 0.22]), dedo * 0.8); maoT = pondera(maoT, V.mais(pei, [-0.34, 0.24, -0.38]), dedo); // na borda da frente a mao procura a agua
-    maoF = pondera(maoF, V.mais(pei, [0.05, 0.16, 0.50]), calc); maoT = pondera(maoT, V.mais(pei, [-0.42, -0.26, -0.30]), calc);
-    maoF = pondera(maoF, V.mais(pei, [0.10, -0.06, 0.54]), tub); maoT = pondera(maoT, V.mais(pei, [parede * 0.50, 0.02, -0.26]), tub); // no tubo, a mao de tras risca a parede
-    maoF = pondera(maoF, V.mais(pei, [0.05, 0.34, 0.42]), voa); maoT = pondera(maoT, [0.25, 0.07, -0.02], voa); // aereo segurando a borda
+    maoF = V.mais(pei, [0.24, -0.13 - 0.05 * a, 0.61]); maoT = V.mais(pei, [0.10, -0.08 - 0.04 * a, -0.62]); // bracos abertos e quase esticados, maos um pouco abaixo do ombro
+    maoF = pondera(maoF, V.mais(pei, [0.42, -0.30, 0.22]), dedo * 0.8); maoT = pondera(maoT, V.mais(pei, [-0.20, 0.04, -0.58]), dedo); // na borda da frente a mao procura a agua
+    maoF = pondera(maoF, V.mais(pei, [0.20, -0.02, 0.60]), calc); maoT = pondera(maoT, V.mais(pei, [-0.42, -0.26, -0.30]), calc);
+    maoF = pondera(maoF, V.mais(pei, [0.16, -0.10, 0.62]), tub); maoT = pondera(maoT, V.mais(pei, [parede * 0.50, 0.02, -0.26]), tub); // no tubo, a mao de tras risca a parede
+    maoF = pondera(maoF, V.mais(pei, [0.14, 0.10, 0.60]), voa); maoT = pondera(maoT, [0.25, 0.07, -0.02], voa); // aereo segurando a borda
     if (s.teto > 0) { const vao = Math.max(0.5, s.teto - s.y - 0.12), f = mem.aperta = mix(mem.aperta ?? 1, clamp(vao / (cab[1] + 0.16), 0.55, 1), k1(9)); for (const q of [hip, pei, cab, maoF, maoT]) q[1] *= f; } else mem.aperta = 1;
     // o corpo sente a aceleracao: freia, o tronco vai para a frente
     const vel = [s.vx, 0, s.vz], ac = mem.vel && dt > 0 ? V.vez(V.men(vel, mem.vel), 1 / Math.max(dt, 0.008)) : [0, 0, 0]; mem.vel = vel; mem.ac = V.mix(mem.ac || ac, ac, k1(6));
@@ -82,7 +88,7 @@ export function pose(s, t, mem, mar, dt) {
     hip = mola(mem, 'quadril', hip, 15, dt); pei = mola(mem, 'peito', pei, 12, dt); cab = mola(mem, 'cabeca', cab, 11, dt); maoF = mola(mem, 'maoF', maoF, 8, dt); maoT = mola(mem, 'maoT', maoT, 7.5, dt);
     peF = [0.0, 0.055, 0.36]; peT = [-0.02, 0.055, -0.50]; joelho = [1, 0.2, 0];
   }
-  if (s.modo === 'remando' || caldo) mem.levanta = 0;
+  if (s.modo === 'remando' || caldo || anda) mem.levanta = 0;
 
   // dentro do tubo, nenhuma parte do corpo atravessa a agua de cima
   const cabe = (q, raio) => { if (!(s.teto > 0) || s.modo !== 'surfando') return q; const c = mar.altura(q[0], q[2]), t = mar.teto(q[0], q[2], c.q, c.y, s.s.H) || s.teto; return [q[0], Math.max(Math.min(q[1], t - raio), c.y + raio + 0.08), q[2]]; };
@@ -93,7 +99,7 @@ export function pose(s, t, mem, mar, dt) {
   const dJ = D(joelho), pernas = [[peF, 1], [peT, -1]].map(([pe, d]) => { const a = V.mais(h, V.vez(LH, d * 0.085)), t = V.mais(P(pe), s.modo === 'surfando' || ar ? V.vez(U, 0.045) : [0, 0, 0]); return [a, dobra(a, t, 0.43, 0.42, V.mais(dJ, V.vez(F, d * (s.modo === 'surfando' || ar ? 0.40 : 0)))), t]; });
   const bracos = [[maoF, 1, cotF], [maoT, -1, cotT]].map(([mao, d, cot]) => { const a = V.mais(V.mais(p, V.vez(LP, d * 0.185)), V.vez(eixo, 0.055)); let m = cabe(Pc(mao), 0.08); const v = V.men(m, a), l = Math.hypot(...v); if (l > 0.53) m = V.mais(a, V.vez(v, 0.53 / l)); return [a, dobra(a, m, 0.285, 0.26, D(cot)), m]; });
   for (const [a, j] of pernas) oss(a, j, 0.088, 0.054); for (const [, j, t] of pernas) oss(j, t, 0.053, 0.034);
-  const emPe = s.modo === 'surfando' || ar; for (const [, j, t] of pernas) { const dir = emPe ? V.uni(V.mais(R, V.vez(F, 0.25))) : V.uni(V.mais(V.men(t, j), V.vez(U, -0.2))); oss(V.mais(t, V.vez(dir, emPe ? -0.055 : 0)), V.mais(t, V.vez(dir, 0.15)), 0.036, 0.024); }
+  const emPe = s.modo === 'surfando' || ar; for (const [, j, t] of pernas) { const dir = anda ? F : emPe ? V.uni(V.mais(R, V.vez(F, 0.25))) : V.uni(V.mais(V.men(t, j), V.vez(U, -0.2))); oss(V.mais(t, V.vez(dir, emPe ? -0.055 : 0)), V.mais(t, V.vez(dir, 0.15)), 0.036, 0.024); }
   for (const [a, c] of bracos) oss(a, c, 0.056, 0.040); for (const [, c, m] of bracos) oss(c, m, 0.040, 0.026);
   for (const [, c, m] of bracos) { const d = V.uni(V.men(m, c)); oss(m, V.mais(m, V.vez(d, 0.105)), 0.030, 0.020); }
   const eF = [prancha[8], prancha[9], prancha[10]], eO = [prancha[12], prancha[13], prancha[14]]; oss(V.mais(eO, V.vez(eF, 0.72)), V.mais(eO, V.vez(eF, -0.78)), 0.12, 0.17);
