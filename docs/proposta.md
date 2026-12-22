@@ -11,14 +11,23 @@
 
 ## Medido no notebook (Intel HD, i5-4210U)
 
-- Qualidade leve, janela de 1350 × 673: 34 quadros por segundo (mediana), com a imagem desenhada a 45% do tamanho.
+- Qualidade leve, janela de 1350 × 673: 30 quadros por segundo (mediana), com a imagem desenhada a 45% do tamanho. Antes da auditoria eram 35, medidos no mesmo dia. Havia outro programa pesado aberto nas duas medições.
 - Qualidade alta: desenha sem erro, mas é para o desktop. Velocidade lá ainda não medida.
+- Tempo dentro da espuma, com o piloto automático: cerca de 26% em Torres e de 39% a 61% em Cidreira. Uma onda dura de 4 a 21 s.
+- Tubos de 0,3 a 1,2 s, raros, mais em Torres.
+
+## Auditoria contra o vídeo
+
+Um segundo agente comparou o jogo com a referência e listou 19 pontos. Feito: câmera, tubo, luz e corpo do surfista, apoio da prancha, espuma, respingos, ritmo da onda, lábio, cores, brilho, esteira, sombra, nuvens, Torres, borrão, temporal, horizonte e noite.
+
+Ficou de fora, por contrariar as praias: onda gigante e água turquesa.
 
 ## Falta
 
 - Jogar e medir no desktop; ajustar a sensação da prancha com alguém jogando.
 - Ouvir o som: ele foi escrito, mas ninguém ouviu ainda.
-- Surfista mais realista. Hoje o corpo é de formas simples, abaixo do vídeo de referência.
-- Dentro do tubo, o lábio às vezes tapa a câmera.
-- Corridas longas demais para as praias (até uns 30 s em dia comum).
+- Cidreira em mar pequeno ainda passa 61% do tempo na espuma; a meta era 40%.
+- Banhistas ainda são blocos simples. O surfista não tem dedos nem rosto detalhado.
+- Nuvens com volume de verdade, só para placa forte. As de hoje são uma aproximação plana.
+- Respingos ainda cortam seco quando encostam na água.
 - Medidas oficiais do fundo do mar e da plataforma de Cidreira. Os valores usados são estimativas pelas imagens.
