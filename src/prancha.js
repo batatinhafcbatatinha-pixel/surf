@@ -122,8 +122,8 @@ export class Prancha {
       this.vx = ao * fx + la * fz; this.vz = ao * fz - la * fx + uz;
       this.mover(dt, ax, az); this.cerca(); this.assentar(dt, true, 0.75 * this.fundo);
       // a onda pegou a prancha: levanta
-      const paraPraia = fz > 0.3, desce = s.onda && s.d > 0 && s.b > -9 && (s.b < 1.05 ? s.nz > 0.17 : s.nz > 0.10); // na espuma tambem da para levantar
-      if (rema > 0.2 && paraPraia && desce && this.fundo < 0.3 && this.vz > s.onda.c * (s.b < 1.05 ? 0.52 : 0.42) && s.H > 0.35) { this.vz = Math.max(this.vz, s.onda.c * 0.98); this.comecar(); }
+      const paraPraia = fz > 0.3, desce = s.onda && s.d > 0 && s.b > -9 && (s.b < 1.05 ? s.nz > 0.14 : s.nz > 0.10); // na espuma tambem da para levantar
+      if (rema > 0.2 && paraPraia && desce && this.z - curva(this.x) < -10.5 && this.fundo < 0.3 && this.vz > s.onda.c * (s.b < 1.05 ? 0.52 : 0.42) && s.H > 0.35) { this.vz = Math.max(this.vz, s.onda.c * 0.98); this.comecar(); }
       const zr = this.z - curva(this.x); if (zr > -9) this.precisaVoltar = true;
       if ((zr > -11 || this.z < -1000) && s.y - this.chao(this.x, this.z) < (this.z < -1000 ? 0.6 : 0.8)) { this.modo = 'andando'; this.tempo = 0; }
       return;
