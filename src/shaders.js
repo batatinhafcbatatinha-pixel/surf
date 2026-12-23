@@ -58,7 +58,8 @@ Pt ponto(float x,float q){
     float rastro=smoothstep(.9,1.3,b-idade/k2.w)*exp(-idade/4.0)*smoothstep(1.4*H+.5,.4*H,d);
     float frente=post*smoothstep(-2.6*H-1.,-.3*H,d)*smoothstep(2.1*H+.4,1.1*H,d);
     r.branco=max(r.branco,frente);
-    r.espuma=max(r.espuma,max(rastro*.95,max(frente,ponta*smoothstep(.25,.8,b)*(1.-post)*.9)));
+    float nasce=e*smoothstep(.45,1.,b)*(1.-post)*smoothstep(-.6*wf,.15*wf,d)*(.55+.45*smoothstep(.6,1.,b)); // a crista ja espuma quando comeca a quebrar
+    r.espuma=max(r.espuma,max(max(rastro*.95,nasce*.85),max(frente,ponta*smoothstep(.25,.8,b)*(1.-post)*.9)));
     r.crista=max(r.crista,e*arma*(1.-post)*smoothstep(.25,.9,e));
     r.sombra=max(r.sombra,arma*(1.-post)*smoothstep(0.,1.1*wf,d)*smoothstep(3.2*wf,1.2*wf,d)*(.35+.65*smoothstep(-.3,.6,b)));
   }
