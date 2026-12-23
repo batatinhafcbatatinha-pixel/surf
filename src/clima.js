@@ -12,7 +12,7 @@ export const TEMPOS = {
 };
 // O temporal chega escurecendo e vai embora com chuva mansa.
 const DEPOIS = { sol: ['sol', 'nuvens', 'cerracao'], nuvens: ['sol', 'nublado', 'nuvens', 'temporal'], nublado: ['nuvens', 'chuva', 'temporal', 'nublado'], chuva: ['nublado', 'temporal', 'nuvens'], temporal: ['chuva', 'nublado'], cerracao: ['sol', 'nuvens'] };
-const DIA = 1080; // um dia inteiro do jogo dura 18 minutos
+const DIA = 4320; // um dia inteiro do jogo dura 72 minutos: uma hora passa em 3 minutos
 const v3 = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
 
 export class Clima {
