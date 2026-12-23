@@ -424,8 +424,8 @@ function mexe(e) { const r = alav.getBoundingClientRect(), x = (e.clientX - r.le
 for (const k of ['pointerup', 'pointercancel']) alav.addEventListener(k, () => { dedo = null; pino.style.transform = ''; });
 $('saltar').addEventListener('pointerdown', () => dedoPulo = true); for (const k of ['pointerup', 'pointercancel']) $('saltar').addEventListener(k, () => dedoPulo = false);
 $('deitar').addEventListener('pointerdown', () => dedoDeita = true); for (const k of ['pointerup', 'pointercancel']) $('deitar').addEventListener(k, () => dedoDeita = false);
-$('camera').onclick = () => trocarCamera(camModo === 0 ? 1 : 0); $('pico').onclick = () => irAoPico();
-$('angulo').onclick = () => trocarCamera(camModo < 2 || camModo === 4 ? 2 : camModo + 1); $('praia').onclick = () => { if (jogando && !pausado) ir('areia'); };
+$('camera').onclick = () => trocarCamera((camModo + 1) % 5); // um botao so: atras, livre, da onda, da areia, de frente
+$('pPico').onclick = () => { pausar(false); irAoPico(); }; $('pAreia').onclick = () => { pausar(false); if (jogando) ir('areia'); }; $('pIlha').onclick = () => { pausar(false); if (jogando && praia === 'torres') ir('ilha'); };
 function ir(onde) { visita = onde; surf.fim('saiu'); surf.ultima = null; reposicionar(); }
 function irAoPico() { ir(''); }
 
@@ -470,7 +470,7 @@ function abrirGuia(v) { guiaAberta = v; try { localStorage.setItem('guia', v ? '
 function guia(ja) {
   const m = surf.modo === 'ar' ? 'surfando' : surf.modo, k = m + camModo + guiaAberta; if (k === guiaAntes && !ja) return; guiaAntes = k;
   $('guiaAbre').setAttribute('aria-expanded', guiaAberta); $('guiaLista').hidden = !guiaAberta; $('trocaCam').textContent = `Câmera: ${CAMERAS[camModo].toLowerCase()}`;
-  document.body.dataset.modo = m; $('saltar').textContent = m === 'surfando' ? 'Saltar' : 'Furar'; $('camera').textContent = camModo === 0 ? 'Câmera livre' : 'Câmera atrás';
+  document.body.dataset.modo = m; $('saltar').textContent = m === 'surfando' ? 'Saltar' : 'Furar'; $('camera').textContent = 'Câmera'; $('pIlha').hidden = praia !== 'torres';
   const l = temDedo() ? [...TOQUE[m], ...(camModo === 1 ? [null, ['Arrastar', 'Girar a câmera'], ['Pinça', 'Aproximar']] : [])] : [...(camModo && SOLTA[m] || GUIA[m]), null, ['C', camModo === 0 ? 'Câmera livre' : 'Câmera atrás'], ...(camModo === 1 ? [['Clique e mouse', 'Girar a câmera'], ['Roda', 'Aproximar']] : []), ['V', 'Ângulos de filmagem'], ['R', 'Ir para o pico'], ['B', 'Ir para a beira da praia'], ...(praia === 'torres' ? [['I', 'Ir para a Ilha dos Lobos']] : []), ['H', 'Esconder este guia'], ['Esc', 'Pausar']];
   $('guiaLista').replaceChildren(...l.map(i => { const e = document.createElement('li'); if (!i) { e.className = 'risco'; return e; } const b = document.createElement('kbd'), x = document.createElement('span'); b.textContent = i[0]; x.textContent = i[1]; e.append(b, x); return e; }));
 }
@@ -481,7 +481,8 @@ function painel(dt) {
   if (surf.ultima) { const u = surf.ultima; surf.ultima = null; if (jogando && u.tempo > 1.2) resultado(u); }
   if (fimT > 0 && (fimT -= dt) <= 0) $('fim').hidden = true;
   tela2 -= dt; if (tela2 > 0 || !jogando) return; tela2 = 0.12; const v = surf.volta, c = clima, hh = Math.floor(c.hora), mm = Math.floor((c.hora % 1) * 60);
-  $('boletim').innerHTML = `<b>${PRAIAS[praia].nome}</b>${String(hh).padStart(2, '0')}h${String(mm).padStart(2, '0')}, ${c.nome === 'Sol' && (c.hora < 5.6 || c.hora > 19.4) ? 'céu limpo' : c.nome.toLowerCase()}<br>Ondas de ${num(mar.cenario.altura_quebra_estimada_m)} m a cada ${Math.round(mar.cenario.periodo_s)} s<br>Vento ${CARD[Math.round(c.ventoDe / 45) % 8]} ${Math.round(c.ventoMs * 3.6)} km/h`;
+  const ceu = c.nome === 'Sol' && (c.hora < 5.6 || c.hora > 19.4) ? 'céu limpo' : c.nome.toLowerCase(), hora = `${String(hh).padStart(2, '0')}h${String(mm).padStart(2, '0')}`;
+  if (temDedo()) $('boletim').innerHTML = `<b>${PRAIAS[praia].nome}</b>${hora} · ${ceu} · ondas de ${num(mar.cenario.altura_quebra_estimada_m)} m`; else $('boletim').innerHTML = `<b>${PRAIAS[praia].nome}</b>${hora}, ${ceu}<br>Ondas de ${num(mar.cenario.altura_quebra_estimada_m)} m a cada ${Math.round(mar.cenario.periodo_s)} s<br>Vento ${CARD[Math.round(c.ventoDe / 45) % 8]} ${Math.round(c.ventoMs * 3.6)} km/h`;
   $('onda').classList.toggle('ver', !!v); if (v) { $('pontos').textContent = Math.round(v.pontos); $('veloc').textContent = `${Math.round(surf.veloc * 3.6)} km/h`; $('equilibrio').firstElementChild.style.transform = `scaleX(${surf.equilibrio})`; $('equilibrio').classList.toggle('fraco', surf.equilibrio < 0.4); }
   let d = ''; if (surf.modo === 'remando') {
     const zl = surf.z - curva(surf.x), vem = mar.ondas.filter(o => o.z < zl).sort((a, b) => b.z - a.z), o = vem[0], f = o ? (zl - o.z) / o.c : 99, dd = o ? zl - o.zq : 0;

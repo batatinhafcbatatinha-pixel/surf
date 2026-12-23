@@ -58,10 +58,18 @@
 
 <section id="pausa" hidden>
   <h2>Pausado</h2>
-  <button id="voltar">Voltar para a água</button>
-  <button id="som">Som ligado</button>
-  <button id="sair">Trocar de praia</button>
+  <div class="col">
+    <button id="voltar">Voltar para a água</button>
+    <button id="som">Som ligado</button>
+    <button id="sair">Trocar de praia</button>
+  </div>
+  <div class="col">
+    <button id="pPico">Ir ao pico</button>
+    <button id="pAreia">Ir para a areia</button>
+    <button id="pIlha">Ir para a Ilha dos Lobos</button>
   <label class="ajustePausa">Velocidade do nado<select id="nadoPausa"><option value="0.75">Lenta</option><option value="1">Normal</option><option value="1.4">Rápida</option><option value="2">Muito rápida</option><option value="3">Turbo</option></select></label>
+  </div>
+  <p class="ajudaToque">Alavanca: remar, andar e virar. Furar passa por baixo da onda; em pé vira Saltar. Deitar sai da onda. Câmera troca o ângulo.</p>
   <table>
     <tr><th>W ou ↑</th><td>Remar ou andar. Em pé na onda: acelerar</td></tr>
     <tr><th>A D ou ← →</th><td>Virar</td></tr>
@@ -82,7 +90,7 @@
   <div id="alavanca"><i></i></div>
   <button id="saltar">Furar</button>
   <button id="deitar">Deitar</button>
-  <div class="lado"><button id="camera">Câmera livre</button><button id="angulo">Ângulo</button><button id="pico">Ir ao pico</button><button id="praia">Areia</button></div>
+  <div class="lado"><button id="camera">Câmera</button></div>
 </div>
 <p id="gire">Vire o celular de lado</p>
 <p id="erro" hidden></p>

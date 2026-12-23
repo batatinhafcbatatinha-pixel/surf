@@ -78,3 +78,13 @@ body.dedo #pausa table { display: none; }
 @media (max-height: 400px) and (min-width: 560px) { #inicio { gap: 6px 18px; padding-top: 8px; padding-bottom: 8px; } .ajustes { gap: 4px 14px; } .ajustes label { font-size: 12px; } .ajustes select { font-size: 16px; padding: 2px 0; } #entrar { padding: 8px; font-size: 20px; } }
 body[data-modo=surfando] #boletim, body[data-modo=surfando] .lado, body[data-modo=ar] #boletim, body[data-modo=ar] .lado { opacity: 0; pointer-events: none; transition: opacity .4s; } /* tela limpa enquanto surfa */
 #boletim, .lado { transition: opacity .4s; }
+/* celular: tela enxuta. Guia fora da tela (a pausa explica os controles), um botao de camera, atalhos na pausa */
+body.dedo #guia { display: none; }
+.ajudaToque { display: none; font-size: 15px; line-height: 1.3; padding-top: 10px; } body.dedo .ajudaToque { display: block; }
+#pausa .col { display: grid; }
+@media (max-height: 500px) {
+  #pausa { width: min(760px, 94vw); display: grid; grid-template-columns: 1fr 1fr; column-gap: 30px; align-items: start; padding: 12px 22px 14px; border-top-width: 8px; max-height: 96vh; }
+  #pausa h2, #pausa table, #pausa .ajudaToque { grid-column: 1 / -1; } #pausa h2 { font-size: 26px; margin-bottom: 2px; }
+  #pausa button { font-size: 19px; padding: 7px 0; } .ajustePausa { padding: 4px 0; } .ajustePausa select { font-size: 19px; }
+  .ajudaToque { font-size: 13px; padding-top: 6px; }
+}
