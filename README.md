@@ -27,19 +27,21 @@ Abra http://localhost:5173. A primeira abertura demora mais, porque a placa de v
 | Q | | Deitar na prancha e sair da onda |
 | C | Câmera atrás do surfista ou livre (clique na tela e mexa o mouse; a roda aproxima) | igual |
 | V | Ângulos de filmagem | igual |
-| R / H / Esc | Ir para o pico / guia de botões / pausa | igual |
+| R / H / Esc ou P | Ir para o pico / guia de botões / pausa | igual |
 | B | Ir para a beira da praia | igual |
 | I | Em Torres, ir para a Ilha dos Lobos | igual |
 
 O jogo não muda o surfista de lugar sozinho: depois de um caldo ou de chegar à areia, dá para voltar remando e andando, ou apertar R.
 
-No celular, jogue com a tela deitada: alavanca à esquerda, Furar ou Saltar, Deitar, câmera e Ir ao pico à direita. Com a câmera livre, arraste para girar e use a pinça para aproximar.
+No celular, jogue com a tela deitada: alavanca à esquerda; Furar, Deitar e Câmera à direita. Em pé na onda, Furar vira Saltar, que funciona na metade de cima da parede. O botão Câmera alterna os ângulos (atrás, livre, da onda, da areia e de frente); com a câmera livre, arraste para girar e use a pinça para aproximar. Ir ao pico, Ir para a areia e a Ilha dos Lobos ficam no menu de pausa (II).
+
+As dicas embaixo da tela avisam quando remar: elas olham como a próxima onda vai estar quando chegar até você e pedem para chegar mais perto da praia ou ir para o fundo quando for o caso. Em **Velocidade do nado**, na tela inicial e na pausa, dá para remar mais rápido, de Lenta a Turbo.
 
 As **guaritas de salva-vidas**, os quiosques e o aluguel de cadeiras seguem fotos das duas praias. Na Guarita, o lugar da guarita e do quiosque veio do Street View; os outros lugares são aproximados.
 
-**Gente na praia** vai de Ninguém a Carnaval. Quanto mais cheia, mais pesa: em computador fraco, use Pouca ou Média. Cada praia lota do seu jeito, a partir de fotos de Carnaval e Ano-Novo: fileiras de guarda-sol alugado em Camboriú, Joaquina e Capão, tendas sanfonadas em Capão, barracas de praia no RS, gente concentrada perto do centro na Ferrugem e no Rosa. Tem vôlei, frescobol, altinha, bocha, crianças de boia e de pranchinha, e ambulantes de picolé, sorvete, churipan, queijo coalho, castanha, canga e chapéu. O som da praia muda com o que está perto: conversa, pagode numa caixinha de som e a batida da bola.
+**Gente na praia** vai de Ninguém a Carnaval. Quanto mais cheia, mais pesa. A quantidade também acompanha a Imagem: na Leve aparece cerca de um terço das pessoas e na Média pouco mais da metade, e a Automática tira gente sozinha se o jogo ficar lento. Cada praia lota do seu jeito, a partir de fotos de Carnaval e Ano-Novo: fileiras de guarda-sol alugado em Camboriú, Joaquina e Capão, tendas sanfonadas em Capão, barracas de praia no RS, gente concentrada perto do centro na Ferrugem e no Rosa. Tem vôlei, frescobol, altinha, bocha, crianças de boia e de pranchinha, e ambulantes de picolé, sorvete, churipan, queijo coalho, castanha, canga e chapéu. O som da praia muda com o que está perto: conversa, pagode numa caixinha de som e a batida da bola.
 
-Em Torres, a **Ilha dos Lobos** fica no lugar e no tamanho reais (OpenStreetMap), a cerca de 3 km da Guarita. Dá para ir remando, em uns 27 minutos, ou escolher "Começar em" na tela inicial. Os lobos-marinhos variam de quantidade a cada partida. No jogo dá para subir nas pedras e chegar perto deles; na vida real, o desembarque é proibido.
+Em Torres, a **Ilha dos Lobos** fica no lugar e no tamanho reais (OpenStreetMap), a cerca de 3 km da Guarita. Dá para ir remando (uns 27 minutos na velocidade normal, menos com a Velocidade do nado mais alta), ir pela pausa, ou escolher "Começar em" na tela inicial. Os lobos-marinhos variam de quantidade a cada partida. No jogo dá para subir nas pedras e chegar perto deles; na vida real, o desembarque é proibido.
 
 Também aceita controle. Mar, tempo e hora são sorteados, ou escolhidos na tela inicial. Em **Imagem**, "Automática" escolhe pela placa de vídeo.
 
@@ -67,7 +69,7 @@ WebGL2 e JavaScript puros, sem biblioteca e sem etapa de compilação.
 | `ferramentas/corpo.py` | Gera `dados/corpo.bin`, `dados/pele.*` e os cabelos a partir do MakeHuman |
 | `ferramentas/gente3d.py` | Dá esqueleto aos banhistas com textura e gera `dados/gente3d.bin` |
 | `src/shaders.js`, `src/gl.js` | Desenho |
-| `src/som.js` | Som gerado na hora |
+| `src/som.js`, `sons/` | Som: ondas e bolas gravadas; vozes, pagode, vento e chuva gerados na hora |
 | `src/jogo.js` | Junta tudo: câmera, comandos, telas, qualidade |
 
 ## Testar
@@ -78,7 +80,7 @@ WebGL2 e JavaScript puros, sem biblioteca e sem etapa de compilação.
 
 ## Créditos
 
-Os corpos das pessoas partem do [MakeHuman](https://github.com/makehumancommunity/makehuman) (dados em domínio público, CC0). As peles e os cabelos de perto também são do acervo CC0 do MakeHuman, obtidos pelo [HumanGen Web](https://github.com/NastyFFM/HumanGenWeb). Cinco banhistas com textura (`dados/gente3d.*` e `dados/gente_*.jpg`) foram gerados por IA com a [Tripo](https://www.tripo3d.ai); não retratam pessoas reais, e a licença deles para uso comercial ainda precisa ser confirmada. A posição e o contorno da ilha, a beira das praias novas, os prédios de Camboriú e as guaritas de Capão vêm do [OpenStreetMap](https://www.openstreetmap.org/copyright), © colaboradores do OpenStreetMap. O relevo dos morros vem dos [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) da AWS (SRTM e outras fontes públicas).
+Os corpos das pessoas partem do [MakeHuman](https://github.com/makehumancommunity/makehuman) (dados em domínio público, CC0). As peles e os cabelos de perto também são do acervo CC0 do MakeHuman, obtidos pelo [HumanGen Web](https://github.com/NastyFFM/HumanGenWeb). Cinco banhistas com textura (`dados/gente3d.*` e `dados/gente_*.jpg`) foram gerados por IA com a [Tripo](https://www.tripo3d.ai); não retratam pessoas reais, e a licença deles para uso comercial ainda precisa ser confirmada. A posição e o contorno da ilha, a beira das praias novas, os prédios de Camboriú e as guaritas de Capão vêm do [OpenStreetMap](https://www.openstreetmap.org/copyright), © colaboradores do OpenStreetMap. Os sons de onda e de bola são gravações CC0 do [OpenGameArt](https://opengameart.org) (lista em [sons/LEIAME.md](sons/LEIAME.md)). O relevo dos morros vem dos [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) da AWS (SRTM e outras fontes públicas).
 
 ## Documentos
 
