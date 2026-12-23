@@ -36,7 +36,7 @@ h1 { font-size: clamp(58px, 13vh, 104px); line-height: .82; font-weight: 700; fo
 kbd { font: inherit; font-size: 14px; font-weight: 700; line-height: 1.25; background: var(--cal); color: var(--preto); padding: 1px 6px 0; text-shadow: none; white-space: nowrap; }
 
 #fim, #pausa { background: var(--cal); color: var(--preto); border-top: 12px solid var(--vermelho); padding: 20px 24px 22px; }
-#fim { right: 22px; bottom: 22px; width: 290px; } h2 { font-size: 34px; line-height: 1; margin-bottom: 12px; }
+#fim { right: 22px; bottom: 22px; width: 290px; } body:has(#fim:not([hidden])) #guia { visibility: hidden; } /* o cartao de pontos nao fica por cima do guia */ h2 { font-size: 34px; line-height: 1; margin-bottom: 12px; }
 dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 14px; font-size: 18px; } dd { text-align: right; font-weight: 700; }
 #pausa { z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 94vw); max-height: 94vh; overflow: auto; }
 #pausa button { display: block; width: 100%; text-align: left; font-size: 22px; padding: 10px 0; border-bottom: 2px solid var(--preto); } #pausa button:hover { color: var(--vermelho); }
