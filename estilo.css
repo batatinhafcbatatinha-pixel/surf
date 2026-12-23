@@ -76,3 +76,5 @@ body.dedo #pausa table { display: none; }
 #entrar:disabled { background: #77736a; cursor: default; }
 
 @media (max-height: 400px) and (min-width: 560px) { #inicio { gap: 6px 18px; padding-top: 8px; padding-bottom: 8px; } .ajustes { gap: 4px 14px; } .ajustes label { font-size: 12px; } .ajustes select { font-size: 16px; padding: 2px 0; } #entrar { padding: 8px; font-size: 20px; } }
+body[data-modo=surfando] #boletim, body[data-modo=surfando] .lado, body[data-modo=ar] #boletim, body[data-modo=ar] .lado { opacity: 0; pointer-events: none; transition: opacity .4s; } /* tela limpa enquanto surfa */
+#boletim, .lado { transition: opacity .4s; }
