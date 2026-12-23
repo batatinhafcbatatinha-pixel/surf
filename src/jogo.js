@@ -13,7 +13,9 @@ import { malhaPrancha, pose, Cordinha, VERT_CORDA } from './surfista.js';
 import { DADOS, PESSOAS, PERTO, PELE_DE, carregarCorpo, carregarPessoas, carregarPerto, esqueleto, mistura } from './gente.js';
 
 const $ = id => document.getElementById(id), url = new URLSearchParams(location.search);
-const [CENARIOS] = await Promise.all([fetch('dados/cenarios.json').then(r => r.json()), carregarLugares(), carregarCorpo(), carregarPessoas(), carregarPerto()]);
+let feitos = 0; const conta = pr => pr.then(r => { feitos++; const e = document.getElementById('entrar'); if (e?.disabled) e.textContent = `Preparando o mar ${feitos} de 5`; return r; });
+const [CENARIOS] = await Promise.all([fetch('dados/cenarios.json').then(r => r.json()), carregarLugares(), carregarCorpo(), carregarPessoas(), carregarPerto()].map(conta));
+$('entrar').textContent = 'Montando a praia';
 const tela = $('tela'), gl = tela.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
 const falha = t => { $('erro').hidden = false; $('erro').textContent = t; throw new Error(t); };
 if (!gl) falha('Este navegador não tem WebGL2. Atualize o Chrome ou o Edge e ligue a aceleração de hardware.');
@@ -59,6 +61,7 @@ const cena = p => { const k = nomeNivel === 'baixa' ? 'leve' : 'cheia'; return c
 const MAXP = 2200, dPart = new Float32Array(MAXP * 8), gPart = objeto(dPart, [4, 4], true), NF = 60, dFita = new Float32Array(NF * 6 * 8 * 2), gFita = objeto(dFita, [4, 4], true);
 
 // ---------- grade do mar e alvo de desenho ----------
+const POR_NIVEL = { baixa: 0.3, media: 0.55, alta: 1 }; let cortaGente = 1;
 let nivel = NIVEL.baixa, nomeNivel = 'baixa', grade = null, alvo = null, escala = 0.62;
 function usarNivel(n) {
   P = programas(n); nomeNivel = n; nivel = NIVEL[n]; escala = nivel.esc; const { nx, nz } = nivel, w = Math.max(nx, nz), idx = new Uint32Array((nx - 1) * (nz - 1) * 6); let k = 0;
@@ -296,7 +299,7 @@ function montarGente() {
     multi = { pessoas, cabelos, malhas, sa, sb, corpos: DADOS.povo.map(k => { const J = DADOS.juntas[ref[k[0]]]; return { uCorpo: [J.pescoco[1] + 0.005, J.seio[1], J.seio[0], J.coxaR[1]], uOlhoM: V.mix(J.olhoR, J.olhoL, 0.5), uOlhoR: [J.olhoR[0], J.olhoR[1], J.olhoR[2], J.raio] }; }) };
   }
   if (praiaCheia?.mov) { gl.deleteVertexArray(praiaCheia.mov.a); gl.deleteBuffer(praiaCheia.mov.b); }
-  const q = povo(praia, DENSIDADES[dens]), mv = moveis(praia, q.tendas); praiaCheia = { ...q, trechos: mv.trechos, mov: mv.v.length ? objeto(new Float32Array(mv.v), [3, 3, 4]) : null };
+  const q = povo(praia, DENSIDADES[dens] * POR_NIVEL[nomeNivel] * cortaGente), mv = moveis(praia, q.tendas); praiaCheia = { ...q, trechos: mv.trechos, mov: mv.v.length ? objeto(new Float32Array(mv.v), [3, 3, 4]) : null };
 }
 // a praia esvazia de noite, na chuva e no temporal
 const quantoOcupa = () => clamp((1 - clima.noite) * (1 - 1.05 * suave(0.1, 0.6, clima.v.chuva)) * (1 - 0.45 * suave(0.55, 0.95, clima.v.nuvens)), 0, 1);
@@ -497,7 +500,7 @@ let calado = false;
 for (const b of document.querySelectorAll('[data-praia]')) b.onclick = () => { marcar(b.dataset.praia); montar(b.dataset.praia, $('mar').value); condicoes(); };
 const marcar = p => { document.querySelectorAll('[data-praia]').forEach(b => b.setAttribute('aria-checked', b.dataset.praia === p)); const i = $('onde').querySelector('[value=ilha]'); i.hidden = i.disabled = p !== 'torres'; if (i.disabled && $('onde').value === 'ilha') $('onde').value = visita = ''; } ;
 $('mar').onchange = () => montar(praia, $('mar').value); $('tempo').onchange = $('hora').onchange = condicoes;
-$('qualidade').onchange = () => { const q = $('qualidade').value; livre = q === 'auto'; usarNivel(livre ? inicial() : q); try { localStorage.setItem('qualidade', q); } catch { } };
+$('qualidade').onchange = () => { const q = $('qualidade').value; livre = q === 'auto'; usarNivel(livre ? inicial() : q); cortaGente = 1; if (praiaCheia) montarGente(); try { localStorage.setItem('qualidade', q); } catch { } };
 function usarNado(v) { velNado = +v || 1; $('nado').value = $('nadoPausa').value = String(velNado); if (surf) surf.velNado = velNado; try { localStorage.setItem('nado', velNado); } catch { } }
 $('nado').onchange = () => usarNado($('nado').value); $('nadoPausa').onchange = () => usarNado($('nadoPausa').value); usarNado(velNado);
 $('gente').onchange = () => { dens = $('gente').value; try { localStorage.setItem('gente', dens); } catch { } montarGente(); };
@@ -509,7 +512,7 @@ $('sair').onclick = () => { pausar(false); jogando = false; surf.fim('saiu'); su
 // Placa integrada comeca leve; o resto comeca alto e baixa se precisar
 function inicial() { const e = gl.getExtension('WEBGL_debug_renderer_info'), n = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); return /NVIDIA|Radeon RX|GeForce|Arc|Apple M/i.test(n) ? 'alta' : /Intel|SwiftShader|Basic|llvmpipe|Mali-[GT][3-6]\d\b|Adreno.*[3-6]\d\d/i.test(n) ? 'baixa' : 'media'; }
 let livre = true, media = 0.03, espera = 3;
-function adaptar(dt) { media = mix(media, dt, 0.05); espera -= dt; if (!livre || espera > 0 || document.hidden) return; const [mi, ma] = [0.45, nivel.esc]; if (media > 0.034 && escala > mi) { escala = Math.max(mi, escala * 0.86); espera = 1.5; } else if (media < 0.022 && escala < ma) { escala = Math.min(ma, escala * 1.08); espera = 4; } else if (media > 0.05 && nomeNivel !== 'baixa') { usarNivel(nomeNivel === 'alta' ? 'media' : 'baixa'); espera = 3; } }
+function adaptar(dt) { media = mix(media, dt, 0.05); espera -= dt; if (!livre || espera > 0 || document.hidden) return; const [mi, ma] = [0.45, nivel.esc]; if (media > 0.04 && escala <= mi && cortaGente > 0.13 && praiaCheia && DENSIDADES[dens] > 0) { cortaGente /= 2; montarGente(); espera = 6; return; } if (media > 0.034 && escala > mi) { escala = Math.max(mi, escala * 0.86); espera = 1.5; } else if (media < 0.022 && escala < ma) { escala = Math.min(ma, escala * 1.08); espera = 4; } else if (media > 0.05 && nomeNivel !== 'baixa') { usarNivel(nomeNivel === 'alta' ? 'media' : 'baixa'); espera = 3; } }
 
 function passo(dt) { // fisica em passos fixos e curtos
   tempo += dt; clima.quadro(dt, mar.cenario.vento_ms, mar.cenario.vento_vem_de_graus); mar.vento = Math.round(clima.ventoMs * 2) / 2; 
