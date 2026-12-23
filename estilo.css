@@ -88,3 +88,4 @@ body.dedo #guia { display: none; }
   #pausa button { font-size: 19px; padding: 7px 0; } .ajustePausa { padding: 4px 0; } .ajustePausa select { font-size: 19px; }
   .ajudaToque { font-size: 13px; padding-top: 6px; }
 }
+body:has(#pausa:not([hidden])) #fim { display: none; } /* a pausa fica sozinha na tela */
