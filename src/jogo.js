@@ -453,7 +453,7 @@ function reposicionar() { surf.precisaVoltar = false; if (naIlha()) surf.irParaI
 // ---------- tela ----------
 const CARD = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'], num = (v, c = 1) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
 function avisar(t, p) { $('aviso').textContent = p ? `${t} +${p}` : t; $('aviso').classList.add('ver'); avisoT = 1.3; }
-let tela2 = 0, dicaR = 9;
+let tela2 = 0, dicaR = 9, zona = 'ok', presoT = 0;
 // ---------- guia de botoes: mostra so o que vale agora ----------
 const GUIA = {
   remando: [['W', 'Remar'], ['A D', 'Virar'], ['S', 'Dar meia-volta'], ['Espaço', 'Furar a onda']],
@@ -487,7 +487,9 @@ function painel(dt) {
   let d = ''; if (surf.modo === 'remando') {
     const zl = surf.z - curva(surf.x), vem = mar.ondas.filter(o => o.z < zl).sort((a, b) => b.z - a.z), o = vem[0], f = o ? (zl - o.z) / o.c : 99, dd = o ? zl - o.zq : 0;
     const ba = o ? mar.chegada(o, surf.x, zl) : 0; // como a onda vai estar quando chegar aqui
-    d = surf.naIlha ? (tempo % 40 < 12 ? 'Reme até as pedras para subir na ilha' : '') : !o ? '' : ba < -3.5 && f < 12 ? 'Aqui ela ainda não quebra. Reme um pouco para a praia' : ba > 1.6 ? (dicaR > 0 ? (temDedo() ? 'Reme para o fundo. Furar passa por baixo da onda' : 'Reme para o fundo. Espaço fura a onda, R leva ao pico') : '') : f > 9 ? `Onda de ${num(o.H)} m em ${Math.ceil(f)} s` : Math.cos(surf.rumo) < 0.3 ? `Onda em ${Math.ceil(f)} s. Vire a prancha para a praia` : f < 3.0 ? 'Reme agora, para a praia' : `Onda de ${num(o.H)} m em ${Math.ceil(f)} s`; dicaR -= ba > 1.6 ? 0.12 : 0; if (ba <= 1.6 || dicaR < -14) dicaR = 9; // na espuma a dica volta de tempos em tempos
+    // folga entre as zonas para a dica nao ficar indo e voltando
+    zona = !o ? 'ok' : ba < (zona === 'perto' ? -2.5 : -3.5) && f < 12 ? 'perto' : ba > (zona === 'fundo' ? 1.0 : 1.6) ? 'fundo' : 'ok'; presoT = zona === 'perto' ? presoT + 0.12 : 0;
+    d = surf.naIlha ? (tempo % 40 < 12 ? 'Reme até as pedras para subir na ilha' : '') : !o ? '' : zona === 'perto' && presoT > 20 ? (temDedo() ? 'Aqui o mar está fraco. Use Ir ao pico na pausa (II)' : 'Aqui o mar está fraco. Aperte R para ir ao pico') : zona === 'perto' ? 'Aqui ela ainda não quebra. Reme um pouco para a praia' : zona === 'fundo' ? (dicaR > 0 ? (temDedo() ? 'Reme para o fundo. Furar passa por baixo da onda' : 'Reme para o fundo. Espaço fura a onda, R leva ao pico') : '') : f > 9 ? `Onda de ${num(o.H)} m em ${Math.ceil(f)} s` : Math.cos(surf.rumo) < 0.3 ? `Onda em ${Math.ceil(f)} s. Vire a prancha para a praia` : f < 3.0 ? 'Reme agora, para a praia' : `Onda de ${num(o.H)} m em ${Math.ceil(f)} s`; dicaR -= zona === 'fundo' ? 0.12 : 0; if (zona !== 'fundo' || dicaR < -14) dicaR = 9; // na espuma a dica volta de tempos em tempos
   } else if (surf.modo === 'andando' && surf.naIlha) d = tempo % 40 < 12 ? 'Chegue perto dos lobos com calma. Na vida real, desembarcar aqui é proibido' : '';
   else if (surf.modo === 'andando' && surf.tempo > 4) d = temDedo() ? 'Ande até a água, ou use Ir ao pico na pausa (II)' : 'Ande até a água, ou aperte R para voltar ao pico';
   else if (v && surf.fechada > 1.2 && v.tempo - surf.fechada > 1) d = temDedo() ? 'A onda fechou. Deitar sai da onda' : 'A onda fechou. Q sai da onda';
