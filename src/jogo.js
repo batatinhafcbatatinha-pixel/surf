@@ -61,7 +61,7 @@ const cena = p => { const k = nomeNivel === 'baixa' ? 'leve' : 'cheia'; return c
 const MAXP = 2200, dPart = new Float32Array(MAXP * 8), gPart = objeto(dPart, [4, 4], true), NF = 60, dFita = new Float32Array(NF * 6 * 8 * 2), gFita = objeto(dFita, [4, 4], true);
 
 // ---------- grade do mar e alvo de desenho ----------
-const POR_NIVEL = { baixa: 0.3, media: 0.55, alta: 1 }; let cortaGente = 1;
+const POR_NIVEL = { baixa: 0.15, media: 0.4, alta: 1 }; let cortaGente = 1;
 let nivel = NIVEL.baixa, nomeNivel = 'baixa', grade = null, alvo = null, escala = 0.62;
 function usarNivel(n) {
   P = programas(n); nomeNivel = n; nivel = NIVEL[n]; escala = nivel.esc; const { nx, nz } = nivel, w = Math.max(nx, nz), idx = new Uint32Array((nx - 1) * (nz - 1) * 6); let k = 0;
@@ -522,7 +522,10 @@ $('sair').onclick = () => { pausar(false); jogando = false; surf.fim('saiu'); su
 // Placa integrada comeca leve; o resto comeca alto e baixa se precisar
 function inicial() { const e = gl.getExtension('WEBGL_debug_renderer_info'), n = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); return /NVIDIA|Radeon RX|GeForce|Arc|Apple M/i.test(n) ? 'alta' : /Intel|SwiftShader|Basic|llvmpipe|Mali-[GT][3-6]\d\b|Adreno.*[3-6]\d\d/i.test(n) ? 'baixa' : 'media'; }
 let livre = true, media = 0.03, espera = 3;
-function adaptar(dt) { media = mix(media, dt, 0.05); espera -= dt; if (!livre || espera > 0 || document.hidden) return; const [mi, ma] = [0.45, nivel.esc]; if (media > 0.04 && escala <= mi && cortaGente > 0.13 && praiaCheia && DENSIDADES[dens] > 0) { cortaGente /= 2; montarGente(); espera = 6; return; } if (media > 0.034 && escala > mi) { escala = Math.max(mi, escala * 0.86); espera = 1.5; } else if (media < 0.022 && escala < ma) { escala = Math.min(ma, escala * 1.08); espera = 4; } else if (media > 0.05 && nomeNivel !== 'baixa') { usarNivel(nomeNivel === 'alta' ? 'media' : 'baixa'); espera = 3; } }
+function adaptar(dt) { media = mix(media, dt, 0.05); espera -= dt; if (espera > 0 || document.hidden || pausado || !jogando) return;
+  // qualidade escolhida a mao: nao mexe na imagem, mas tira gente se ficar abaixo de uns 15 quadros por segundo
+  if (!livre) { if (media > 0.066 && cortaGente > 0.13 && praiaCheia && DENSIDADES[dens] > 0) { cortaGente /= 2; montarGente(); avisar('Menos gente na praia para o jogo não travar'); espera = 6; } return; }
+  const [mi, ma] = [0.45, nivel.esc]; if (media > 0.04 && escala <= mi && cortaGente > 0.13 && praiaCheia && DENSIDADES[dens] > 0) { cortaGente /= 2; montarGente(); espera = 6; return; } if (media > 0.034 && escala > mi) { escala = Math.max(mi, escala * 0.86); espera = 1.5; } else if (media < 0.022 && escala < ma) { escala = Math.min(ma, escala * 1.08); espera = 4; } else if (media > 0.05 && nomeNivel !== 'baixa') { usarNivel(nomeNivel === 'alta' ? 'media' : 'baixa'); espera = 3; } }
 
 function passo(dt) { // fisica em passos fixos e curtos
   tempo += dt; clima.quadro(dt, mar.cenario.vento_ms, mar.cenario.vento_vem_de_graus); mar.vento = Math.round(clima.ventoMs * 2) / 2; 
