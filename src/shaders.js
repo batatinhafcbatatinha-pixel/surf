@@ -143,7 +143,7 @@ void main(){
   // luz do sol atravessando a crista
   float contra=pow(clamp(dot(-V,normalize(uSol+vec3(0.,.12,0.)))*.5+.5,0.,1.),2.);
   float fino=smoothstep(.45,1.,vE.y),est=texture(uRuido,vec2(vQ.x*.10,vP.y*.035+vQ.y*.01)).r; // estrias da agua subindo a parede
-  c+=uAmbar*(vE.y*vE.y*.10+fino*fino*.42)*(.25+1.5*est*est)*(uSolCor*(.05+.70*contra)*step(-.08,uSol.y)+uAmb*.20);c*=1.-.30*vE.y*smoothstep(.62,.35,est);
+  c+=uAmbar*(vE.y*vE.y*.12+fino*fino*.60)*(.25+1.5*est*est)*(uSolCor*(.06+.85*contra)*step(-.08,uSol.y)+uAmb*.20);c*=1.-.30*vE.y*smoothstep(.62,.35,est);
   c=mix(c,refl,clamp(F,0.,1.));
   // brilho do sol e da lua
   vec3 Hs=normalize(V+uSol);float rug=mix(900.,260.,clamp(uVf/12.,0.,1.))/(1.+dist*.012);
@@ -175,11 +175,11 @@ void main(){
   vec3 ne=normalize(N+vec3(r3.r-.5+(r4.b-.5)*.8+(e2.g-e1.g)*.35,.25,r3.b-.5+(r4.r-.5)*.8+(e1.b-e2.b)*.3)*2.1*rugo);
   vec3 ambE=mix(vec3(dot(uAmb,vec3(.3,.5,.2))),uAmb,.5);
   vec3 ec=uEspumaCor*(ambE*(.82+.35*ne.y)+uSolCor*(max(dot(ne,uSol),0.)*.72+.07)+uNoite*(1.-uNuvens*.6)*vec3(.045,.055,.075))*(1.-.30*vE.z)*mix(.70+.38*bo,.50+.45*r3.r+.25*r4.b+.22*e1.g,vE.w);
-  ec*=vec3(1.03,1.,.95)*(.80+.16*bo-.10*(1.-mancha));c=mix(c,ec,clamp(esp,0.,1.)*.96);
+  ec*=vec3(1.03,1.,.95)*(uLeve>.5?.80+.16*bo-.10*(1.-mancha):.70+.32*bo-.16*(1.-mancha)); // bolhas e buracos: espuma com relevo, nao chantili lisoc=mix(c,ec,clamp(esp,0.,1.)*.96);
   // sombra do surfista: o proprio corpo tapa o sol
   if(uSurf.w>.5&&uNuvens<.93){vec3 l=normalize(uSol+vec3(0.,.02,0.));float sm=1.;
     if(uLeve>.5){vec3 s=vP-uSurf.xyz;sm=smoothstep(.10,.55,length(s+l*clamp(-dot(s,l),0.,2.2)));}else if(uSol.y>.02)sm=sombraCorpo(vP+vec3(0.,.02,0.),l);
-    c*=mix(1.,.40+.60*sm,(1.-uNuvens*.7)*smoothstep(-.02,.08,uSol.y));}
+    c*=mix(1.,.48+.52*sm,(1.-uNuvens*.7)*smoothstep(.03,.28,uSol.y));} // sol baixo: sombra longa e fraca, sem meia-lua dura
   c=nevoa(c,vP);
   float al=smoothstep(.0,.14,pf+esp*.05);
   cor=vec4(tom(c),al);
@@ -201,7 +201,8 @@ vec4 banco(vec3 d,float n0,float e0,float alt,float sem){ // cumulos vistos de l
   vec3 c=mix(vec3(dot(uAmb,vec3(.3,.5,.2))),uAmb,.6)*(.62+.30*luz)+uSolCor*luz*.66;
   float s=max(dot(d,uSol),0.);c+=uSolCor*pow(s,14.)*(1.-smoothstep(.0,.16,q))*.8;
   return vec4(mix(c,mix(uNeblina,ceuBase(vec3(d.x,.02,d.z)),.6),smoothstep(.10,.0,el)*.45),m);}
-float nuv(vec2 p){vec2 d=uCeu;float a=texture(uRuido,p*.055+d*.22).r*.62+texture(uRuido,p*.17+d*.4).b*.27;
+vec2 liso(vec2 u){u=u*256.+.5;vec2 i=floor(u),f=fract(u);f=f*f*(3.-2.*f);return (i+f-.5)/256.;} // sem os losangos da interpolacao linear quando o ceu amplia a textura
+float nuv(vec2 p){vec2 d=uCeu;float a=texture(uRuido,liso(p*.055+d*.22)).r*.62+texture(uRuido,liso(p*.17+d*.4)).b*.27;
   a+=(uDet>.5?texture(uRuido,p*.61+d*.7).r:.5)*.13;return a;}
 void main(){
   vec4 a=uIVP*vec4(vU*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);
@@ -359,9 +360,9 @@ void main(){vP=aP.xyz;vI=aI;gl_Position=uVP*vec4(aP.xyz,1.);gl_Position.z-=.0006
 export const FITA_F = CAB + `
 in vec3 vP;in vec4 vI;out vec4 cor;uniform vec3 uEspumaCor;
 void main(){float l=abs(vI.x),k=vI.y;vec4 e=texture(uEsp,vI.zw*.21);float bo=bolhas(e)*.75+e.a*.25;
-  float cobre=k*(.95*smoothstep(.75,.0,l)+.75*smoothstep(.45,.80,l)*smoothstep(1.,.86,l)),lim=1.-cobre;
-  float a=smoothstep(lim-.08,lim+.18,bo)*smoothstep(.02,.25,k)*(1.-smoothstep(.9,1.,l));if(a<.01)discard;
-  cor=vec4(tom(nevoa(uEspumaCor*(mix(vec3(dot(uAmb,vec3(.3,.5,.2))),uAmb,.5)+uSolCor*.5)*(.75+.35*bo),vP)),a*.92);}`;
+  float cobre=k*(.85*smoothstep(.95,.0,l)+.30*smoothstep(.50,.80,l)*smoothstep(1.,.85,l)),lim=1.-cobre;
+  float a=smoothstep(lim-.12,lim+.26,bo)*smoothstep(.02,.25,k)*(1.-smoothstep(.75,1.,l));if(a<.01)discard;
+  cor=vec4(tom(nevoa(uEspumaCor*(mix(vec3(dot(uAmb,vec3(.3,.5,.2))),uAmb,.5)+uSolCor*.5)*(.75+.35*bo),vP)),a*.75);}`;
 
 export const POS_F = `#version 300 es
 precision highp float;in vec2 vU;out vec4 cor;uniform sampler2D uImg,uRuido;uniform float uT,uBorra,uGotas,uDet,uLeve,uClarao;uniform vec2 uFoco;uniform float uAsp;
