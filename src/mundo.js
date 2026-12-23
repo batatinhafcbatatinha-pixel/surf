@@ -87,8 +87,14 @@ export class Malha {
     this.caixa(x, y - 0.25, z, 0.04, 2.55 * ci, 0.04, [0.62, 0.61, 0.58], 0, 0, dx * 2.55, dz * 2.55);
     for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = a + 6.2832 / n, c = pano < 0.42 ? cor : pano < 0.68 ? (i % 2 ? cor : B) : pano < 0.86 ? (i % 2 ? cor : cor2) : T[i % 4]; this.tri(p(a, 0.62, 2.13), [x, y + 2.30, z], p(b, 0.62, 2.13), c); this.quad(p(a, 1.2, 1.82), p(a, 0.62, 2.13), p(b, 0.62, 2.13), p(b, 1.2, 1.82), c); this.quad(p(a, 1.21, 1.66), p(a, 1.2, 1.82), p(b, 1.2, 1.82), p(b, 1.21, 1.66), pano < 0.2 ? B : c); }
   }
-  tenda(x, y, z, cor) { // tenda sanfonada de quatro pes
-    const k = 1.45, q = [[-k, -k], [k, -k], [k, k], [-k, k]]; q.forEach(([a, b], i) => { const [c, d] = q[(i + 1) % 4]; this.caixa(x + a, y, z + b, 0.05, 2.2, 0.05, [0.6, 0.6, 0.6]); this.tri([x + a, y + 2.2, z + b], [x, y + 2.95, z], [x + c, y + 2.2, z + d], cor); this.quad([x + a, y + 1.95, z + b], [x + a, y + 2.2, z + b], [x + c, y + 2.2, z + d], [x + c, y + 1.95, z + d], cor); });
+  tenda(x, y, z, cor, g = 0) { // gazebo 3 x 3 m de polietileno: teto em piramide baixa, babado e quatro pernas finas abertas embaixo
+    const c = Math.cos(g), s = Math.sin(g), P = (a, b, h) => [x + a * c + b * s, y + h, z - a * s + b * c], k = 1.45, f = 1.62, H = 2.05, q = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const sob = cor.map(v => v * 0.62), perna = cor.map(v => v * 0.85 + 0.02);
+    q.forEach(([a, b], i) => {
+      const [a2, b2] = q[(i + 1) % 4], pe = P(a * f, b * f, 0), topo = P(a * k, b * k, H); this.caixa(pe[0], y, pe[2], 0.04, H, 0.04, perna, 0, 0, topo[0] - pe[0], topo[2] - pe[2]);
+      this.tri(P(a * k, b * k, H), P(0, 0, H + 0.62), P(a2 * k, b2 * k, H), cor); this.tri(P(a2 * k, b2 * k, H), P(0, 0, H + 0.62), P(a * k, b * k, H), sob);
+      this.quad(P(a * k, b * k, H - 0.2), P(a * k, b * k, H), P(a2 * k, b2 * k, H), P(a2 * k, b2 * k, H - 0.2), cor); this.quad(P(a2 * k, b2 * k, H - 0.2), P(a2 * k, b2 * k, H), P(a * k, b * k, H), P(a * k, b * k, H - 0.2), sob);
+    });
   }
   iglu(x, y, z, cor, g = 0) { // barraca de praia: meia cupula aberta para o mar
     const n = 9, m = 4, c = Math.cos(g), s = Math.sin(g), p = (i, j) => { const a = i / n * Math.PI, b = j / m * Math.PI / 2, u = Math.cos(a) * Math.cos(b) * 1.15, w = Math.sin(a) * Math.cos(b) * 1.05; return [x + u * c + w * s, y + Math.sin(b) * 1.05, z - u * s + w * c]; };
@@ -147,7 +153,7 @@ export function moveis(praia, tendas) {
     const q = trechos.get(k), z = b.l + curva(b.x), y = solo(b.x, z), [pano, m] = q.partes, chao = (x, l) => [x, solo(x, l + curva(x)), l + curva(x)];
     if (b.so === 'rede') pano.rede(b.x, y, z, 9);
     else if (b.so === 'bocha') for (const [x, l, c] of b.bolas) { const [a, h, w] = chao(x, l); m.bola(a, h, w, c ? 0.055 : 0.03, c || [0.85, 0.84, 0.8]); }
-    else if (b.tenda) pano.tenda(b.x, y, z, b.cor); else if (b.iglu) pano.iglu(b.x, y, z, b.cor, b.giro); else pano.sol(b.x, y, z, b.cor, b.cor2, b.pano, b.tam, b.inc, b.az);
+    else if (b.tenda) pano.tenda(b.x, y, z, b.cor, b.giro); else if (b.iglu) pano.iglu(b.x, y, z, b.cor, b.giro); else pano.sol(b.x, y, z, b.cor, b.cor2, b.pano, b.tam, b.inc, b.az);
     for (const [x, l, t, c] of b.mais || []) { const [a, h, w] = chao(x, l); if (t === 'fut') m.bola(a, h, w, 0.11, [0.85, 0.85, 0.82], [0.05, 0.05, 0.06]); else if (t === 'volei') m.bola(a, h, w, 0.105, [0.85, 0.80, 0.30], [0.10, 0.25, 0.60]); else if (t === 'boia') m.anel(a, h, w, 0.28, 0.08, c); else if (t === 'balde') m.cilindro(a, h, w, 0.08, 0.1, 0.16, c, 0, 6); else m.deitada(a, h, w, c[3], t === 'body' ? 1.0 : 2.0, t === 'body' ? 0.5 : 0.52, c); }
     for (const [x, l, g, c] of b.cad) m.cadeira(x, solo(x, l + curva(x)), l + curva(x), g, c);
     for (const [x, l, c] of b.toa) { const tz = l + curva(x); m.caixa(x, solo(x, tz) + 0.005, tz, 0.95, 0.03, 1.95, c, 0, 0); m.caixa(x, solo(x, tz) + 0.012, tz, 0.95, 0.03, 0.16, [0.7, 0.68, 0.62]); m.caixa(x, solo(x, tz) + 0.012, tz + 0.7, 0.95, 0.03, 0.10, [0.7, 0.68, 0.62]); }
