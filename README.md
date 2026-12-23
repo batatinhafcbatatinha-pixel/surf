@@ -24,6 +24,7 @@ Abra http://localhost:5173. A primeira abertura demora mais, porque a placa de v
 | A D ou ← → | Virar | Virar |
 | S ou ↓ | Dar meia-volta | Frear |
 | Espaço | Furar a onda | Saltar perto da crista |
+| Shift | Correr (a pé, na areia e no raso) | |
 | Q | | Deitar na prancha e sair da onda |
 | C | Câmera atrás do surfista ou livre (clique na tela e mexa o mouse; a roda aproxima) | igual |
 | V | Ângulos de filmagem | igual |
@@ -33,17 +34,17 @@ Abra http://localhost:5173. A primeira abertura demora mais, porque a placa de v
 
 O jogo não muda o surfista de lugar sozinho: depois de um caldo ou de chegar à areia, dá para voltar remando e andando, ou apertar R.
 
-No celular, jogue com a tela deitada: alavanca à esquerda; Furar, Deitar e Câmera à direita. Em pé na onda, Furar vira Saltar, que funciona na metade de cima da parede. O botão Câmera alterna os ângulos (atrás, livre, da onda, da areia e de frente); com a câmera livre, arraste para girar e use a pinça para aproximar. Ir ao pico, Ir para a areia e a Ilha dos Lobos ficam no menu de pausa (II).
+No celular, jogue com a tela deitada: alavanca à esquerda; Furar, Deitar e Câmera à direita. Em pé na onda, Furar vira Saltar, que acende em vermelho quando a prancha está alta o bastante na parede. A pé, a alavanca empurrada até a borda faz correr. O botão Câmera alterna os ângulos (atrás, livre, da onda, da areia e de frente); com a câmera livre, arraste para girar e use a pinça para aproximar. Ir ao pico, Ir para a areia e a Ilha dos Lobos ficam no menu de pausa (II).
 
-As dicas embaixo da tela avisam quando remar: elas olham como a próxima onda vai estar quando chegar até você e pedem para chegar mais perto da praia ou ir para o fundo quando for o caso. Em **Velocidade do nado**, na tela inicial e na pausa, dá para remar mais rápido, de Lenta a Turbo.
+As dicas embaixo da tela avisam quando remar: elas olham como a próxima onda vai estar quando chegar até você e pedem para chegar mais perto da praia ou ir para o fundo quando for o caso. Em **Velocidade do nado**, na tela inicial e na pausa, dá para remar de Lenta a Turbo; o padrão é Rápida. No PC, o aviso "Espaço: saltar" no canto acende quando dá para saltar. Em dia de mar quase flat (Garopaba e Camboriú com onda pequena), as ondas são miúdas como na vida real: a prancha pega remando forte, perto da praia, e a dica avisa.
 
 As **guaritas de salva-vidas**, os quiosques e o aluguel de cadeiras seguem fotos das duas praias. Na Guarita, o lugar da guarita e do quiosque veio do Street View; os outros lugares são aproximados.
 
-**Gente na praia** vai de Ninguém a Carnaval. Quanto mais cheia, mais pesa. A quantidade também acompanha a Imagem: na Leve aparece cerca de um terço das pessoas e na Média pouco mais da metade, e a Automática tira gente sozinha se o jogo ficar lento. Cada praia lota do seu jeito, a partir de fotos de Carnaval e Ano-Novo: fileiras de guarda-sol alugado em Camboriú, Joaquina e Capão, tendas sanfonadas em Capão, barracas de praia no RS, gente concentrada perto do centro na Ferrugem e no Rosa. Tem vôlei, frescobol, altinha, bocha, crianças de boia e de pranchinha, e ambulantes de picolé, sorvete, churipan, queijo coalho, castanha, canga e chapéu. O som da praia muda com o que está perto: conversa, pagode numa caixinha de som e a batida da bola.
+**Gente na praia** vai de Ninguém a Carnaval. Quanto mais cheia, mais pesa. A quantidade também acompanha a Imagem: na Leve aparece cerca de um sexto das pessoas e na Média pouco menos da metade, e a Automática tira gente sozinha se o jogo ficar lento. Cada praia lota do seu jeito, a partir de fotos de Carnaval e Ano-Novo: fileiras de guarda-sol alugado em Camboriú, Joaquina e Capão, tendas sanfonadas em Capão, barracas de praia no RS, gente concentrada perto do centro na Ferrugem e no Rosa. Tem vôlei, frescobol, altinha, bocha, crianças de boia e de pranchinha, e ambulantes de picolé, sorvete, churipan, queijo coalho, castanha, canga e chapéu. O som da praia muda com o que está perto: conversa, pagode numa caixinha de som e a batida da bola.
 
-Em Torres, a **Ilha dos Lobos** fica no lugar e no tamanho reais (OpenStreetMap), a cerca de 3 km da Guarita. Dá para ir remando (uns 27 minutos na velocidade normal, menos com a Velocidade do nado mais alta), ir pela pausa, ou escolher "Começar em" na tela inicial. Os lobos-marinhos variam de quantidade a cada partida. No jogo dá para subir nas pedras e chegar perto deles; na vida real, o desembarque é proibido.
+Em Torres, a **Ilha dos Lobos** fica no lugar e no tamanho reais (OpenStreetMap), a cerca de 3 km da Guarita. Dá para ir remando (uns 27 minutos na velocidade Normal, uns 22 na Rápida), ir pela pausa, ou escolher "Começar em" na tela inicial. Os lobos-marinhos variam de quantidade a cada partida. No jogo dá para subir nas pedras e chegar perto deles; na vida real, o desembarque é proibido.
 
-Também aceita controle. Mar, tempo e hora são sorteados, ou escolhidos na tela inicial. Em **Imagem**, "Automática" escolhe pela placa de vídeo.
+Também aceita controle. Mar, tempo e hora são sorteados, ou escolhidos na tela inicial; uma hora do jogo passa em 3 minutos. A Imagem também troca na pausa. Em **Imagem**, "Automática" escolhe pela placa de vídeo.
 
 ### Praias novas
 
