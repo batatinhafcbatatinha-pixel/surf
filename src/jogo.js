@@ -476,7 +476,7 @@ function guia(ja) {
 }
 
 function painel(dt) {
-  guia();
+  guia(); $('saltar').classList.toggle('pronto', surf.modo === 'surfando' && surf.parede > 0.42);
   avisoT -= dt; if (avisoT < 0) $('aviso').classList.remove('ver'); for (const [t, p] of surf.avisos.splice(0)) { if (t === 'caldo') som.caldo(); if (jogando) avisar(t, p); }
   if (surf.ultima) { const u = surf.ultima; surf.ultima = null; if (jogando && u.tempo > 1.2) resultado(u); }
   if (fimT > 0 && (fimT -= dt) <= 0) $('fim').hidden = true;
@@ -492,6 +492,7 @@ function painel(dt) {
     d = surf.naIlha ? (tempo % 40 < 12 ? 'Reme até as pedras para subir na ilha' : '') : !o ? '' : zona === 'perto' && presoT > 20 ? (temDedo() ? 'Aqui o mar está fraco. Use Ir ao pico na pausa (II)' : 'Aqui o mar está fraco. Aperte R para ir ao pico') : zona === 'perto' ? 'Aqui ela ainda não quebra. Reme um pouco para a praia' : zona === 'fundo' ? (dicaR > 0 ? (temDedo() ? 'Reme para o fundo. Furar passa por baixo da onda' : 'Reme para o fundo. Espaço fura a onda, R leva ao pico') : '') : f > 9 ? `Onda de ${num(o.H)} m em ${Math.ceil(f)} s` : Math.cos(surf.rumo) < 0.3 ? `Onda em ${Math.ceil(f)} s. Vire a prancha para a praia` : f < 3.0 ? 'Reme agora, para a praia' : `Onda de ${num(o.H)} m em ${Math.ceil(f)} s`; dicaR -= zona === 'fundo' ? 0.12 : 0; if (zona !== 'fundo' || dicaR < -14) dicaR = 9; // na espuma a dica volta de tempos em tempos
   } else if (surf.modo === 'andando' && surf.naIlha) d = tempo % 40 < 12 ? 'Chegue perto dos lobos com calma. Na vida real, desembarcar aqui é proibido' : '';
   else if (surf.modo === 'andando' && surf.tempo > 4) d = temDedo() ? 'Ande até a água, ou use Ir ao pico na pausa (II)' : 'Ande até a água, ou aperte R para voltar ao pico';
+  else if (surf.modo === 'surfando' && surf.puloFalhou != null && surf.tempo - surf.puloFalhou < 2.5) d = temDedo() ? 'Suba na parede: o Saltar acende perto da crista' : 'Suba na parede: o salto sai perto da crista';
   else if (v && surf.fechada > 1.2 && v.tempo - surf.fechada > 1) d = temDedo() ? 'A onda fechou. Deitar sai da onda' : 'A onda fechou. Q sai da onda';
   else if (v && v.tempo < 2.2 && dicaT < 3) d = 'Vire para o lado onde a parede ainda está em pé'; $('dica').textContent = d;
 }

@@ -37,7 +37,7 @@ export class Prancha {
   }
 
   comecar() {
-    this.modo = 'surfando'; this.tempo = 0; this.equilibrio = 1; this.onda = this.s.onda;
+    this.modo = 'surfando'; this.tempo = 0; this.equilibrio = 1; this.onda = this.s.onda; this.puloFalhou = null; this.querPulo = 0;
     this.volta = { pontos: 0, tempo: 0, dist: 0, max: 0, tubo: 0, manobras: [], altura: this.s.H };
     this.arco = 0; this.multi = 1; this.fechada = 0; this.avisos.push(['em pé', 0]);
   }
@@ -155,7 +155,10 @@ export class Prancha {
 
     const subindo = this.vy; this.mover(dt, ax, az);
     const novo = m.altura(this.x, this.z), livre = this.y + subindo * dt - 0.5 * G * dt * dt;
-    const pulo = ent.pulo && !this.pulou && s.e > 0.55; this.pulou = ent.pulo;
+    // o toque fica guardado meio segundo: se a prancha subir na parede nesse tempo, salta
+    if (ent.pulo && !this.pulou) this.querPulo = 0.5; this.pulou = ent.pulo;
+    const guardado = this.querPulo || 0; this.querPulo = Math.max(0, guardado - dt); this.parede = s.e;
+    const pulo = guardado > 0 && s.e > 0.42; if (pulo) this.querPulo = 0; else if (guardado > 0 && this.querPulo === 0) this.puloFalhou = this.tempo;
     if (pulo || (subindo > 3.2 && livre > novo.y + 0.08 && s.e > 0.92)) { // sozinho so sai no ar se a crista arremessar de verdade
       this.modo = 'ar'; this.tempo = 0; this.girado = 0; this.alto = 0; this.vy = Math.max(subindo, 0) + (pulo ? 2.1 + Math.min(1.6, 0.16 * this.veloc) : 0.4); this.y += 0.03; return; // quem vem rapido sobe mais
     }

@@ -89,3 +89,4 @@ body.dedo #guia { display: none; }
   .ajudaToque { font-size: 13px; padding-top: 6px; }
 }
 body:has(#pausa:not([hidden])) #fim { display: none; } /* a pausa fica sozinha na tela */
+body[data-modo=surfando] #saltar { background: #3a3a3ab8; border-color: #cfc6b4; } body[data-modo=surfando] #saltar.pronto { background: #a8231c; border-color: var(--cal); box-shadow: 0 0 0 6px #a8231c55; } /* aceso so quando da para saltar */
