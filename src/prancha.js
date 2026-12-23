@@ -156,7 +156,7 @@ export class Prancha {
     const subindo = this.vy; this.mover(dt, ax, az);
     const novo = m.altura(this.x, this.z), livre = this.y + subindo * dt - 0.5 * G * dt * dt;
     const pulo = ent.pulo && !this.pulou && s.e > 0.55; this.pulou = ent.pulo;
-    if (pulo || (subindo > 1.5 && livre > novo.y + 0.03 && s.e > 0.8)) {
+    if (pulo || (subindo > 3.2 && livre > novo.y + 0.08 && s.e > 0.92)) { // sozinho so sai no ar se a crista arremessar de verdade
       this.modo = 'ar'; this.tempo = 0; this.girado = 0; this.vy = Math.max(subindo, 0) + (pulo ? 2.1 : 0.4); this.y += 0.03; return;
     }
     this.assentar(dt, false);
