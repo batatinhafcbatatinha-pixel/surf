@@ -156,7 +156,7 @@ export function mover({ gente, tendas, jogos = [] }, t, mar, cam, frente, eu, oc
     const p = gente[i];
     if (p.ordem > ocupa) continue;
     let x = p.x, l = p.l, rumo = p.rumo;
-    if (p.anda) { const v = p.vai || p.L, c = p.vai ? p.x : p.C, k = ((p.anda * t + p.f * 4 * v) % (4 * v) + 4 * v) % (4 * v), ida = k < 2 * v; x = c - v + (ida ? k : 4 * v - k); rumo = (ida ? 1 : -1) * Math.PI / 2 * Math.sign(1); const volta = Math.min(k % (2 * v), 2 * v - k % (2 * v)) / Math.abs(p.anda); if (volta < 0.4) rumo *= Math.max(0.02, volta / 0.4); }
+    if (p.anda) { const v = p.vai || p.L, c = p.vai ? p.x : p.C, k = ((p.anda * t + p.f * 4 * v) % (4 * v) + 4 * v) % (4 * v), ida = k < 2 * v; x = c - v + (ida ? k : 4 * v - k); rumo = (ida ? 1 : -1) * Math.PI / 2 * Math.sign(p.anda); const volta = Math.min(k % (2 * v), 2 * v - k % (2 * v)) / Math.abs(p.anda); if (volta < 0.4) rumo *= Math.max(0.02, volta / 0.4); }
     let z = p.alto ? p.l : l + curva(x); const ex = x - eu[0], ez = z - eu[2], ed = Math.hypot(ex, ez), folga = p.agua === 3 ? 3 : p.agua ? 1.7 : 0.85; // da licenca para quem joga
     if (!p.alto && ed < folga * 2) { const k = Math.max(0, folga * (1 - ed / (folga * 2))) / Math.max(ed, 0.05); x += ex * k; z += ez * k; }
     const dx = x - cam[0], dz = z - cam[2], dist = Math.hypot(dx, dz); const fre = dx * frente[0] + dz * frente[2]; if (dist > 420 || dist > 6 && fre < -0.1 * dist || dist > 14 && Math.abs(dx * frente[2] - dz * frente[0]) > Math.max(0, fre) * meia + 6) continue;
