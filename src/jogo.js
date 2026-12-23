@@ -137,8 +137,8 @@ function respingos(dt) {
   maos(dt); if (praia === 'torres' && Math.hypot(cam.p[0] - ILHA.x, cam.p[2] - ILHA.z) < 320) pedras(dt);
   const w = clima.ventoDir, vm = clima.ventoMs;
   if (surf.jato > 0.05 && surf.modo !== 'ar') { // leque da borda na curva
-    resto += dt * surf.jato * 260 * (nivel.part / 900); const f = [Math.sin(surf.rumo), 0, Math.cos(surf.rumo)], r = [-f[2], 0, f[0]], l = -Math.sign(surf.inclina || 1);
-    while (resto > 1) { resto--; const k = 1.5 + Math.random() * 4.6 * surf.jato, a = -0.75 + Math.random() * 0.9, gota = Math.random() < 0.45; solta([surf.x + f[0] * a + r[0] * l * 0.2, surf.y + 0.05, surf.z + f[2] * a + r[2] * l * 0.2], [surf.vx * 0.55 + r[0] * l * k + sai(1), 1.2 + Math.random() * 4.6 * surf.jato, surf.vz * 0.55 + r[2] * l * k + sai(1)], gota ? 0.018 + Math.random() * 0.035 : 0.12 + Math.random() * 0.30, 0.5 + Math.random() * 0.6, gota ? 1 : 0.8, gota ? 0.9 : 0.6, gota ? 1 : 0); }
+    resto += dt * surf.jato * (260 + 40 * surf.veloc) * (nivel.part / 900); const f = [Math.sin(surf.rumo), 0, Math.cos(surf.rumo)], r = [-f[2], 0, f[0]], l = -Math.sign(surf.inclina || 1);
+    while (resto > 1) { resto--; const k = 1.5 + Math.random() * 6.5 * surf.jato, a = -0.75 + Math.random() * 0.9, gota = Math.random() < 0.45; solta([surf.x + f[0] * a + r[0] * l * 0.2, surf.y + 0.05, surf.z + f[2] * a + r[2] * l * 0.2], [surf.vx * 0.55 + r[0] * l * k + sai(1), 1.4 + Math.random() * 6 * surf.jato, surf.vz * 0.55 + r[2] * l * k + sai(1)], gota ? 0.018 + Math.random() * 0.035 : 0.16 + Math.random() * 0.45, 0.5 + Math.random() * 0.6, gota ? 1 : 0.8, gota ? 0.9 : 0.6, gota ? 1 : 0); }
   }
   for (const o of mar.ondas) { // labio batendo na base e nevoa que o vento arranca da crista
     if (Math.abs(o.z - cam.p[2]) > 95) continue; const n = nivel.part / 500;
