@@ -94,4 +94,4 @@ body[data-modo=surfando] #saltar { background: #3a3a3ab8; border-color: #cfc6b4;
 body.dedo #saltoPronto { display: none; }
 /* celular: seletores do tamanho do dedo; cartao de pontos pequeno, no canto, sem tapar o mar */
 body.dedo select { min-height: 44px; } body.dedo .ajustePausa select { min-height: 40px; }
-@media (orientation: landscape) { body.dedo #fim { left: auto; right: max(14px, env(safe-area-inset-right)); transform: none; top: 62px; width: min(300px, 36vw); padding: 8px 14px 10px; } body.dedo #fim h2 { font-size: 22px; margin-bottom: 4px; } body.dedo #fim dl { grid-template-columns: auto auto; font-size: 13px; gap: 2px 10px; } }
+@media (orientation: landscape) { body.dedo #fim { left: 50%; right: auto; transform: translateX(-50%); top: 6px; width: min(460px, 56vw); padding: 6px 14px 8px; border-top-width: 6px; } body.dedo #fim h2 { font-size: 20px; margin-bottom: 2px; } body.dedo #fim dl { grid-template-columns: repeat(6, auto); font-size: 12px; gap: 1px 8px; } }
