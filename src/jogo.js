@@ -180,11 +180,11 @@ function maos(dt) {
 let fitaRelogio = 0;
 function esteira(dt) {
   fitaRelogio += dt;
-  if (fitaRelogio > 0.07) { fitaRelogio = 0; fitaP.push({ x: surf.x, q: surf.s.q - (surf.s.onda ? 0 : 0), o: surf.s.onda, d: surf.s.d, t: tempo, k: surf.modo === 'surfando' ? clamp((surf.veloc - 2) / 5, 0, 1) * (0.55 + 0.6 * surf.jato) : 0 }); if (fitaP.length > NF) fitaP.shift(); }
+  if (fitaRelogio > 0.07) { fitaRelogio = 0; fitaP.push({ x: surf.x, q: surf.s.q - (surf.s.onda ? 0 : 0), o: surf.s.onda, d: surf.s.d, t: tempo, k: surf.modo === 'surfando' ? clamp((surf.veloc - 2) / 5, 0, 1) * (0.8 + 0.6 * surf.jato) : 0 }); if (fitaP.length > NF) fitaP.shift(); }
   let n = 0; const pt = {}, ids = [0, 1, 2, 2, 1, 3]; let ant = null;
   for (let i = 0; i < fitaP.length; i++) {
-    const f = fitaP[i], id = tempo - f.t, k = f.k * Math.exp(-id / 2.3); f.q -= dt * 0.25;
-    if (k < 0.02) { ant = null; continue; } const g = fitaP[Math.min(i + 1, fitaP.length - 1)], h = fitaP[Math.max(i - 1, 0)], dx = g.x - h.x, dq = g.q - h.q, l = Math.hypot(dx, dq) || 1, w = 0.15 + id * 0.26, v = [];
+    const f = fitaP[i], id = tempo - f.t, k = f.k * Math.exp(-id / 3.2); f.q -= dt * 0.25;
+    if (k < 0.02) { ant = null; continue; } const g = fitaP[Math.min(i + 1, fitaP.length - 1)], h = fitaP[Math.max(i - 1, 0)], dx = g.x - h.x, dq = g.q - h.q, l = Math.hypot(dx, dq) || 1, w = 0.22 + id * 0.34, v = [];
     for (const s of [-1, 1]) { const x = f.x - dq / l * w * s, q = f.q + dx / l * w * s; mar.ponto(x, q, pt); v.push([x, pt.y + 0.035, q + pt.dz + curva(x), 1, s, k, x, q]); }
     if (ant) { const c = [...ant, ...v]; for (const j of ids) dFita.set(c[j], n++ * 8); } ant = v;
   }
