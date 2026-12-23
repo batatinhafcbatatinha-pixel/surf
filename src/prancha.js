@@ -43,7 +43,7 @@ export class Prancha {
   }
 
   ponto(nome, v) {
-    if (!this.volta) return; const p = Math.round(v * this.multi);
+    if (!this.volta) return; const rep = this.volta.manobras.filter(n => n === nome).length, p = Math.round(v * this.multi * 0.6 ** rep); // a mesma manobra repetida vale menos
     this.volta.pontos += p; this.volta.manobras.push(nome); this.multi = Math.min(3, this.multi + 0.2); this.avisos.push([nome, p]);
   }
 
@@ -157,7 +157,7 @@ export class Prancha {
     const novo = m.altura(this.x, this.z), livre = this.y + subindo * dt - 0.5 * G * dt * dt;
     const pulo = ent.pulo && !this.pulou && s.e > 0.55; this.pulou = ent.pulo;
     if (pulo || (subindo > 3.2 && livre > novo.y + 0.08 && s.e > 0.92)) { // sozinho so sai no ar se a crista arremessar de verdade
-      this.modo = 'ar'; this.tempo = 0; this.girado = 0; this.vy = Math.max(subindo, 0) + (pulo ? 2.1 + Math.min(1.6, 0.16 * this.veloc) : 0.4); // quem vem rapido sobe mais this.y += 0.03; return;
+      this.modo = 'ar'; this.tempo = 0; this.girado = 0; this.alto = 0; this.vy = Math.max(subindo, 0) + (pulo ? 2.1 + Math.min(1.6, 0.16 * this.veloc) : 0.4); this.y += 0.03; return; // quem vem rapido sobe mais
     }
     this.assentar(dt, false);
 
@@ -192,14 +192,14 @@ export class Prancha {
   voo(dt, ent, s) {
     this.rumo = angulo(this.rumo - ent.vira * 4.4 * dt); this.girado += ent.vira * 4.4 * dt; this.vy -= G * dt;
     this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt; this.inclina *= Math.exp(-3 * dt); this.agacha = mix(this.agacha, 0.8, 1 - Math.exp(-6 * dt));
-    const chao = this.mar.altura(this.x, this.z).y; if (this.y > chao) return;
+    const chao = this.mar.altura(this.x, this.z).y; this.alto = Math.max(this.alto || 0, this.y - chao); if (this.y > chao) return;
     this.y = chao; const queda = -this.vy, ar = this.tempo; this.modo = 'surfando';
     const erro = Math.abs(angulo(Math.atan2(this.vx, this.vz) - this.rumo));
     this.s = s; this.vy = 0; this.jato = 1;
     if (erro > 1.25 && erro < 2.3 || queda > 9) return this.cair();
     if (erro >= 2.3) this.rumo = angulo(this.rumo + Math.PI); // aterrissou de costas: troca a base
     this.equilibrio = Math.max(0.25, this.equilibrio - queda * 0.05);
-    if (ar > 0.35) { const g = Math.round(Math.abs(this.girado) / Math.PI) * 180; this.ponto(g ? `aéreo ${g}` : 'aéreo', 180 * ar + g * 0.9); }
+    if (ar > 0.35 && this.alto > 0.45) { const g = Math.round(Math.abs(this.girado) / Math.PI) * 180; this.ponto(g ? `aéreo ${g}` : 'aéreo', (110 * ar + g * 0.9) * Math.min(1.6, 0.4 + this.alto)); } // rente a agua nao conta como aereo
   }
 
   // teto mais baixo em volta do corpo; 0 fora do tubo
