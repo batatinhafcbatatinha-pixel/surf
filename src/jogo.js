@@ -214,11 +214,11 @@ function camera(dt) {
     if (s.modo !== 'caldo') { const de = Math.atan2(cam.d[0], cam.d[2]), g = Math.atan2(d0[0], d0[2]) - de, r = de + Math.atan2(Math.sin(g), Math.cos(g)) * ex(anda ? 4.5 : 3.2); cam.d = [Math.sin(r), 0, Math.cos(r)]; }
     const d = cam.d, longe = anda ? 5.2 : 4.6; p = [s.x - d[0] * longe, 0, s.z - d[2] * longe + (anda ? 1.2 : 0)];
     // a parede e o labio nao podem tapar a vista: a camera foge para o lado da praia
-    const alto = s.y + (anda ? 1.55 : 1.95), limpa = f => { for (const u of [1, 0.66, 0.33]) { const x = mix(s.x, p[0], u), z = mix(s.z, p[2] + f, u), q = mar.altura(x, z); if (q.y > mix(s.y + 0.7, alto, u) - 0.25 || mar.teto(x, z, q.q, q.y, H)) return false; } return true; };
+    const alto = s.y + (anda ? 1.3 : 1.95), limpa = f => { for (const u of [1, 0.66, 0.33]) { const x = mix(s.x, p[0], u), z = mix(s.z, p[2] + f, u), q = mar.altura(x, z); if (q.y > mix(s.y + 0.7, alto, u) - 0.25 || mar.teto(x, z, q.q, q.y, H)) return false; } return true; };
     let foge = 0; cam.vez = (cam.vez || 0) + 1; if (anda && cam.vez % 4 && cam.alvoSai !== undefined) foge = cam.alvoSai; // olha o caminho a cada 4 quadros: a conta e cara
     else if (anda) { foge = Math.max(0, cam.alvoSai - 0.5 || 0); while (foge < 7 && !limpa(foge)) foge += 0.5; } cam.alvoSai = foge;
     cam.sai = mix(cam.sai, foge, ex(foge > cam.sai ? 7 : 1.6)); p[2] += cam.sai;
-    p[1] = Math.max(alto, mar.altura(p[0], p[2]).y + 0.6); a = [s.x + d[0] * 3, s.y + 0.75, s.z + d[2] * 3]; fov = 0.98 + clamp((v - 5) / 9, 0, 1) * 0.08; rig = 12;
+    p[1] = Math.max(alto, mar.altura(p[0], p[2]).y + 0.6); a = [s.x + d[0] * 3, s.y + 0.75, s.z + d[2] * 3 - (anda ? 1.4 : 0)]; fov = 0.98 + clamp((v - 5) / 9, 0, 1) * 0.16; rig = 12; // em pe, mira um pouco para a parede da onda
   } else if (camModo === 1) { // livre: gira em volta do surfista
     const c = Math.cos(giroCam.h); p = [s.x + Math.sin(giroCam.a) * c * giroCam.r, s.y + 0.8 + Math.sin(giroCam.h) * giroCam.r, s.z + Math.cos(giroCam.a) * c * giroCam.r]; a = [s.x, s.y + 0.8, s.z]; fov = 0.98; rig = 18;
   } else if (camModo === 3) { p = [s.x * 0.8 + 14, 4.2, 6 + curva(s.x)]; a = [s.x, s.y + 0.8, s.z]; const d = Math.hypot(...V.men(p, a)); fov = clamp(15 / d, 0.10, 0.7); rig = 6; }
