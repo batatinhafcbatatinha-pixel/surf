@@ -212,9 +212,9 @@ function camera(dt) {
     const v = Math.hypot(s.vx, s.vz), anda = s.modo === 'surfando' || s.modo === 'ar', ex = r => 1 - Math.exp(-r * dt), H = anda ? Math.max(s.s.H || 1, 1) : 1;
     const d0 = anda && v > 2 ? [s.vx / v, 0, s.vz / v] : [Math.sin(s.rumo), 0, Math.cos(s.rumo)]; if (!cam.pronta || cam.modo !== 'atras') { cam.d = d0; cam.sai = 0; } cam.modo = 'atras';
     if (s.modo !== 'caldo') { const de = Math.atan2(cam.d[0], cam.d[2]), g = Math.atan2(d0[0], d0[2]) - de, r = de + Math.atan2(Math.sin(g), Math.cos(g)) * ex(anda ? 4.5 : 3.2); cam.d = [Math.sin(r), 0, Math.cos(r)]; }
-    const d = cam.d, longe = anda ? 5.2 : 4.6; p = [s.x - d[0] * longe, 0, s.z - d[2] * longe + (anda ? 1.2 : 0)];
+    const pe = s.modo === 'andando', d = cam.d, longe = anda ? 5.2 : pe ? 3.4 : 4.6; p = [s.x - d[0] * longe, 0, s.z - d[2] * longe + (anda ? 1.2 : 0)];
     // a parede e o labio nao podem tapar a vista: a camera foge para o lado da praia
-    const alto = s.y + (anda ? 1.3 : 1.95), limpa = f => { for (const u of [1, 0.66, 0.33]) { const x = mix(s.x, p[0], u), z = mix(s.z, p[2] + f, u), q = mar.altura(x, z); if (q.y > mix(s.y + 0.7, alto, u) - 0.25 || mar.teto(x, z, q.q, q.y, H)) return false; } return true; };
+    const alto = s.y + (anda ? 1.3 : pe ? 2.55 : 1.95), limpa = f => { for (const u of [1, 0.66, 0.33]) { const x = mix(s.x, p[0], u), z = mix(s.z, p[2] + f, u), q = mar.altura(x, z); if (q.y > mix(s.y + 0.7, alto, u) - 0.25 || mar.teto(x, z, q.q, q.y, H)) return false; } return true; };
     let foge = 0; cam.vez = (cam.vez || 0) + 1; if (anda && cam.vez % 4 && cam.alvoSai !== undefined) foge = cam.alvoSai; // olha o caminho a cada 4 quadros: a conta e cara
     else if (anda) { foge = Math.max(0, cam.alvoSai - 0.5 || 0); while (foge < 7 && !limpa(foge)) foge += 0.5; } cam.alvoSai = foge;
     cam.sai = mix(cam.sai, foge, ex(foge > cam.sai ? 7 : 1.6)); p[2] += cam.sai;
