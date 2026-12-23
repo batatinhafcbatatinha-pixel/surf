@@ -32,7 +32,7 @@ const COR = {
   joaquina: { agua: [0.024, 0.056, 0.062], ambar: [0.11, 0.28, 0.24], espuma: [0.86, 0.87, 0.85], turq: [0.05, 0.21, 0.20], clara: 0.8 },
   camboriu: { agua: [0.040, 0.060, 0.048], ambar: [0.20, 0.30, 0.16], espuma: [0.82, 0.82, 0.77], turq: [0.08, 0.19, 0.12], clara: 0.5 },
 };
-const NIVEL = { baixa: { nx: 150, nz: 270, esc: 0.62, det: 0, part: 500, chuva: 900 }, media: { nx: 220, nz: 380, esc: 0.8, det: 0, part: 900, chuva: 1800 }, alta: { nx: 400, nz: 640, esc: 1, det: 1, part: 2200, chuva: 4500 } };
+const NIVEL = { baixa: { nx: 150, nz: 270, esc: 0.62, dpr: 1, det: 0, part: 500, chuva: 900 }, media: { nx: 220, nz: 380, esc: 0.8, dpr: 1.5, det: 0, part: 900, chuva: 1800 }, alta: { nx: 400, nz: 640, esc: 1, dpr: 2, det: 1, part: 2200, chuva: 4500 } };
 
 if (!gl.getExtension('EXT_color_buffer_float')) falha('Esta placa de vídeo não consegue calcular a forma da onda. Tente atualizar o driver ou o navegador.');
 // Um conjunto de programas por qualidade: detalhe e leveza viram constantes, e o compilador corta o que a qualidade nao usa
@@ -86,7 +86,7 @@ function linhasZ(cz, ondas) {
   while (l.length < nz) l.push(14); return l;
 }
 function dimensionar() {
-  const dpr = Math.min(devicePixelRatio || 1, nivel.det ? 2 : 1), W = Math.max(2, Math.round(innerWidth * dpr)), H = Math.max(2, Math.round(innerHeight * dpr));
+  const dpr = Math.min(devicePixelRatio || 1, nivel.dpr || 1), W = Math.max(2, Math.round(innerWidth * dpr)), H = Math.max(2, Math.round(innerHeight * dpr));
   if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; alvo = null; }
   const w = Math.max(2, Math.round(W * escala)), h = Math.max(2, Math.round(H * escala)); if (alvo && alvo.w === w && alvo.h === h) return;
   if (alvoVelho) { gl.deleteFramebuffer(alvoVelho.f); gl.deleteTexture(alvoVelho.t); gl.deleteRenderbuffer(alvoVelho.r); if (alvoVelho.fm) { gl.deleteFramebuffer(alvoVelho.fm); gl.deleteRenderbuffer(alvoVelho.rm); } }
