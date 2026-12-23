@@ -422,6 +422,7 @@ for (const k of ['pointerup', 'pointercancel']) alav.addEventListener(k, () => {
 $('saltar').addEventListener('pointerdown', () => dedoPulo = true); for (const k of ['pointerup', 'pointercancel']) $('saltar').addEventListener(k, () => dedoPulo = false);
 $('deitar').addEventListener('pointerdown', () => dedoDeita = true); for (const k of ['pointerup', 'pointercancel']) $('deitar').addEventListener(k, () => dedoDeita = false);
 $('camera').onclick = () => trocarCamera(camModo === 0 ? 1 : 0); $('pico').onclick = () => irAoPico();
+$('angulo').onclick = () => trocarCamera(camModo < 2 || camModo === 4 ? 2 : camModo + 1); $('praia').onclick = () => { if (jogando && !pausado) ir('areia'); };
 function ir(onde) { visita = onde; surf.fim('saiu'); surf.ultima = null; reposicionar(); }
 function irAoPico() { ir(''); }
 
