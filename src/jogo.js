@@ -524,7 +524,7 @@ function passo(dt) { // fisica em passos fixos e curtos
     if (!o.somP && o.z > -3) { o.somP = 1; som.onda(Math.abs(-3 - l), o.H * 0.7, false); } } }
   if (auto && surf.precisaVoltar) reposicionar(); // quem joga so volta ao pico se apertar R
   for (const t of clima.trovoes) { t.em -= dt; if (t.em < 0) som.trovao(t.forte); } clima.trovoes = clima.trovoes.filter(t => t.em > 0);
-  const s = surf, molha = (jogando || auto) ? (s.modo === 'caldo' ? 1 : s.tubo > 0.2 ? 0.7 : s.jato * 0.3) : 0; gotas = Math.max(gotas * Math.exp(-dt / 2.2), molha, clima.v.chuva * 0.75); cam.borra = mix(cam.borra, s.modo === 'surfando' && (camModo === 0 || camModo === 2) && jogando ? clamp((s.veloc - 4) / 9, 0, 1) * 0.016 : 0, 1 - Math.exp(-4 * dt));
+  const s = surf, molha = (jogando || auto) ? (s.modo === 'caldo' ? 1 : s.tubo > 0.2 ? 0.7 : s.jato * 0.3) : 0; gotas = Math.max(gotas * Math.exp(-dt / 2.2), molha, clima.v.chuva * 0.75); cam.borra = mix(cam.borra, s.modo === 'surfando' && (camModo === 0 || camModo === 2) && jogando ? clamp((s.veloc - 4) / 9, 0, 1) * 0.03 : 0, 1 - Math.exp(-4 * dt));
   const o = s.s.onda; som.quadro({ perto: jogando ? clamp(1 - Math.abs(s.s.d) / 16, 0.15, 1) : 0.35, H: o ? o.H : 1, vento: clima.ventoMs, chuva: clima.v.chuva, veloc: s.modo === 'surfando' ? s.veloc : 0, jato: s.jato, pe: s.modo === 'andando' }); som.gente(ultimaGente);
 }
 let ultimo = 0, quadros = 0, gCoisas = null, ultimaGente = null;
