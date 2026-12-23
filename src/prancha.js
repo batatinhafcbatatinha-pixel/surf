@@ -183,6 +183,7 @@ export class Prancha {
     this.fechada = s.b > 1.15 || !s.onda ? (this.fechada || 0) + dt : 0;
     if (ent.deita && v.tempo > 0.5) { this.fim(this.fechada > 1 ? 'fechou' : 'saiu'); this.fechada = 0; this.modo = 'remando'; this.tempo = 0; this.precisaVoltar = true; return; }
     if (this.fechada < 1) v.pontos += dt * (6 + this.veloc); // na espuma da para seguir ate a areia, mas nao soma
+    if (this.fechada > 8) { this.fim('fechou'); this.fechada = 0; this.modo = 'remando'; this.tempo = 0; this.precisaVoltar = true; return; } // muito tempo so na espuma: a onda acabou
     const zl = this.z - curva(this.x);
     if (zl > -9) { this.fim('praia'); this.precisaVoltar = true; this.modo = 'andando'; this.tempo = 0; }
     else if (!o || !m.ondas.includes(o) || zl < o.z - 2.6 * s.H - 1.5 || zl > o.z + 24 || (vh < 1.3 && v.tempo > 1.5)) { this.fim('saiu'); this.modo = 'remando'; this.tempo = 0; }
