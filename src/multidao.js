@@ -13,6 +13,7 @@ const lerp = (a, b, t) => V.mix(a, b, t), esp = p => [-p[0], p[1], p[2]];
 
 // cada pose: u vai de 0 a 1 e fecha a volta. Medidas do adulto; [direita, cima, frente]
 const base = { inc: 0, giro: 0, olha: [0, -0.05, 1], topo: null, joelho: [0.12, 0, 1], dirPe: [0.18, 0, 1], altoPe: [0, 1, 0], cot: [0.35, 0, -1], dirMao: [0.05, -1, 0.12], costas: [1, 0, 0.15], fecha: 0.35 };
+const misturaPose = (A, B, k) => { const m = (a, b) => Array.isArray(a) && Array.isArray(b) ? a.map((v, i) => m(v, b[i])) : typeof a === 'number' && typeof b === 'number' ? a + (b - a) * k : k < 0.5 ? a : b; const o = {}; for (const c of new Set([...Object.keys(A), ...Object.keys(B)])) o[c] = m(A[c], B[c]); return o; };
 const POSES = {
   anda(u, k = 1) { const s = Math.sin(u * TAU), c = Math.cos(u * TAU); return { h: [0, 0.925 - 0.02 * k * Math.abs(s), 0], inc: 0.04 * k, giro: -0.10 * k * s, pes: [[0.09, 0.075 + 0.11 * k * Math.max(0, c), 0.30 * k * s], [0.09, 0.075 + 0.11 * k * Math.max(0, -c), -0.30 * k * s]], maos: [[0.27, 0.86, -0.24 * k * s + 0.04], [0.27, 0.86, 0.24 * k * s + 0.04]] }; },
   parado(u) { const s = Math.sin(u * TAU); return { h: [0.03 + 0.015 * s, 0.935, 0], inc: -0.02, giro: 0.08 * s, olha: [0.35 * s, -0.06, 1], pes: [[0.13, 0.075, 0.04], [0.15, 0.075, -0.05]], maos: [[0.29, 1.02, 0.02], [0.27, 0.85, 0.04]], cotR: [1, 0, -0.5] }; },
@@ -36,6 +37,7 @@ const POSES = {
   empurra(u) { const w = POSES.anda(u, 0.65); return { ...w, inc: 0.12, maos: [[0.24, 0.98, 0.46], [0.24, 0.98, 0.46]], dirMao: [0, 0, 1], fecha: 1.0 }; },
   balde(u) { const w = POSES.anda(u, 0.75); return { ...w, maos: [[0.31, 0.79, 0.04], w.maos[1]], dirMao: [0, -1, 0.1], fecha: 1.1 }; },
   boia(u) { const s = Math.sin(u * TAU); return { h: [0, 0.92 + 0.02 * s, 0], inc: 0.05, olha: [0.3 * s, 0, 1], pes: [[0.15, 0.13 + 0.06 * s, 0.10], [0.15, 0.13 - 0.06 * s, -0.08]], joelho: [0.3, 0, 1], maos: [[0.38, 1.02, 0.14], [0.38, 1.02, 0.06]], cot: [1, 0, -0.1], fecha: 0.8 }; },
+  levanta(u) { const w = Math.min(1, u * Q / (Q - 1)), k = w * w * (3 - 2 * w); return misturaPose({ ...base, ...POSES.senta(0) }, { ...base, ...POSES.parado(0.25) }, k); },
   espera(u) { const s = Math.sin(u * TAU); return { h: [0, 0.14, -0.20], inc: -0.02, olha: [0.4 * s, 0, 1], pes: [[0.37, -0.34, 0.05 + 0.05 * s], [0.37, -0.34, 0.05 - 0.05 * s]], joelho: [0.4, 0.6, 1], dirPe: [0.1, -0.5, 1], maos: [[0.18, 0.21, 0.14], [0.18, 0.21, 0.14]], dirMao: [-0.2, -0.4, 1], costas: [0.2, 1, 0.1], cot: [1, 0.1, -0.5] }; },
 };
 const NOMES = Object.keys(POSES);
@@ -87,7 +89,7 @@ export function povo(praia, dens, minimo = 0) {
     if (velho && r() < 0.8) c = 5; if (t === 1 && r() < 0.08) e = 6;
     // roupa: 0 sunga, calcao ou bermuda (conforme o corte), 1 maio, 2 lycra e calcao, 3 camiseta e calcao, 4 roupa de borracha, 5 biquini, 6 biquini com short jeans
     const roupa = t === 0 ? (r() < 0.94 ? 0 : 3) : t === 1 ? pesa(velho ? [[1, 60], [5, 32], [3, 8]] : [[5, 78], [1, 11], [6, 8], [3, 3]]) : 2, corte = t === 0 && roupa === 0 ? pesa([[r() * 0.24, 24], [0.42 + r() * 0.2, 36], [0.72 + r() * 0.28, 40]]) : t === 1 ? (velho || corpo === 'm_gorda' ? 0.5 + r() * 0.5 : Math.pow(r(), 1.3)) : 0.6 + r() * 0.4;
-    const p = { pose, tipo: t, corpo: DADOS.povo.indexOf(corpo), x, l, rumo, f: r(), vel: 0.8 + r() * 0.4, esc: t === 2 ? 0.80 + r() * 0.36 : 0.94 + r() * 0.11, pele, cab: c + 8 * e, longo: e === 3, cor: roupa === 0 && corte < 0.25 && r() < 0.5 ? [0.012, 0.013, 0.018] : um(CORES), roupa, corte, ordem: r(), ...mais }; g.push(p); return p;
+    const p = { pose, tipo: t, corpo: DADOS.povo.indexOf(corpo), x, l, rumo, f: r(), vel: 0.8 + r() * 0.4, esc: t === 2 ? 0.80 + r() * 0.36 : 0.94 + r() * 0.11, pele, cab: c + 8 * e, longo: e === 3, cor: roupa === 0 && corte < 0.25 && r() < 0.5 ? [0.012, 0.013, 0.018] : um(CORES), roupa, corte, ordem: r(), ...mais }; g.push(p); const h = (p.f * 9301.7 + 0.37) % 1; if (pose === 'senta' && h < 0.5) { p.levanta = 70 + h * 260; p.empe = 7 + ((h * 31.3) % 1) * 18; p.poseEmPe = ['parado', 'solto', 'conversa'][Math.floor(((h * 57.1) % 1) * 3)]; } return p;
   }
   const T = LOTA[praia], cheio = T.cheio, M = L / 125, reserva = [], jogos = [], perto = (x, l, raio) => barracas.some(b => Math.abs(b.x - x) < 4 && Math.hypot(b.x - x, b.l - l) < Math.max(raio, b.raio)) || reserva.some(q => Math.hypot(q.x - x, q.l - l) < q.r + raio * 0.5);
   const lugar = (l0, l1, raio, abre = 0.8) => { for (let k = 0; k < 60; k++) { const x = C + (r() * 2 - 1) * L * abre, l = l0 + r() * (l1 - l0); if (!livre(praia, x) || ocupado(praia, x, l) || perto(x, l, raio)) continue; reserva.push({ x, l, r: raio }); return [x, l]; } return null; };
@@ -155,7 +157,11 @@ export function mover({ gente, tendas, jogos = [] }, t, mar, cam, frente, eu, oc
   for (let i = 0; i < gente.length; i++) {
     const p = gente[i];
     if (p.ordem > ocupa) continue;
-    let x = p.x, l = p.l, rumo = p.rumo;
+    let x = p.x, l = p.l, rumo = p.rumo, pose = p.pose, quadroFixo = -1;
+    if (p.levanta) { // ciclo: sentado, levanta (1,3 s), fica em pe, senta (1,3 s); em pe da um passo para a frente da cadeira
+      const P = p.levanta, o = ((t + p.f * P) % P + P) % P, S = P - p.empe - 2.6, q = o - S;
+      if (q > 0) { const w = q < 1.3 ? q / 1.3 : q < 1.3 + p.empe ? 1 : 1 - (q - 1.3 - p.empe) / 1.3; if (w < 1) { pose = 'levanta'; quadroFixo = w * Q; } else pose = p.poseEmPe; const d = 0.5 * Math.min(1, w); x += Math.sin(rumo) * d; l += Math.cos(rumo) * d; }
+    }
     if (p.anda) { const v = p.vai || p.L, c = p.vai ? p.x : p.C, k = ((p.anda * t + p.f * 4 * v) % (4 * v) + 4 * v) % (4 * v), ida = k < 2 * v; x = c - v + (ida ? k : 4 * v - k); rumo = (ida ? 1 : -1) * Math.PI / 2 * Math.sign(p.anda); const volta = Math.min(k % (2 * v), 2 * v - k % (2 * v)) / Math.abs(p.anda); if (volta < 0.4) rumo *= Math.max(0.02, volta / 0.4); }
     let z = p.alto ? p.l : l + curva(x); const ex = x - eu[0], ez = z - eu[2], ed = Math.hypot(ex, ez), folga = p.agua === 3 ? 3 : p.agua ? 1.7 : 0.85; // da licenca para quem joga
     if (!p.alto && ed < folga * 2) { const k = Math.max(0, folga * (1 - ed / (folga * 2))) / Math.max(ed, 0.05); x += ex * k; z += ez * k; }
@@ -164,11 +170,11 @@ export function mover({ gente, tendas, jogos = [] }, t, mar, cam, frente, eu, oc
     if (p.alto) y = p.alto; else if (p.agua) { if (p.s === undefined || dist < 25 || (i + quadro) % (dist < 70 ? 3 : 8) === 0) p.s = dist < 170 ? mar.altura(x, z).y : 0; const s = p.s, fundo = -mar.prof(Math.min(-0.1, z - curva(x))); y = p.boia ? s - 0.62 * esc : p.agua === 1 ? Math.max(fundo, s - (p.tipo === 2 ? 0.80 : 1.24) * esc) : s + 0.02; if (dist < 140) { if (p.boia) coisas.push(['boia' + (p.boia - 1), x, s - 0.05, z, rumo]); if (p.body) coisas.push(['body' + (p.body - 1), x, s - 0.06, z, rumo]); } if (p.agua > 1 && dist < 60) bate.push([x, s, z, p, rumo]); } else y = p.solo(x, z);
     if (p.agua === 3) pranchas.push([x, y, z, rumo]);
     if (p.leva && dist < 150) coisas.push([p.leva, x, y, z, rumo, esc]); if (!p.agua && dist < 40) roda += 1 / (1 + dist / 8);
-    const passo = p.passo ?? (p.pose === 'anda' ? 0.86 : p.pose === 'corre' ? 1.75 / esc : p.pose === 'pula' ? 0.42 : p.pose === 'nada' ? 0.6 : p.pose === 'cava' ? 0.9 : p.pose === 'agua' ? 0.28 : 0.13), u = (p.fase !== undefined ? ((t * passo + p.fase) % 1 + 1) % 1 : ((t * passo * (p.anda ? 1 : p.vel) + p.f * 7) % 1)) * Q, f0 = Math.floor(u) % Q, ini = (p.corpo * NOMES.length + NOMES.indexOf(p.pose)) * Q;
-    const n = dist < (perto ? 26 : 13) ? 0 : dist < (perto ? 70 : 38) ? 2 : 3, dado = [x, y, z, rumo, ini + f0, ini + (f0 + 1) % Q, u - Math.floor(u), esc, p.pele, p.cab, p.roupa, p.f, ...p.cor, p.corte];
+    const passo = p.passo ?? (pose === 'anda' ? 0.86 : pose === 'corre' ? 1.75 / esc : pose === 'pula' ? 0.42 : pose === 'nada' ? 0.6 : pose === 'cava' ? 0.9 : pose === 'agua' ? 0.28 : 0.13), u = quadroFixo >= 0 ? Math.min(quadroFixo, Q - 1.001) : (p.fase !== undefined ? ((t * passo + p.fase) % 1 + 1) % 1 : ((t * passo * (p.anda ? 1 : p.vel) + p.f * 7) % 1)) * Q, f0 = Math.floor(u) % Q, ini = (p.corpo * NOMES.length + NOMES.indexOf(pose)) * Q;
+    const n = dist < (perto ? 26 : 13) ? 0 : dist < (perto ? 70 : 38) ? 2 : 3, dado = [x, y, z, rumo, ini + f0, ini + (quadroFixo >= 0 ? Math.min(f0 + 1, Q - 1) : (f0 + 1) % Q), u - Math.floor(u), esc, p.pele, p.cab, p.roupa, p.f, ...p.cor, p.corte];
     if (p.px && dist < (perto ? 32 : 14)) poe(comPele[p.px - 1], dado); else poe(lotes[p.corpo][n], dado); const daTripo = p.px && dist < (perto ? 32 : 14); if (p.longo && n && n < 3 && !daTripo) poe(lotes[p.corpo][4], dado); if (!n && !daTripo) { p.pent ??= penteado(p); if (p.pent >= 0) poe(cabelos[p.corpo][p.pent], dado); }
     if (p.raquete && dist < 60) coisas.push(['raquete', ...mao(p, u / Q, x, y, z, rumo), rumo]);
-    if (!p.agua && !p.alto && dist < 90) { const alt = (p.pose === 'senta' || p.pose === 'cava' ? 0.8 : p.pose === 'toalha' || p.pose === 'brucos' ? 0.25 : p.tipo === 2 ? 1.15 : 1.7) * esc, c = alt * cot; som(x + sm[0] * c / 2, y + 0.025, z + sm[2] * c / 2, c / 2 + 0.24, 0.24); }
+    if (!p.agua && !p.alto && dist < 90) { const alt = (pose === 'senta' || pose === 'levanta' || pose === 'cava' ? 0.8 : p.pose === 'toalha' || p.pose === 'brucos' ? 0.25 : p.tipo === 2 ? 1.15 : 1.7) * esc, c = alt * cot; som(x + sm[0] * c / 2, y + 0.025, z + sm[2] * c / 2, c / 2 + 0.24, 0.24); }
   }
   for (const g of jogos) { // a bola de cada jogo, e o toque quando ela muda de dono
     if (g.ordem > ocupa) continue; const z0 = g.l + curva(g.x), dist = Math.hypot(g.x - cam[0], z0 - cam[2]); if (dist > 160) continue; const ph = ((t * g.passo) % 1 + 1) % 1, y0 = g.solo(g.x, z0), velha = g.ph ?? ph; g.ph = ph; let b;
