@@ -85,6 +85,12 @@ export class Mar {
     return (o.tq - (Math.sqrt(k * k + 9) - 3) / o.cp) / o.tb + 0.13 * Math.sin(x * 0.83 + o.S * 7) + 0.07 * Math.sin(x * 2.1 + o.S * 3);
   }
 
+  // estagio que a onda tera quando a crista chegar em quem esta parado em (x, zl)
+  chegada(o, x, zl) {
+    const tq = zl > o.zq ? (zl - o.zq) / o.cq : (zl - o.zq) / Math.max(o.c, 1), r = x - o.x0, k = r - o.S * Math.round(r / o.S);
+    return (tq - (Math.sqrt(k * k + 9) - 3) / o.cp) / o.tb;
+  }
+
   local(o, x) {
     const h = this.prof(o.z), b = this.estagio(o, x);
     const env = 0.86 + 0.14 * Math.cos(2 * Math.PI * (x - o.x0) / o.S);
