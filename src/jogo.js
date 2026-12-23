@@ -412,7 +412,11 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 // Tela de toque: os controles aparecem desde o comeco; mouse e teclado escondem
 const toque = v => { if (document.body.classList.contains('dedo') === v) return; document.body.classList.toggle('dedo', v); guia(true); };
 document.body.classList.toggle('dedo', matchMedia('(pointer: coarse)').matches);
-addEventListener('pointerdown', e => toque(e.pointerType === 'touch'), true); addEventListener('contextmenu', e => { if (temDedo()) e.preventDefault(); });
+addEventListener('pointerdown', e => toque(e.pointerType === 'touch'), true);
+// com um dedo na alavanca o celular pode engolir o clique de outro dedo: os botoes respondem ao soltar o dedo
+const BOTOES = '#pausar, #camera, #pausa button'; let ultimoToque = null;
+addEventListener('pointerup', e => { if (e.pointerType !== 'touch') return; const b = e.target.closest?.(BOTOES); if (!b) return; ultimoToque = [b, performance.now()]; b.click(); }, true);
+addEventListener('click', e => { const b = e.isTrusted && e.target.closest?.(BOTOES); if (b && ultimoToque && ultimoToque[0] === b && performance.now() - ultimoToque[1] < 700) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); addEventListener('contextmenu', e => { if (temDedo()) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && jogando && !auto && !pausado) pausar(true); });
 function telaCheia() { // Android trava deitado; o iPhone nao deixa, entao la vale girar o aparelho
   const r = document.documentElement; if (!temDedo() || document.fullscreenElement || !r.requestFullscreen) return;
