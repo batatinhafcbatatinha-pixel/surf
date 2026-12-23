@@ -330,6 +330,8 @@ void main(){
   vec3 c=b*((am*(.80+.30*N.y)+uSolCor*uSol.y*.16*(.6-.4*N.y))*ao+uSolCor*w*so*.95+uSolCor*sang*so*vec3(.050,.016,.009)*smoothstep(-.30,.10,nl)*smoothstep(.50,.05,nl));
   vec3 H=normalize(V+l);float fr=pow(1.-max(dot(N,V),0.),5.),es=pow(max(dot(N,H),0.),duro)*(duro+8.)/46.;
   c+=uSolCor*so*step(0.,nl)*es*.07*br+ceuBase(reflect(-V,N))*(.02+.22*fr)*br*ao;
+  // no escuro o surfista ganha um contorno fraco, para nao sumir na agua
+  float esc=1.-smoothstep(.06,.30,dot(uAmb,vec3(.33)));c+=vec3(.09,.11,.15)*pow(1.-max(dot(N,V),0.),2.5)*esc;c=max(c,b*vec3(.030,.034,.044)*esc);
   cor=vec4(tom(nevoa(c,vP)),1.);
 }`;
 

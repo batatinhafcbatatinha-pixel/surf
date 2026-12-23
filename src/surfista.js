@@ -97,10 +97,10 @@ export function pose(s, t, mem, mar, dt) {
     const senta = !caldo && (s.entradaFrente || 0) < 0.05 && Math.hypot(s.vx, s.vz) < 2.2 ? 1 : 0; const q = mem.senta = mix(mem.senta || 0, senta, k1(3.5)), b = Math.sin(s.remada * 1.25);
     hip = [0, mix(0.15, 0.13, q), mix(-0.24, -0.20, q)]; pei = [b * 0.02 * (1 - q), mix(0.27, 0.60, q), mix(0.24, -0.13, q)]; cab = [b * 0.03 * (1 - q), mix(0.46, 0.86, q), mix(0.45, -0.07, q)];
     latH = latP = [1, b * 0.10 * (1 - q), 0]; olha = [0, 0.05, 1];
-    const braco = d => { const f = s.remada * 1.25 + (d > 0 ? Math.PI : 0), rema = [d * 0.34, 0.12 + 0.34 * Math.max(-0.75, Math.sin(f)), 0.26 + 0.50 * Math.cos(f)]; return caldo ? [d * (0.45 + 0.2 * Math.sin(t * 5 + d)), 0.4 + 0.35 * Math.sin(t * 6 + d * 2), 0.55] : V.mix(rema, [d * 0.27, 0.12, 0.10 + d * 0.05], q); };
+    const braco = d => { const f = s.remada * 1.25 + (d > 0 ? Math.PI : 0), rema = [d * 0.34, 0.12 + 0.34 * Math.max(-0.75, Math.sin(f)), 0.26 + 0.50 * Math.cos(f)]; return caldo ? [d * (0.22 + 0.06 * Math.sin(t * 5 + d)), 0.50 + 0.08 * Math.sin(t * 6 + d * 2), 0.30] : V.mix(rema, [d * 0.27, 0.12, 0.10 + d * 0.05], q); };
     maoF = braco(1); maoT = braco(-1); cotF = [1, 0.6, -0.2]; cotT = [-1, 0.6, -0.2];
     peF = V.mix([0.10, 0.13, -1.05], [0.37, -0.34, 0.02], q); peT = V.mix([-0.10, 0.16 + 0.05 * b, -1.05], [-0.37, -0.36, 0.05], q); joelho = V.mix([0, -1, 0.1], [0, 0.6, 1], q);
-    if (caldo) { peF = [0.30, 0.2, -0.75]; peT = [-0.22, -0.25, -0.8]; joelho = [0, 0.4, 1]; }
+    if (caldo) { peF = [0.30, 0.2, -0.75]; peT = [-0.22, -0.25, -0.8]; joelho = [0, 0.4, 1]; cotF = [1, -0.3, 0.6]; cotT = [-1, -0.3, 0.6]; } // maos na cabeca, cotovelos para fora e para a frente
     Pc = P; mem.quadril = mem.peito = mem.cabeca = mem.maoF = mem.maoT = null;
   } else {
     const inc = mem.lean, a = mem.ag = mix(mem.ag ?? 0.4, s.agacha, k1(7)), dedo = suave(0.12, 0.8, inc), calc = suave(0.12, 0.8, -inc), topo = suave(0.62, 0.9, s.s.e || 0) * Math.max(dedo, calc) * (ar ? 0 : 1);
