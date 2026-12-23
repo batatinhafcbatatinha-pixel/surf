@@ -47,8 +47,8 @@ test('da para subir remando na Ilha dos Lobos, andar nas pedras e voltar para a 
   vai(200, () => meio() + Math.PI, () => s.modo === 'remando' && D() > 90); assert.equal(s.modo, 'remando');
 });
 
-test('comecar na areia deixa em pe, de frente para as pessoas', () => {
-  for (const p of Object.keys(C)) { const m = new Mar(p, C[p].pequeno, sorte(3)), s = new Prancha(m, sorte(3)); s.irParaAreia(); for (let i = 0; i < 600; i++) { m.passo(1 / 60); s.passo(1 / 60, { vira: 0, frente: 1, ir: null }); } assert.equal(s.modo, 'andando'); assert.ok(s.z > 20, `so andou ate ${s.z}`); }
+test('comecar na areia deixa em pe, olhando ao longo da praia, e da para ir ate as pessoas', () => {
+  for (const p of Object.keys(C)) { const m = new Mar(p, C[p].pequeno, sorte(3)), s = new Prancha(m, sorte(3)); s.irParaAreia(); assert.ok(Math.abs(s.rumo - Math.PI / 2) < 0.01); for (let i = 0; i < 720; i++) { m.passo(1 / 60); s.passo(1 / 60, { vira: 0, frente: 1, ir: 0 }); } assert.equal(s.modo, 'andando'); assert.ok(s.z > 20, `so andou ate ${s.z}`); }
 });
 
 test('na areia, ninguem atravessa quiosque nem guarita', () => {
