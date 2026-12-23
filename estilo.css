@@ -66,9 +66,13 @@ body.dedo #pausa table { display: none; }
   body.dedo #gire { display: block; position: fixed; left: 0; right: 0; bottom: 232px; text-align: center; font-size: 20px; font-weight: 700; text-shadow: 0 1px 3px #000a; pointer-events: none; } body.menu #gire { display: none !important; }
   body.dedo #dica { bottom: 272px; padding: 0 24px; } body.dedo #boletim { top: 60px; } body.dedo #onda { top: 130px; } body.dedo #fim { top: 130px; width: 88vw; }
 }
+@media (max-height: 800px) { #inicio { gap: 14px; padding-top: 18px; } h1 { font-size: clamp(46px, 10vh, 76px); } .praias button { padding: 5px 8px 4px 0; } .ajustes { gap: 8px 18px; } #entrar { padding: 12px; } }
 @media (max-height: 560px) { #inicio { gap: 11px; padding-top: 14px; } h1 br { display: none; } h1 { font-size: 46px; } .praias b { font-size: 17px; } .praias span { font-size: 11px; } .praias button { padding: 4px 6px 3px 0; } }
 @media (max-height: 470px) and (min-width: 560px) { /* celular deitado: escolhas em duas colunas, tudo sem rolar */
-  #inicio { width: min(620px, 80vw); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; gap: 12px 26px; padding: 14px 24px 16px max(24px, env(safe-area-inset-left)); border-top-width: 10px; } h1 { grid-column: 1 / -1; font-size: 40px; } .praias { align-self: start; } .praias button { min-height: 48px; } .ajustes { align-self: start; } #entrar { grid-column: 1 / -1; align-self: end; padding: 11px; }
+  #inicio { width: min(620px, max(80vw, min(100vw, 700px))); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; gap: 12px 26px; padding: 14px 24px 16px max(24px, env(safe-area-inset-left)); border-top-width: 10px; } h1 { grid-column: 1 / -1; font-size: clamp(28px, 9vh, 40px); } .praias { align-self: start; } .praias button { min-height: min(48px, 12vh); } .ajustes { align-self: start; } #entrar { grid-column: 1 / -1; align-self: end; padding: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#entrar { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 -10px 0 var(--cal); }
 #entrar:disabled { background: #77736a; cursor: default; }
+
+@media (max-height: 400px) and (min-width: 560px) { #inicio { gap: 6px 18px; padding-top: 8px; padding-bottom: 8px; } .ajustes { gap: 4px 14px; } .ajustes label { font-size: 12px; } .ajustes select { font-size: 16px; padding: 2px 0; } #entrar { padding: 8px; font-size: 20px; } }
