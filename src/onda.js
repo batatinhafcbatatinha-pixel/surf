@@ -8,16 +8,26 @@ export const MAX_ONDAS = 10;
 // curva: formato da beira (ferramentas/praias.py, contorno do OpenStreetMap); nas praias novas os valores de A, bancos,
 // cav, pico e corre sao estimativas pelo tipo de praia: baia abrigada, praia de tombo ou praia aberta de banco de areia.
 export const PRAIAS = {
-  torres: { nome: 'Torres', A: 0.100, bancos: [[92, 0.45, 20]], cav: [0.35, 1.05], pico: [105, 165], corre: [3.8, 6.0] },
-  cidreira: { nome: 'Cidreira', A: 0.086, bancos: [[70, 0.35, 16], [150, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [4.2, 6.8] },
-  capao: { nome: 'Capão da Canoa', A: 0.088, bancos: [[75, 0.35, 16], [160, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [4.2, 6.8], curva: [3.0, 12.57, -5.0, -6.19, -1.5, 1.5] },
-  garopaba: { nome: 'Garopaba', A: 0.125, bancos: [[38, 0.18, 12]], cav: [0.25, 0.75], pico: [70, 130], corre: [3.2, 5.0], curva: [29.38, -263.26, -173.11, -114.78, -0.9, 0.7] },
-  ferrugem: { nome: 'Ferrugem', A: 0.120, bancos: [[78, 0.5, 18]], cav: [0.55, 1.2], pico: [65, 115], corre: [3.6, 5.6], curva: [187.98, -232.41, -207.53, -1003.72, -0.5, 0.4] },
-  rosa: { nome: 'Praia do Rosa', A: 0.112, bancos: [[70, 0.35, 16], [140, 0.45, 22]], cav: [0.4, 1.0], pico: [90, 150], corre: [3.8, 5.8], curva: [46.35, 2.9, -264.3, -360.8, -1.0, 0.75] },
-  joaquina: { nome: 'Joaquina', A: 0.120, bancos: [[90, 0.5, 20]], cav: [0.45, 1.1], pico: [80, 130], corre: [4.0, 6.0], curva: [-17.55, -38.65, 68.91, -49.81, -0.7, 1.3] },
-  camboriu: { nome: 'Balneário Camboriú', A: 0.130, bancos: [[34, 0.14, 10]], cav: [0.15, 0.55], pico: [60, 110], corre: [3.0, 4.8], curva: [-95.04, 15.8, 6.71, -59.08, -1.5, 1.5] },
+  torres: { nome: 'Torres', A: 0.100, bancos: [[92, 0.45, 20]], cav: [0.35, 1.05], pico: [105, 165], corre: [3.8, 6.0] , frente: 108, vento: [0.13, 0.25, 0.11] },
+  cidreira: { nome: 'Cidreira', A: 0.086, bancos: [[70, 0.35, 16], [150, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [4.2, 6.8] , frente: 112, vento: [0.15, 0.32, 0.04] },
+  capao: { nome: 'Capão da Canoa', A: 0.088, bancos: [[75, 0.35, 16], [160, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [4.2, 6.8], curva: [3.0, 12.57, -5.0, -6.19, -1.5, 1.5] , frente: 115, vento: [0.11, 0.19, 0.23] },
+  garopaba: { nome: 'Garopaba', A: 0.125, bancos: [[38, 0.18, 12]], cav: [0.25, 0.75], pico: [70, 130], corre: [3.2, 5.0], curva: [29.38, -263.26, -173.11, -114.78, -0.9, 0.7] , frente: 37, vento: [0.24, 0.37, 0.34] },
+  ferrugem: { nome: 'Ferrugem', A: 0.120, bancos: [[78, 0.5, 18]], cav: [0.55, 1.2], pico: [65, 115], corre: [3.6, 5.6], curva: [187.98, -232.41, -207.53, -1003.72, -0.5, 0.4] , frente: 103, vento: [0.13, 0.15, 0.34] },
+  rosa: { nome: 'Praia do Rosa', A: 0.112, bancos: [[70, 0.35, 16], [140, 0.45, 22]], cav: [0.4, 1.0], pico: [90, 150], corre: [3.8, 5.8], curva: [46.35, 2.9, -264.3, -360.8, -1.0, 0.75] , frente: 105, vento: [0.11, 0.12, 0.28] },
+  joaquina: { nome: 'Joaquina', A: 0.120, bancos: [[90, 0.5, 20]], cav: [0.45, 1.1], pico: [80, 130], corre: [4.0, 6.0], curva: [-17.55, -38.65, 68.91, -49.81, -0.7, 1.3] , frente: 131, vento: [0.33, 0.27, 0.18] },
+  camboriu: { nome: 'Balneário Camboriú', A: 0.130, bancos: [[34, 0.14, 10]], cav: [0.15, 0.55], pico: [60, 110], corre: [3.0, 4.8], curva: [-95.04, 15.8, 6.71, -59.08, -1.5, 1.5] , frente: 64, vento: [0.13, 0.25, 0.27] },
 };
 
+// frente: para onde a praia olha (graus); vento: fracao real das horas 2023-2025 com terral, maral e quase sem vento (< 2 m/s), dados/brutos.
+// O vento do dia e sorteado com essas frequencias: em Cidreira o nordeste (maral) manda, mas ~15% das horas sao de terral, e e ai que sai o tubo raro.
+export function ventoDoDia(praia, cen, nomeCen, sorte = Math.random, forca) {
+  const p = PRAIAS[praia]; if (!p?.vento || nomeCen === 'ressaca' && !forca) return cen; // a ressaca ja traz o vento dela (frente fria: sul/sudoeste)
+  const [o, n, c] = p.vento, r = sorte(), tipo = forca || (r < o ? 'terral' : r < o + n ? 'maral' : r < o + n + c ? 'fraco' : 'lateral');
+  const lado = sorte() < 0.5 ? -1 : 1, desvio = (sorte() - 0.5) * 50, base = { terral: p.frente + 180, maral: p.frente, lateral: p.frente + 90 * lado, fraco: cen.vento_vem_de_graus }[tipo];
+  if (base === undefined) return cen;
+  const ms = tipo === 'fraco' ? 1.2 + sorte() * 0.7 : tipo === 'terral' ? 2.5 + sorte() * 4 : Math.max(2.5, cen.vento_ms * (0.8 + 0.4 * sorte()));
+  return { ...cen, vento_ms: +ms.toFixed(1), vento_vem_de_graus: Math.round(((base + (tipo === 'fraco' ? 0 : desvio)) % 360 + 360) % 360), vento_tipo: tipo };
+}
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const suave = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -60,12 +70,16 @@ export class Mar {
     let zq = -600; while (zq < -12 && this.prof(zq) > H / 0.78) zq += 1;
     const o = {
       z: this.ini, H, zq, cq: this.vel(zq, H), S: mix(...p.pico, s()), x0: (this.foco || 0) + (s() - 0.5) * 44,
-      cp: mix(...p.corre, s()) * Math.sqrt(clamp(H / 1.7, 0.6, 1.7)), cav: mix(...p.cav, s()),
+      cp: mix(...p.corre, s()) * Math.sqrt(clamp(H / 1.7, 0.6, 1.7)), cav: mix(...p.cav, s()) * this.fatorVento(),
       tb: 0.95 * Math.sqrt(H / 1.8), tq: -99, c: 6, sem: s() * 100,
     };
     this.ondas.push(o);
     this.proxima = this.cenario.periodo_s * (0.82 + 0.36 * s());
   }
+
+  // terral segura a onda em pe e o labio projeta (tubo); maral desmancha antes; sem vento, a onda fica lisa e um pouco mais cavada
+  fatorVento() { const c = this.cenario, f = this.praia.frente; if (f === undefined || c.vento_ms === undefined) return 1; if (c.vento_ms < 2) return 1.1;
+    const t = Math.cos((c.vento_vem_de_graus - f - 180) * Math.PI / 180), k = clamp(c.vento_ms / 6, 0, 1.2); return clamp(1 + (t > 0 ? 0.55 : 0.40) * t * k, 0.55, 1.65); }
 
   passo(dt) {
     this.t += dt; this.proxima -= dt;

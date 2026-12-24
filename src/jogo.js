@@ -1,4 +1,4 @@
-import { Mar, MAX_ONDAS, PRAIAS, clamp, mix, suave, curva } from './onda.js';
+import { Mar, MAX_ONDAS, PRAIAS, clamp, mix, suave, curva, ventoDoDia } from './onda.js';
 import { Prancha, piloto } from './prancha.js';
 import { Clima, TEMPOS } from './clima.js';
 import { construir, gerador, moveis, PLAT } from './mundo.js';
@@ -21,6 +21,7 @@ const falha = t => { $('erro').hidden = false; $('erro').textContent = t; throw 
 if (!gl) falha('Este navegador não tem WebGL2. Atualize o Chrome ou o Edge e ligue a aceleração de hardware.');
 
 // Cores em luz linear, tiradas dos quadros dos videos reais
+const TIPOV = { terral: ' · terral', maral: ' · maral', fraco: ' · sem vento', lateral: ' · vento lateral' };
 const COR = {
   torres: { agua: [0.066, 0.062, 0.042], ambar: [0.46, 0.27, 0.105], espuma: [0.80, 0.765, 0.68] },
   // dia de agua limpa no RS (drones de Torres e Cidreira com sol): verde-azulado escuro la fora, cinza-amarronzado so na arrebentacao
@@ -111,7 +112,7 @@ const cam = { p: [8, 3, -90], a: [0, 1, -120], fov: 1.1, borra: 0 };
 let desl = [0, 0], ceu = [0, 0], eixo = [0, 1];
 function montar(p, cen) {
   praia = p; nomeMar = cen || escolherMar(); limpa = nomeMar !== 'ressaca' && Math.random() < ({ torres: 0.45, cidreira: 0.35, capao: 0.35 }[p] || 0);
-  if (mar) mar.foco = 0; mar = new Mar(p, CENARIOS[p][nomeMar]); surf = new Prancha(mar); surf.velNado = velNado; mem = {}; const vd = (mar.cenario.vento_vem_de_graus + 60) * Math.PI / 180; mar.ventoDir = eixo = [Math.sin(vd), -Math.cos(vd)]; // a marola segue o vento medio: girar a cada rajada faria a agua pular
+  if (mar) mar.foco = 0; mar = new Mar(p, ventoDoDia(p, CENARIOS[p][nomeMar], nomeMar, Math.random, url.get('vento'))); surf = new Prancha(mar); surf.velNado = velNado; mem = {}; const vd = (mar.cenario.vento_vem_de_graus + 60) * Math.PI / 180; mar.ventoDir = eixo = [Math.sin(vd), -Math.cos(vd)]; // a marola segue o vento medio: girar a cada rajada faria a agua pular
   fitaP = []; parts = []; cena(p); montarGente(); cam.pronta = false;
 }
 // Mesma frequencia dos dados: ressaca e rara
@@ -515,7 +516,7 @@ function painel(dt) {
   if (fimT > 0 && (fimT -= dt) <= 0) $('fim').hidden = true;
   tela2 -= dt; if (tela2 > 0 || !jogando) return; tela2 = 0.12; const v = surf.volta, c = clima, hh = Math.floor(c.hora), mm = Math.floor((c.hora % 1) * 60);
   const ceu = c.nome === 'Sol' && (c.hora < 5.6 || c.hora > 19.4) ? 'céu limpo' : c.nome.toLowerCase(), hora = `${String(hh).padStart(2, '0')}h${String(mm).padStart(2, '0')}`;
-  if (temDedo()) $('boletim').innerHTML = `<b>${PRAIAS[praia].nome}</b>${hora} · ${ceu} · ondas de ${num(mar.cenario.altura_quebra_estimada_m)} m`; else $('boletim').innerHTML = `<b>${PRAIAS[praia].nome}</b>${hora}, ${ceu}<br>Ondas de ${num(mar.cenario.altura_quebra_estimada_m)} m a cada ${Math.round(mar.cenario.periodo_s)} s<br>Vento ${CARD[Math.round(c.ventoDe / 45) % 8]} ${Math.round(c.ventoMs * 3.6)} km/h`;
+  if (temDedo()) $('boletim').innerHTML = `<b>${PRAIAS[praia].nome}</b>${hora} · ${ceu} · ondas de ${num(mar.cenario.altura_quebra_estimada_m)} m${TIPOV[mar.cenario.vento_tipo] || ''}`; else $('boletim').innerHTML = `<b>${PRAIAS[praia].nome}</b>${hora}, ${ceu}<br>Ondas de ${num(mar.cenario.altura_quebra_estimada_m)} m a cada ${Math.round(mar.cenario.periodo_s)} s<br>Vento ${CARD[Math.round(c.ventoDe / 45) % 8]} ${Math.round(c.ventoMs * 3.6)} km/h${TIPOV[mar.cenario.vento_tipo] || ''}`;
   $('onda').classList.toggle('ver', !!v); if (v) { $('pontos').textContent = Math.round(v.pontos); $('veloc').textContent = `${Math.round(surf.veloc * 3.6)} km/h`; $('equilibrio').firstElementChild.style.transform = `scaleX(${surf.equilibrio})`; $('equilibrio').classList.toggle('fraco', surf.equilibrio < 0.4); }
   let d = ''; if (surf.modo === 'remando') {
     const zl = surf.z - curva(surf.x), vem = mar.ondas.filter(o => o.z < zl).sort((a, b) => b.z - a.z), o = vem[0], f = o ? (zl - o.z) / o.c : 99, dd = o ? zl - o.zq : 0;

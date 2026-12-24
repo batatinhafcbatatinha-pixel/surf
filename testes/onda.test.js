@@ -50,3 +50,14 @@ test('nas praias novas a beira segue o contorno real e a conta e a mesma do GLSL
   }
   mar('torres', 'tipico'); assert.ok(Math.abs(curva(300) - (5 * Math.sin(300 / 140) + 2 * Math.sin(300 / 53 + 1))) < 1e-9, 'Torres mudou');
 });
+
+test('vento do dia segue a frequencia real de cada praia e muda a forma da onda', async () => {
+  const { Mar, PRAIAS, ventoDoDia } = await import('../src/onda.js');
+  const C = JSON.parse(readFileSync(new URL('../dados/cenarios.json', import.meta.url)));
+  let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, conta = { terral: 0, maral: 0, fraco: 0, lateral: 0 };
+  for (let i = 0; i < 4000; i++) conta[ventoDoDia('cidreira', C.cidreira.tipico, 'tipico', r).vento_tipo]++;
+  const [o, n] = PRAIAS.cidreira.vento; assert.ok(Math.abs(conta.terral / 4000 - o) < 0.03 && Math.abs(conta.maral / 4000 - n) < 0.03, JSON.stringify(conta));
+  const fator = t => new Mar('cidreira', ventoDoDia('cidreira', C.cidreira.grande, 'grande', () => 0.5, t), r).fatorVento();
+  assert.ok(fator('terral') > 1.2 && fator('maral') < 0.8, 'terral cava, maral desmancha');
+  assert.equal(ventoDoDia('cidreira', C.cidreira.ressaca, 'ressaca', r), C.cidreira.ressaca, 'a ressaca mantem o vento da frente fria');
+});
