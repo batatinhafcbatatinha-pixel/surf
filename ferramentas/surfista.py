@@ -20,7 +20,16 @@ def quatro(W):
 T0 = h['i0'].astype(int); T0 = T0[~veste[T0].all(1)]
 Pc, Nc, Oc, Wc, Tc = [c['P']], [c['N']], [h['osso']], [h['peso']], [h['pinta']]
 base = NB; tri = [T0]
-o, p8 = quatro(r['W']); Pc.append(r['P']); Nc.append(r['N']); Oc.append(o); Wc.append(p8); Tc.append(np.round(np.clip(r['pinta'], 0, 1) * 255)); tri.append(r['T'] + base); base += len(r['P'])
+# virilha: a roupa nao marca o volume do corpo por baixo; vira uma ponte lisa entre as coxas (posicao e pesos alisados em volta)
+rP, rW, rN = r['P'].copy(), r['W'].astype(float).copy(), r['N'].copy()
+viz = [set() for _ in range(len(rP))]
+for a_, b_, c_ in r['T']: viz[a_] |= {b_, c_}; viz[b_] |= {a_, c_}; viz[c_] |= {a_, b_}
+viz = [np.fromiter(v, int) for v in viz]
+d = np.linalg.norm((rP - [0, 0.79, 0.02]) * [1, 1.3, 1], axis=1); sP = np.exp(-(d / 0.075) ** 2); sW = np.exp(-(d / 0.11) ** 2)
+for _ in range(45): m_ = np.array([rP[v].mean(0) for v in viz]); rP += (m_ - rP) * (0.6 * sP)[:, None]
+for _ in range(30): m_ = np.array([rW[v].mean(0) for v in viz]); rW += (m_ - rW) * (0.6 * sW)[:, None]
+nn = normais(rP, r['T']); rN = rN + (nn - rN) * np.clip(sP * 3, 0, 1)[:, None]
+o, p8 = quatro(rW); Pc.append(rP); Nc.append(rN); Oc.append(o); Wc.append(p8); Tc.append(np.round(np.clip(r['pinta'], 0, 1) * 255)); tri.append(r['T'] + base); base += len(r['P'])
 # cabelo: casco liso por baixo e mechas por cima, tudo preso na cabeca (osso 4)
 cabeca = lambda n: (np.tile([4, 0, 0, 0], (n, 1)), np.tile([255, 0, 0, 0], (n, 1)))
 rng = np.random.default_rng(3); nC = len(cas['P'])
