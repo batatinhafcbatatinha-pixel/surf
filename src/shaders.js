@@ -15,8 +15,8 @@ float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 tom(vec3 c){c*=.74;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 vec3 ceuBase(vec3 d){
-  float y=max(d.y,0.); vec3 c=mix(uHoriz,uZenite,1.-exp(-y*3.6));
-  float s=max(dot(d,uSol),0.); float limpo=1.-uNuvens*.75;
+  float y=max(d.y,0.),s=max(dot(d,uSol),0.),limpo=1.-uNuvens*.75; vec3 c=mix(uHoriz,uZenite*mix(vec3(1.),vec3(.80,.90,1.08),limpo*smoothstep(.1,.7,y)),1.-exp(-y*3.6)); // zenite mais fundo no ceu limpo
+  c+=uSolCor*exp(-y*14.)*(.05+.10*pow(s,3.))*limpo; // bruma quente rente ao horizonte, mais forte do lado do sol
   c+=uSolCor*(pow(s,6.)*.10+pow(s,48.)*.22)*limpo;
   return c+uClarao*vec3(.55,.6,.75);
 }
@@ -136,7 +136,8 @@ void main(){
   N=normalize(N+vec3(-g.x,0.,-g.y)*(1.-.15*vE.y));
   float nv=clamp(dot(N,V),0.,1.),F=.02+.98*pow(1.-nv,5.);F*=mix(1.,.82,clamp(uVf/12.,0.,1.));F=min(1.,F*(1.+.8*vE.y)); // a parede em pe reflete o ceu como espelho escuro
   vec3 R=reflect(-V,N);float baixo=smoothstep(.25,-.35,R.y);R.y=abs(R.y);
-  vec3 refl=ceuBase(normalize(R));refl=mix(refl,uAgua*uAmb*1.1,baixo*.7);refl=mix(refl,dot(refl,vec3(.3,.55,.15))*vec3(1.03,1.,.93),.34);
+  vec3 refl=ceuBase(normalize(R));refl=mix(refl,uAgua*uAmb*1.1,baixo*.7);float turvo=smoothstep(.0,.25,uAmbar.r-uAmbar.g); // mar barrento do RS: o ceu refletido chega mais acinzentado e quente, a cor de dentro aparece mais
+  refl=mix(refl,dot(refl,vec3(.3,.55,.15))*vec3(1.05+.06*turvo,1.,.88-.10*turvo),.34+.36*turvo);
   // agua turva: devolve luz difusa; longe da praia fica mais azul-acinzentada
   float fundo=smoothstep(uIni+130.,uIni-170.,vQ.y); // alem da arrebentacao, onde a areia nao levanta
   vec3 ag=mix(uAgua,uAgua*vec3(.55,.85,1.05)+vec3(.0,.012,.02),fundo);
@@ -149,7 +150,7 @@ void main(){
       float sobra=smoothstep(alc*1.7,0.,d)*(.22+.42*m)*mix(.6,1.,ex),raso=smoothstep(.75,.05,vP.y-tx.r)*(.62+.45*m); // renda que fica boiando e agua rasa por cima da pedra
       il=clamp(max(max(frente*mix(.7,1.1,ex),sobra),raso),0.,1.);ag=mix(ag,ag*vec3(.62,1.12,1.02)+vec3(0.,.02,.014),smoothstep(120.,4.,d)*.55);}}
   float dif=max(dot(N,uSol),0.);
-  vec3 c=ag*(uAmb*(1.05+.18*N.y)+uSolCor*(dif*.16+.22)); // agua nao e tinta: pouca luz difusa, a cor vem de dentro (difusa forte dava cara de iogurte)
+  vec3 c=ag*(uAmb*(1.05+.18*N.y)+uSolCor*(dif*(.16+.20*turvo)+.22+.16*turvo)); // agua nao e tinta: pouca luz difusa, a cor vem de dentro (difusa forte dava cara de iogurte)
   c*=1.+(.35+.9*max(uClara,0.))*dot(N.xz,normalize(uSol.xz+vec2(1e-3)))*fd; // a marola desvia a luz que vem de dentro: agua limpa ganha relevo
   c*=1.-.40*vE.z;refl*=1.-.45*vE.z;c+=ag*uAmb*.35*vE.z;
   // luz do sol atravessando a crista
@@ -158,15 +159,15 @@ void main(){
   // so a ponta fina da crista deixa a luz passar, e so contra o sol; o resto da parede e agua escura que reflete o ceu
   float tr=pow(clamp(dot(-V,normalize(uSol+N*.55)),0.,1.),3.); // luz que atravessa depende da marola da superficie: a crista ganha textura, nao fica uma placa
   c+=uAmbar*fino*fino*(.25+.9*est)*(uSolCor*(.02+1.3*tr)*step(-.08,uSol.y)+uAmb*.06)*.8;c*=1.-.14*vE.y*smoothstep(.62,.35,est);c+=ag*vec3(.85,1.05,1.)*uAmb*fino*(.5+.9*est)*.6; // agua fina: a luz do ceu atravessa
-  c=mix(c,refl,clamp(F,0.,1.));
+  c=mix(c,refl,clamp(F*(1.-.40*turvo),0.,1.));
   // brilho do sol e da lua
   vec3 Hs=normalize(V+uSol);float rug=mix(900.,260.,clamp(uVf/12.,0.,1.))/(1.+dist*.012);
   float seco=(1.-uNuvens*.85)*(1.-.7*vE.z),liso=uLeve>.5?.5:texture(uRuido,vQ*.07-dv*.004).b; // manchas lisas e asperas
   c+=uSolCor*pow(max(dot(N,Hs),0.),rug*mix(.45,1.5,liso))*mix(2.6,1.1,uDet)*seco;
   if(uDet>.5){vec2 fa=(texture(uRuido,vQ*.71-dv*.3).rb-.5)*.30+(texture(uRuido,vQ.yx*2.3+dv*.5).br-.5)*.34*f2; // facetas que piscam
     c+=uSolCor*pow(max(dot(normalize(N+vec3(fa.x,0.,fa.y)*va),Hs),0.),320.)*5.*seco;}
-  if(uLeve<.5){float lobo=pow(max(dot(N,Hs),0.),mix(28.,90.,clamp(uSol.y*3.,0.,1.))),pt=texture(uRuido,qr*3.3+dv*.9).r*texture(uRuido,qr.yx*5.9-dv*.7).g; // campo de faiscas: cada marolinha vira um espelhinho do sol
-    c+=uSolCor*lobo*smoothstep(.30,.55,pt)*fd*seco*mix(3.5,1.6,clamp(uSol.y*2.5,0.,1.));}
+  if(uLeve<.5){float lobo=pow(max(dot(N,Hs),0.),mix(14.,60.,clamp(uSol.y*2.2,0.,1.))),pt=texture(uRuido,qr*3.3+dv*.9).r*texture(uRuido,qr.yx*5.9-dv*.7).g; // campo de faiscas: cada marolinha vira um espelhinho do sol
+    c+=uSolCor*lobo*smoothstep(.24,.52,pt)*(.35+.65*fd)*seco*mix(4.2,2.2,clamp(uSol.y*2.5,0.,1.));} // caminho do sol largo e picado ate o horizonte
   c+=vec3(.5,.6,.8)*uNoite*(1.-uNuvens)*(pow(max(dot(N,normalize(V+uLuaDir)),0.),160.)*1.3+vE.y*.05*(.4+est));
   if(uNoite>.05&&R.z>0.){float lz=R.x/max(R.z,.05)*7.,lf=abs(fract(lz)-.5);c+=vec3(1.,.66,.30)*uNoite*F*smoothstep(.14,.0,R.y)*smoothstep(.40,.0,lf)*h11(floor(lz)+3.)*.16;} // luzes da orla no mar
   // espuma: cheia na quebra, em renda quando envelhece
@@ -383,7 +384,7 @@ in vec3 vP;in vec4 vI;out vec4 cor;uniform vec3 uEspumaCor;
 void main(){float l=abs(vI.x),k=vI.y;vec4 e=texture(uEsp,vI.zw*.21);float bo=bolhas(e)*.75+e.a*.25;
   float cobre=k*(.85*smoothstep(.95,.0,l)+.30*smoothstep(.50,.80,l)*smoothstep(1.,.85,l)),lim=1.-cobre;
   float a=smoothstep(lim-.12,lim+.26,bo)*smoothstep(.02,.25,k)*(1.-smoothstep(.75,1.,l));if(a<.01)discard;
-  cor=vec4(tom(nevoa(uEspumaCor*(mix(vec3(dot(uAmb,vec3(.3,.5,.2))),uAmb,.5)+uSolCor*.5)*(.75+.35*bo),vP)),a*.75);}`;
+  cor=vec4(tom(nevoa(uEspumaCor*(mix(vec3(dot(uAmb,vec3(.3,.5,.2))),uAmb,.5)+uSolCor*.5)*(.75+.35*bo),vP)),a*.88);}`;
 
 export const POS_F = `#version 300 es
 precision highp float;in vec2 vU;out vec4 cor;uniform sampler2D uImg,uRuido;uniform float uT,uBorra,uGotas,uDet,uLeve,uClarao;uniform vec2 uFoco;uniform float uAsp;
