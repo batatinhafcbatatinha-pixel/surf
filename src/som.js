@@ -10,9 +10,9 @@ export class Som {
     this.carregar();
     this.faixa = faixa; this.grave = faixa('lowpass', 210, 0.4); this.chiado = faixa('bandpass', 900, 0.4); this.vento = faixa('bandpass', 420, 1.4); this.chuva = faixa('highpass', 3200, 0.3); this.agua = faixa('bandpass', 1700, 0.7);
   }
-  // gravacoes reais (CC0, ver sons/LEIAME.md): 4 ondas quebrando na areia, 2 toques de bola e uma raquete
+  // gravacoes reais (CC0, ver sons/LEIAME.md): 4 ondas quebrando na areia, 4 bracadas na agua, uma bolha, 2 toques de bola e uma raquete
   carregar() {
-    this.amostras = {}; const L = { onda: ['onda1.flac', 'onda2.flac', 'onda3.flac', 'onda4.flac'], bola: ['bola1.wav', 'bola2.wav'], raquete: ['raquete.ogg'] };
+    this.amostras = {}; const L = { onda: ['onda1.flac', 'onda2.flac', 'onda3.flac', 'onda4.flac'], bola: ['bola1.wav', 'bola2.wav'], raquete: ['raquete.ogg'], bracada: ['bracada1.wav', 'bracada2.wav', 'bracada3.wav', 'bracada4.wav'], bolha: ['bolha.wav'] };
     for (const [k, ns] of Object.entries(L)) for (const n of ns) fetch('sons/' + n).then(r => r.arrayBuffer()).then(b => this.c.decodeAudioData(b)).then(buf => (this.amostras[k] ||= []).push(buf)).catch(() => { });
   }
   amostra(tipo, vol, { rate = 1, pan = 0, corte = 16000, daqui = 0 } = {}) {
@@ -112,6 +112,12 @@ export class Som {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f).connect(g).connect(this.geral); s.start(t, Math.random() * 3); s.stop(t + dur);
   }
   trovao(forte) { this.estouro(120 + forte * 260, 0.5 + forte * 0.6, 2.6 + (1 - forte) * 2); }
-  mao(f) { this.estouro(1500 + 900 * f, 0.05 + 0.09 * f, 0.16 + 0.08 * f); }
+  // mao entrando na agua ao remar: gravacao real de respingo (estalo curto e gotas), as vezes com o 'blup' da bolha que a mao leva junto.
+  // Antes era ruido filtrado, que soava como maquina de lavar.
+  mao(f) {
+    if (!this.c) return; const lado = Math.random() * 0.5 - 0.25;
+    this.amostra('bracada', 0.16 + 0.34 * f, { rate: 0.92 + Math.random() * 0.22 + 0.06 * (1 - f), corte: 5200 + 6000 * f, pan: lado });
+    if (Math.random() < 0.45) this.amostra('bolha', 0.05 + 0.08 * f, { rate: 0.85 + Math.random() * 0.4, corte: 3000, pan: lado, daqui: 0.03 + Math.random() * 0.04 });
+  }
   caldo() { this.estouro(900, 0.7, 1.4); }
 }
