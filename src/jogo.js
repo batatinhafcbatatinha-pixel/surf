@@ -543,6 +543,8 @@ $('mar').onchange = () => montar(praia, $('mar').value); $('tempo').onchange = $
 $('qualPausa').onchange = () => { $('qualidade').value = $('qualPausa').value; $('qualidade').onchange(); };
 $('qualidade').onchange = () => { const q = $('qualidade').value; $('qualPausa').value = q; livre = q === 'auto'; usarNivel(livre ? inicial() : q); cortaGente = 1; if (praiaCheia) montarGente(); try { localStorage.setItem('qualidade', q); } catch { } };
 function usarNado(v) { velNado = +v || 1.4; $('nado').value = $('nadoPausa').value = String(velNado); if (surf) surf.velNado = velNado; try { localStorage.setItem('nado', velNado); } catch { } }
+function usarLento(v) { lentoLig = String(v) !== '0'; $('lento').value = $('lentoPausa').value = lentoLig ? '1' : '0'; try { localStorage.setItem('lento', lentoLig ? '1' : '0'); } catch { } }
+$('lento').onchange = () => usarLento($('lento').value); $('lentoPausa').onchange = () => usarLento($('lentoPausa').value); usarLento(lentoLig ? '1' : '0');
 $('nado').onchange = () => usarNado($('nado').value); $('nadoPausa').onchange = () => usarNado($('nadoPausa').value); usarNado(velNado);
 $('gente').onchange = () => { dens = $('gente').value; try { localStorage.setItem('gente', dens); } catch { } montarGente(); };
 $('onde').onchange = () => { visita = $('onde').value; cam.pronta = false; };
