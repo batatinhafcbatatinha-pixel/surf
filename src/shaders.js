@@ -169,7 +169,8 @@ void main(){
   if(uVf>9.){vec2 w=uEixo,rv=vec2(dot(vQ,vec2(-w.y,w.x))*.95+(texture(uRuido,vQ*.013).r-.5)*.8,dot(vQ,w)*.030-uT*.012);esp=max(esp,smoothstep(.62,.84,texture(uRuido,rv).r*.6+bo*.4)*smoothstep(9.,16.,uVf)*smoothstep(.45,.75,texture(uRuido,vQ*.031+.6).r)*.20);}
   // beira: lamina fina e linha de espuma na areia
   float pf=prof(vQ.y)+vP.y;
-  esp=max(esp,smoothstep(.16,.02,pf)*smoothstep(.35,.62,bo));
+  float rb=texture(uRuido,vQ*vec2(.045,.11)+vec2(0.,uT*.025)).g; // a linha d'agua nao e reta: renda de espuma que vai e volta
+  esp=max(esp,smoothstep(.16+.16*rb,.02,pf)*smoothstep(.35,.62,bo));esp=max(esp,smoothstep(.06+.07*rb,.0,pf)*(.30+.45*rb));
   // relevo: a espuma velha e um filme fino; a da quebra tem gomos
   vec2 w3=fq-vec2(0.,uT*.5);vec4 r3=texture(uRuido,w3*.11),r4=uLeve>.5?e1:texture(uRuido,w3*.43+.2);float rugo=mix(.35,1.,vE.w);
   vec3 ne=normalize(N+vec3(r3.r-.5+(r4.b-.5)*.8+(e2.g-e1.g)*.35,.25,r3.b-.5+(r4.r-.5)*.8+(e1.b-e2.b)*.3)*2.1*rugo);
