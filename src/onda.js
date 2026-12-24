@@ -95,7 +95,7 @@ export class Mar {
     const h = this.prof(o.z), b = this.estagio(o, x);
     const env = 0.86 + 0.14 * Math.cos(2 * Math.PI * (x - o.x0) / o.S);
     const cresce = mix(0.5, 1, suave(-26, -1, b)) * suave(this.ini, this.ini + 50, o.z);
-    const post = suave(0.95, 1.7, b);
+    const post = suave(0.9, 2.1, b); // igual ao shader
     const inteira = Math.min(o.H * env * cresce, 1.05 * h + 0.12);
     const quebrada = Math.min(o.H * env * 0.62, 0.5 * h + 0.06) * suave(8, -10, o.z);
     return { b, post, H: mix(inteira, quebrada, post) };

@@ -45,7 +45,7 @@ Pt ponto(float x,float q){
     float b=(k2.x-(sqrt(k*k+9.)-3.)/k2.y)/k2.w+.13*sin(x*.83+o.z*7.)+.07*sin(x*2.1+o.z*3.);
     float cav=k2.z*(1.+.22*sin(x*.47+o.z*5.)+.10*sin(x*1.7+o.z*2.));
     float h=prof(o.x),env=.86+.14*cos(2.*PI*(x-o.w)/o.z),cresce=mix(.5,1.,smoothstep(-26.,-1.,b))*smoothstep(uIni,uIni+50.,o.x);
-    float post=smoothstep(.95,1.7,b);
+    float post=smoothstep(.9,2.1,b); // a secao quebrada desce aos poucos: sem degrau de placa entre a parede em pe e a espuma
     float H=mix(min(o.y*env*cresce,1.05*h+.12),min(o.y*env*.62,.5*h+.06)*(1.-smoothstep(-10.,8.,o.x)),post);
     float arma=smoothstep(-7.,.4,b);
     float wf=mix(2.6*H+5.,.85*H+.12,arma),wb=mix(3.4*H+6.,2.3*H+.8,arma),w=d>0.?wf:wb;
@@ -188,7 +188,8 @@ void main(){
   vec3 ne=normalize(N+vec3(r3.r-.5+(r4.b-.5)*.8+(e2.g-e1.g)*.35,.25,r3.b-.5+(r4.r-.5)*.8+(e1.b-e2.b)*.3)*2.1*rugo);
   vec3 ambE=mix(vec3(dot(uAmb,vec3(.3,.5,.2))),uAmb,.5);
   vec3 ec=uEspumaCor*(ambE*(.82+.35*ne.y)+uSolCor*(max(dot(ne,uSol),0.)*.72+.07)+uNoite*(1.-uNuvens*.6)*vec3(.045,.055,.075))*(1.-.30*vE.z)*mix(.70+.38*bo,.50+.45*r3.r+.25*r4.b+.22*e1.g,vE.w);
-  ec*=vec3(1.03,1.,.95)*(uLeve>.5?.80+.16*bo-.10*(1.-mancha):.70+.32*bo-.16*(1.-mancha)); // bolhas e buracos: espuma com relevo, nao chantili lisoc=mix(c,ec,clamp(esp,0.,1.)*.96);
+  ec*=vec3(1.03,1.,.95)*(uLeve>.5?.80+.16*bo-.10*(1.-mancha):.70+.32*bo-.16*(1.-mancha)); // bolhas e buracos: espuma com relevo, nao chantili liso
+  c=mix(c,ec,clamp(esp,0.,1.)*.96);
   // sombra do surfista: o proprio corpo tapa o sol
   if(uSurf.w>.5&&uNuvens<.93){vec3 l=normalize(uSol+vec3(0.,.02,0.));float sm=1.;
     if(uLeve>.5){vec3 s=vP-uSurf.xyz;sm=smoothstep(.10,.55,length(s+l*clamp(-dot(s,l),0.,2.2)));}else if(uSol.y>.02)sm=sombraCorpo(vP+vec3(0.,.02,0.),l);
