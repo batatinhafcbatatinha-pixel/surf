@@ -112,17 +112,19 @@ void main(){
   vec3 V=uCam-vP;float dist=length(V);V/=dist;
   vec3 N=normalize(vN);bool dentro=!gl_FrontFacing;if(dot(N,V)<0.)N=mix(N,reflect(N,V),.0)*sign(dot(N,V));
   float f1=1./(1.+dist*.012),f2=1./(1.+dist*.07),va=clamp(uVf/7.,.25,2.);
+  vec2 qr=vec2(vQ.x,vQ.y-vP.y*1.2); // na parede a altura conta como distancia: a marolinha nao estica em riscos (parecia agua grossa)
   vec2 dv=uDesl; // caminho que o vento ja andou; vento*tempo daria saltos a cada rajada. Os fatores fecham a volta em 1000 m
-  vec2 g=onduleta(vQ-dv*.2380952,.021)*.9*f1+onduleta(vQ.yx+dv*.1818182,.055)*.75*f1;if(uLeve<.5)g+=onduleta(vQ-dv*.4,.19)*.5*f2;
-  float f3=1./(1.+dist*.22);g+=onduleta(vQ*vec2(.9,.6)-dv*.5,.53)*.42*f2;if(uLeve<.5)g+=onduleta(vQ.yx*vec2(.8,1.)+dv*.6,1.37)*.34*f3;
-  if(uDet>.5)g+=onduleta(vQ-dv*.8,3.1)*.30*f3+onduleta(vQ.yx+dv*.9,7.3)*.20*f3*f3;
-  g*=va*3.1;if(uChuva>.02)g+=uChuva*f2*onduleta(vQ+floor(uT*11.)*vec2(3.7,9.1),.9)*2.6;
+  vec2 g=onduleta(qr-dv*.2380952,.021)*.9*f1+onduleta(qr.yx+dv*.1818182,.055)*.75*f1;if(uLeve<.5)g+=onduleta(qr-dv*.4,.19)*.5*f2;
+  float f3=1./(1.+dist*.22);g+=onduleta(qr*vec2(.9,.6)-dv*.5,.53)*.42*f2;if(uLeve<.5)g+=onduleta(qr.yx*vec2(.8,1.)+dv*.6,1.37)*.34*f3;
+  if(uDet>.5)g+=onduleta(qr-dv*.8,3.1)*.30*f3+onduleta(qr.yx+dv*.9,7.3)*.20*f3*f3;
+  g*=va*3.1;if(uChuva>.02)g+=uChuva*f2*onduleta(qr+floor(uT*11.)*vec2(3.7,9.1),.9)*2.6;
   // agua sugada parede acima: sulcos compridos no sentido da subida
-  float par=max(vE.z,vE.y)*f2;vec2 sv=vec2(vQ.x*.16,vP.y*.05+vQ.y*.012-uT*.03);
-  g.x+=par*((texture(uRuido,sv+vec2(.004,0.)).r-texture(uRuido,sv).r)*7.+(texture(uRuido,sv*3.1+vec2(.004,0.)).r-texture(uRuido,sv*3.1).r)*3.);
+  float par=max(vE.z,vE.y)*f2;vec2 sv=vec2(qr.x*.16,vP.y*.05+qr.y*.012-uT*.03);
+  g.x+=par*((texture(uRuido,sv+vec2(.004,0.)).r-texture(uRuido,sv).r)*3.2+(texture(uRuido,sv*3.1+vec2(.004,0.)).r-texture(uRuido,sv*3.1).r)*2.);
+  g+=par*(onduleta(qr*vec2(1.,.8)-dv*.7,2.2)*.9+onduleta(qr.yx-dv*.5,4.7)*.6); // a face da onda e aspera de perto, nao um creme liso
   float bate=0.;if(uSurf.w>.5&&length(vP.xz-uSurf.xz)<7.)for(int i=0;i<8;i++){vec4 k=uBate[i];if(k.w<.02)continue;vec2 o=vQ-k.xy;float r=length(o)+1e-3,an=r-.12-1.15*k.z,f=k.w*exp(-k.z*1.7);
     g+=o/r*sin(an*17.)*exp(-an*an*(26./(1.+3.*k.z)))*f*1.5;bate=max(bate,k.w*exp(-k.z*1.25)*smoothstep(.17+.42*k.z,.02,r+(texture(uRuido,vQ*.9+k.xy).b-.5)*.30));}
-  N=normalize(N+vec3(-g.x,0.,-g.y)*(1.-.35*vE.y));
+  N=normalize(N+vec3(-g.x,0.,-g.y)*(1.-.15*vE.y));
   float nv=clamp(dot(N,V),0.,1.),F=.02+.98*pow(1.-nv,5.);F*=mix(1.,.55,clamp(uVf/12.,0.,1.));
   vec3 R=reflect(-V,N);float baixo=smoothstep(.25,-.35,R.y);R.y=abs(R.y);
   vec3 refl=ceuBase(normalize(R));refl=mix(refl,uAgua*uAmb*1.1,baixo*.7);refl=mix(refl,dot(refl,vec3(.3,.55,.15))*vec3(1.03,1.,.93),.34);
@@ -143,7 +145,8 @@ void main(){
   // luz do sol atravessando a crista
   float contra=pow(clamp(dot(-V,normalize(uSol+vec3(0.,.12,0.)))*.5+.5,0.,1.),2.);
   float fino=smoothstep(.45,1.,vE.y),est=texture(uRuido,vec2(vQ.x*.10,vP.y*.035+vQ.y*.01)).r; // estrias da agua subindo a parede
-  c+=uAmbar*(vE.y*vE.y*.12+fino*fino*.60)*(.25+1.5*est*est)*(uSolCor*(.06+.85*contra)*step(-.08,uSol.y)+uAmb*.20);c*=1.-.30*vE.y*smoothstep(.62,.35,est);
+  float mot=texture(uRuido,qr*vec2(.55,.9)-dv*.2).g*.6+texture(uRuido,qr*vec2(1.9,2.6)+dv*.3).r*.4; // a luz atravessa a crista em manchas, nao como uma placa lisa
+  c+=uAmbar*(vE.y*vE.y*.12+fino*fino*.60)*(.25+1.5*est*est)*(.45+1.1*mot)*(uSolCor*(.06+.85*contra)*step(-.08,uSol.y)+uAmb*.20);c*=1.-.16*vE.y*smoothstep(.62,.35,est);
   c=mix(c,refl,clamp(F,0.,1.));
   // brilho do sol e da lua
   vec3 Hs=normalize(V+uSol);float rug=mix(900.,260.,clamp(uVf/12.,0.,1.))/(1.+dist*.012);
