@@ -399,7 +399,7 @@ function desenhar(nPart, nFita) {
   if (visto && malha) { // o corpo e fechado, entao so a frente das faces
     const J = malha.J, leve = nomeNivel === 'baixa', g = leve ? malha.baixa : malha.alta, cam_ = nivel.det ? 22 : leve ? 5 : 10; gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
     usa(P.corpo, { ...ossos, uOs: esq, uGola: J.pescoco[1] + 0.012, uOlhoM: V.mix(J.olhoR, J.olhoL, 0.5), uOlhoR: [...J.olhoR, J.raio], uCamadas: 0, uFio: 0 }); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0);
-    gl.disable(gl.CULL_FACE); por(gl, P.corpo, { uCamadas: cam_, uFio: 0.019 }); gl.bindVertexArray(malha.cabelo.a); gl.drawElementsInstanced(gl.TRIANGLES, malha.cabelo.n, gl.UNSIGNED_SHORT, 0, cam_); gl.enable(gl.BLEND);
+    if (leve) { gl.disable(gl.CULL_FACE); por(gl, P.corpo, { uCamadas: cam_, uFio: 0.019 }); gl.bindVertexArray(malha.cabelo.a); gl.drawElementsInstanced(gl.TRIANGLES, malha.cabelo.n, gl.UNSIGNED_SHORT, 0, cam_); } gl.enable(gl.BLEND); // na alta o cabelo ja e malha de verdade
   }
   gl.depthMask(false);
   if (nFita) { gl.bindBuffer(gl.ARRAY_BUFFER, gFita.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dFita, 0, nFita * 8); usa(P.fita); gl.bindVertexArray(gFita.a); gl.drawArrays(gl.TRIANGLES, 0, nFita); }

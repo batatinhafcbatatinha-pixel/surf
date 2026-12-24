@@ -323,6 +323,10 @@ void main(){
     float m=linhaCabelo(q)+(gr-.5)*.012;vec3 d=normalize(q+vec3(0.,-.02,.09));vec2 g=vec2(atan(lx,-d.z+1.2)*46.,d.y*17.+d.z*15.);g.x+=sin(g.y*.7)*.8;
     float f=texture(uRuido,g*.105).b*.6+texture(uRuido,g*vec2(.33,.09)).b*.4;if(m<.0||f*smoothstep(.0,.016,m)<.18+vK*.34)discard;
     b=mix(vec3(.012,.007,.004),vec3(.085,.047,.024),vK*.7+f*.3);br=.5;duro=16.;sang=0.;ao=mix(.35,1.,vK);
+  }else if(vT.w>.25&&vT.w<.45){ // cabelo em mechas (feito no Blender): raiz escura, ponta queimada de sol e sal
+    float tt=clamp(vT.y,0.,1.),sp=texture(uRuido,vec2(vT.z*17.+tt*.4,tt*3.1)).b,fios=texture(uRuido,vec2(vT.z*9.+lx*30.,tt*9.)).r;
+    b=mix(vec3(.016,.009,.005),vec3(.075,.044,.022),smoothstep(.0,.8,tt));b=mix(b,vec3(.20,.13,.07),smoothstep(.62,1.,tt)*(.35+.4*sp));b*=.75+.5*fios;
+    br=.45;duro=14.;sang=0.;ao=mix(.55,1.,vT.x);
   }else if(vT.w>.5){ // olho
     vec3 c=uOlhoR.xyz;c.x*=sign(lx*uOlhoR.x);vec3 d=normalize(vR-c);float r=length(d.xy-vec2(0.,-.03))+step(d.z,0.);
     b=mix(vec3(.60,.56,.52),mix(vec3(.13,.065,.028),vec3(.035,.016,.008),smoothstep(.34,.47,r)+.4*gr),smoothstep(.50,.46,r));b=mix(b,vec3(.004),smoothstep(.20,.17,r));
