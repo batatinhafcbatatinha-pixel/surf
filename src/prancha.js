@@ -49,7 +49,7 @@ export class Prancha {
 
   fim(motivo) {
     const v = this.volta; this.volta = null; this.onda = null;
-    if (v) { if (motivo === 'caldo') v.pontos = Math.round(v.pontos * 0.6); v.motivo = motivo; this.ultima = v; }
+    if (v) { v.antes = Math.round(v.pontos); if (motivo === 'caldo') { v.pontos = Math.round(v.pontos * 0.6); v.porque = this.porque || ''; } v.motivo = motivo; this.ultima = v; } this.porque = '';
   }
 
   cair() { if (this.modo === 'caldo') return; this.fim('caldo'); this.modo = 'caldo'; this.tempo = 0; this.avisos.push(['caldo', 0]); }
@@ -88,7 +88,7 @@ export class Prancha {
 
   // entrada: { vira: -1..1 (direita positiva), frente: -1..1, pulo: bool, deita: bool, ir: rumo no mundo ou null }
   passo(dt, ent) {
-    const m = this.mar, s = this.s = m.sonda(this.x, this.z); this.tempo += dt; this.jato = 0;
+    const m = this.mar, s = this.s = m.sonda(this.x, this.z); this.tempo += dt; this.jato = 0; if (this.revert) { this.revert *= Math.exp(-7 * dt); if (Math.abs(this.revert) < 0.01) this.revert = 0; } // depois do pouso de costas, a prancha termina o giro (revert)
     const fx = Math.sin(this.rumo), fz = Math.cos(this.rumo);
     const vh = Math.hypot(this.vx, this.vz);
     this.veloc = Math.hypot(vh, this.vy);
@@ -158,9 +158,10 @@ export class Prancha {
     // o toque fica guardado meio segundo: se a prancha subir na parede nesse tempo, salta
     if (ent.pulo && !this.pulou) this.querPulo = 0.5; this.pulou = ent.pulo;
     const guardado = this.querPulo || 0; this.querPulo = Math.max(0, guardado - dt); this.parede = s.e;
-    const pulo = guardado > 0 && s.e > 0.42 && this.tempo - (this.pousou ?? -9) > 0.8; if (pulo) this.querPulo = 0; else if (guardado > 0 && this.querPulo === 0) this.puloFalhou = this.tempo;
+    this.podeSaltar = s.e > 0.42 && this.tempo > (this.pousou != null ? 0.8 : 0.6) && this.veloc > 4.5; // logo ao ficar em pe ainda nao tem linha: saltar ali era caldo certo
+    const pulo = guardado > 0 && this.podeSaltar; if (pulo) this.querPulo = 0; else if (guardado > 0 && this.querPulo === 0) this.puloFalhou = this.tempo;
     if (pulo || (subindo > 3.2 && livre > novo.y + 0.08 && s.e > 0.92)) { // sozinho so sai no ar se a crista arremessar de verdade
-      this.modo = 'ar'; this.tempo = 0; this.girado = 0; this.alto = 0; this.vy = Math.max(subindo, 0) + (pulo ? 2.35 + Math.min(1.6, 0.16 * this.veloc) + clamp((s.e - 0.42) * 1.6, 0, 0.6) : 0.4); if (o) this.vz = Math.max(this.vz, o.c * 0.95); this.y += 0.03; return; // quem vem rapido sobe mais
+      this.modo = 'ar'; this.tempo = 0; this.girado = 0; this.alto = 0; this.vy = Math.min(6, Math.max(subindo, 0) + (pulo ? 2.35 + Math.min(1.6, 0.16 * this.veloc) + clamp((s.e - 0.42) * 1.6, 0, 0.6) : 0.4)); if (o) this.vz = Math.max(this.vz, o.c * 0.95); this.y += 0.03; return; // quem vem rapido sobe mais
     }
     this.assentar(dt, false);
 
@@ -181,7 +182,7 @@ export class Prancha {
     const naEspuma = o && s.onda === o && s.b > 1.15 && s.d > -1.2 * s.H && s.d < 1.7 * s.H;
     this.equilibrio = clamp(this.equilibrio + (naEspuma ? -(0.34 + 0.16 * s.H) * (v.tempo < 1.5 ? 0.45 : 1) : 0.35) * dt, 0, 1);
     if (this.teto > 0 && this.teto - this.y < 0.75) this.equilibrio -= (this.teto - this.y < 0.5 ? 6 : 1.3) * dt; // o labio bate na cabeca: abaixo de meio metro nao cabe ninguem
-    if (this.equilibrio <= 0) return this.cair();
+    if (this.equilibrio <= 0) { this.porque = this.teto > 0 ? 'o lábio pegou' : 'na espuma'; return this.cair(); }
     // a secao fechou: sem parede; quem decide deitar e quem joga (o piloto deita depois de 4 s)
     this.fechada = s.b > 1.15 || !s.onda ? (this.fechada || 0) + dt : 0;
     if (ent.deita && v.tempo > 0.5) { this.fim(this.fechada > 1 ? 'fechou' : 'saiu'); this.fechada = 0; this.modo = 'remando'; this.tempo = 0; this.precisaVoltar = true; return; }
@@ -197,13 +198,16 @@ export class Prancha {
 
   voo(dt, ent, s) {
     this.rumo = angulo(this.rumo - ent.vira * 4.4 * dt); this.girado += ent.vira * 4.4 * dt; this.vy -= G * dt;
+    if (Math.abs(ent.vira) < 0.1) { // sem comando, o surfista acerta a prancha para pousar: de frente, ou de costas se ja girou bastante
+      const h = Math.atan2(this.vx, this.vz), a = angulo(h - this.rumo), b = angulo(h + Math.PI - this.rumo), d = Math.abs(this.girado) > 1.2 && Math.abs(b) < Math.abs(a) ? b : a;
+      this.rumo = angulo(this.rumo + clamp(d, -1.6 * dt, 1.6 * dt)); }
     this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt; this.inclina *= Math.exp(-3 * dt); this.agacha = mix(this.agacha, 0.8, 1 - Math.exp(-6 * dt));
     const chao = this.mar.altura(this.x, this.z).y; this.alto = Math.max(this.alto || 0, this.y - chao); if (this.y > chao) return;
     this.y = chao; const queda = -this.vy, ar = this.tempo; this.modo = 'surfando'; this.tempo = 0; this.pousou = 0; this.puloFalhou = null;
     const erro = Math.abs(angulo(Math.atan2(this.vx, this.vz) - this.rumo));
     this.s = s; this.vy = 0; this.jato = 1;
-    if (erro > 1.25 && erro < 2.4 || queda > 9) return this.cair();
-    if (erro >= 2.4) this.rumo = angulo(this.rumo + Math.PI); // aterrissou de costas: troca a base
+    if (erro > 1.4 && erro < 2.4 || queda > 9) { this.porque = queda > 9 ? 'caiu de muito alto' : 'pousou torto'; return this.cair(); }
+    if (erro >= 2.4) { this.rumo = angulo(this.rumo + Math.PI); this.revert = this.girado >= 0 ? -Math.PI : Math.PI; } // aterrissou de costas: a prancha gira de volta na agua, sem estalo
     this.equilibrio = Math.max(0.25, this.equilibrio - queda * 0.05);
     if (ar > 0.35 && this.alto > 0.45) { const g = Math.round(Math.abs(this.girado) / Math.PI) * 180; this.ponto(g ? `aéreo ${g}` : 'aéreo', (110 * ar + g * 0.9) * Math.min(1.6, 0.4 + this.alto)); } // rente a agua nao conta como aereo
   }
