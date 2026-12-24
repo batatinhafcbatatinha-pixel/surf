@@ -76,6 +76,8 @@ uniform sampler2D uGrade;uniform vec4 uSurf;layout(location=0)out vec4 a;layout(
 void main(){ivec2 i=ivec2(gl_FragCoord.xy);float x=texelFetch(uGrade,ivec2(i.x,0),0).r,q=texelFetch(uGrade,ivec2(i.y,1),0).r;
   Pt c=ponto(x,q);float y=c.p.y;
   y+=c.branco*(texture(uRuido,vec2(x*.09,q*.09-uT*.35)).r-.35)*.75*smoothstep(.0,.6,y+.25)*smoothstep(4.,-3.,q)/(1.+length(c.p-uCam)*.03)*mix(1.,.12,uSurf.w*smoothstep(3.2,.9,length(c.p.xz-uSurf.xz))); // espuma tem volume
+  float ch2=(texture(uRuido,vec2(x*.043,q*.061)+uT*vec2(.011,-.017)).r-.5)+(texture(uRuido,vec2(x*.11,q*.08)-uT*vec2(.02,.01)).g-.5)*.5;
+  y+=ch2*(.05+.16*c.crista)*smoothstep(-.3,.4,y)*smoothstep(3.,9.,length(c.p.xz-uSurf.xz)); // a crista nao e uma regua: ondulacao cruzada mexe a silhueta (longe da prancha, para o contato nao descolar)
   a=vec4(y,c.p.z-q-curva(x),0.,1.);b=vec4(c.espuma,c.crista,c.sombra,c.branco);}`;
 
 export const MAR_V = CAB + `
@@ -119,15 +121,18 @@ void main(){
   if(uDet>.5)g+=onduleta(qr-dv*.8,3.1)*.30*f3+onduleta(qr.yx+dv*.9,7.3)*.20*f3*f3;
   float fd=1./(1.+dist*.03); // detalhe fino que nao some logo: e ele que faz a agua parecer liquida
   if(uLeve<.5)g+=(onduleta(qr*vec2(1.,.7)-dv*.6,1.9)*.80+onduleta(mat2(.8,.6,-.6,.8)*qr+dv*.7,3.7)*.70+onduleta(qr.yx*1.3-dv*.9,7.9)*.50)*fd;
+  if(uLeve<.5){float cm=.55+.9*texture(uRuido,qr*.017+uT*.002).r;g+=(onduleta(mat2(.6,-.8,.8,.6)*qr-dv*.35,.33)*.55+onduleta(mat2(.92,.39,-.39,.92)*qr+dv*.3,.71)*.40)*f1*cm;} // ondulacao media cruzada, entre a onda e a marolinha
   g*=va*3.1;if(uChuva>.02)g+=uChuva*f2*onduleta(qr+floor(uT*11.)*vec2(3.7,9.1),.9)*2.6;
   // agua sugada parede acima: sulcos compridos no sentido da subida
-  float par=max(vE.z,vE.y)*f2;vec2 sv=vec2(qr.x*.16,vP.y*.05+qr.y*.012-uT*.03);
+  float pm=smoothstep(.30,.72,texture(uRuido,qr*vec2(.035,.06)+vec2(uT*.004,-uT*.007)).b*.75+texture(uRuido,qr*.11-uT*.01).g*.35); // a parede tem trechos lisos e trechos crespos, nao um tecido uniforme
+  float par=max(vE.z,vE.y)*f2*mix(.35,1.15,pm);vec2 sv=vec2(qr.x*.16,vP.y*.05+qr.y*.012-uT*.03);
   g.x+=par*((texture(uRuido,sv+vec2(.004,0.)).r-texture(uRuido,sv).r)*3.2+(texture(uRuido,sv*3.1+vec2(.004,0.)).r-texture(uRuido,sv*3.1).r)*2.);
   g+=par*(onduleta(qr*vec2(1.,.8)-dv*.7,2.2)*.9+onduleta(qr.yx-dv*.5,4.7)*.6); // a face da onda e aspera de perto, nao um creme liso
-  float pa2=max(smoothstep(.15,.7,vE.z),smoothstep(.3,.8,vE.y)*smoothstep(-.1,.35,N.z))*smoothstep(.25,.75,texture(uRuido,vec2(qr.x*.035,uT*.01)).g);vec2 sv2=vec2(qr.x*1.1+(texture(uRuido,qr*.05).r-.5)*.9,vP.y*.06-uT*.06); // riscos verticais: a agua sendo puxada parede acima
+  float pa2=max(smoothstep(.15,.7,vE.z),smoothstep(.3,.8,vE.y)*smoothstep(-.1,.35,N.z))*smoothstep(.25,.75,texture(uRuido,vec2(qr.x*.035,uT*.01)).g);pa2*=mix(.15,1.2,pm);vec2 sv2=vec2(qr.x*1.1+(texture(uRuido,qr*.05+uT*.003).r-.5)*2.4+(texture(uRuido,vec2(qr.x*.21,vP.y*.11-uT*.05)).g-.5)*1.1,vP.y*.06-uT*.06); // riscos verticais: a agua sendo puxada parede acima
   g.x+=pa2*fd*((texture(uRuido,sv2+vec2(.004,0.)).r-texture(uRuido,sv2).r)*10.+(texture(uRuido,sv2*vec2(2.7,1.8)+vec2(.004,0.)).r-texture(uRuido,sv2*vec2(2.7,1.8)).r)*6.);
   float bate=0.;if(uSurf.w>.5&&length(vP.xz-uSurf.xz)<7.)for(int i=0;i<8;i++){vec4 k=uBate[i];if(k.w<.02)continue;vec2 o=vQ-k.xy;float r=length(o)+1e-3,an=r-.12-1.15*k.z,f=k.w*exp(-k.z*1.7);
     g+=o/r*sin(an*17.)*exp(-an*an*(26./(1.+3.*k.z)))*f*1.5;bate=max(bate,k.w*exp(-k.z*1.25)*smoothstep(.17+.42*k.z,.02,r+(texture(uRuido,vQ*.9+k.xy).b-.5)*.30));}
+  if(uLeve<.5)g+=smoothstep(.55,1.,vE.y)*f2*(onduleta(qr*vec2(1.6,.9)-vec2(0.,uT*.9),2.9)*1.6+onduleta(qr.yx*2.3+uT*.7,5.3)*1.1); // a ponta do labio e agua se rasgando, nao gelatina lisa
   N=normalize(N+vec3(-g.x,0.,-g.y)*(1.-.15*vE.y));
   float nv=clamp(dot(N,V),0.,1.),F=.02+.98*pow(1.-nv,5.);F*=mix(1.,.82,clamp(uVf/12.,0.,1.));F=min(1.,F*(1.+.8*vE.y)); // a parede em pe reflete o ceu como espelho escuro
   vec3 R=reflect(-V,N);float baixo=smoothstep(.25,-.35,R.y);R.y=abs(R.y);
@@ -172,7 +177,9 @@ void main(){
   float mancha=uLeve>.5?e1.a:texture(uEsp,vQ*vec2(.008,.034)+.2).a*.6+e1.a*.4;
   float cobre=max(max(vE.x,zona),il*.95)*(.30+1.06*mancha),bo=mix(bolhas(e1),bolhas(e2),.38),lim=1.-cobre*.93;
   float esp=smoothstep(lim-.05,lim+.17,bo*.72+mancha*.28)*(.45+.55*smoothstep(.12,.75,cobre));
-  esp=max(esp,smoothstep(.10,.60,vE.w*(.62+.55*bo+.35*(mancha-.5))));
+  float rasga=texture(uRuido,fq*.06+vec2(0.,uT*.02)).r*.55+bo*.45; // espuma da quebra tem buracos e fiapos: agua escura aparecendo entre as bolhas
+  float borda=texture(uRuido,vec2(vQ.x*.07,vQ.y*.05)+uT*vec2(.003,.01)).g-.5; // a frente da espuma e recortada, nao uma bainha reta
+  esp=max(esp,smoothstep(.10,.60,vE.w*(.62+.55*bo+.35*(mancha-.5))+borda*.55*smoothstep(.02,.35,vE.w)*smoothstep(.95,.5,vE.w))*mix(1.,smoothstep(.18,.55,rasga+vE.w*.25),.85));
   esp=max(esp,smoothstep(.40,.85,il*(.62+.55*bo+.5*(mancha-.5))));esp=max(esp,smoothstep(.25,.8,bate*(.55+.9*bo)));
   // cristinhas quebradas pelo vento e, no temporal, riscos de espuma arrastados por ele
   float vf=min(uVf,17.);
@@ -187,7 +194,7 @@ void main(){
   vec2 w3=fq-vec2(0.,uT*.5);vec4 r3=texture(uRuido,w3*.11),r4=uLeve>.5?e1:texture(uRuido,w3*.43+.2);float rugo=mix(.35,1.,vE.w);
   vec3 ne=normalize(N+vec3(r3.r-.5+(r4.b-.5)*.8+(e2.g-e1.g)*.35,.25,r3.b-.5+(r4.r-.5)*.8+(e1.b-e2.b)*.3)*2.1*rugo);
   vec3 ambE=mix(vec3(dot(uAmb,vec3(.3,.5,.2))),uAmb,.5);
-  vec3 ec=uEspumaCor*(ambE*(.82+.35*ne.y)+uSolCor*(max(dot(ne,uSol),0.)*.72+.07)+uNoite*(1.-uNuvens*.6)*vec3(.045,.055,.075))*(1.-.30*vE.z)*mix(.70+.38*bo,.50+.45*r3.r+.25*r4.b+.22*e1.g,vE.w);
+  vec3 ec=uEspumaCor*(ambE*(.82+.35*ne.y)+uSolCor*(max(dot(ne,uSol),0.)*.72+.07)+uNoite*(1.-uNuvens*.6)*vec3(.045,.055,.075))*(1.-.30*vE.z)*mix(.70+.38*bo,.42+.42*r3.r+.25*r4.b+.22*e1.g,vE.w)*(.72+.28*smoothstep(-.2,.6,ne.y+dot(ne,uSol)*.5)); // espuma que nao pega sol fica cinza: tem volume
   ec*=vec3(1.03,1.,.95)*(uLeve>.5?.80+.16*bo-.10*(1.-mancha):.70+.32*bo-.16*(1.-mancha)); // bolhas e buracos: espuma com relevo, nao chantili liso
   c=mix(c,ec,clamp(esp,0.,1.)*.96);
   // sombra do surfista: o proprio corpo tapa o sol
