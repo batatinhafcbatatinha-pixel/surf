@@ -10,7 +10,7 @@ import { LUGAR, ORDEM, carregarLugares } from './lugares.js';
 import { M, V, programa, por, ruido, rendaEspuma } from './gl.js';
 import * as S from './shaders.js';
 import { malhaPrancha, pose, Cordinha, VERT_CORDA } from './surfista.js';
-import { DADOS, PESSOAS, PERTO, PELE_DE, carregarCorpo, carregarPessoas, carregarPerto, esqueleto, mistura } from './gente.js';
+import { DADOS, PESSOAS, PERTO, PELE_DE, carregarCorpo, carregarPessoas, carregarPerto, esqueleto } from './gente.js';
 
 const $ = id => document.getElementById(id), url = new URLSearchParams(location.search);
 let feitos = 0; const conta = pr => pr.then(r => { feitos++; const e = document.getElementById('entrar'); if (e?.disabled) e.textContent = `Preparando o mar ${feitos} de 5`; return r; });
@@ -216,13 +216,14 @@ function camera(dt) {
     const v = Math.hypot(s.vx, s.vz), anda = s.modo === 'surfando' || s.modo === 'ar', ex = r => 1 - Math.exp(-r * dt), H = anda ? Math.max(s.s.H || 1, 1) : 1;
     const d0 = anda && v > 2 ? [s.vx / v, 0, s.vz / v] : [Math.sin(s.rumo), 0, Math.cos(s.rumo)]; if (!cam.pronta || cam.modo !== 'atras') { cam.d = d0; cam.sai = 0; } cam.modo = 'atras';
     if (s.modo !== 'caldo') { const de = Math.atan2(cam.d[0], cam.d[2]), g = Math.atan2(d0[0], d0[2]) - de, r = de + Math.atan2(Math.sin(g), Math.cos(g)) * ex(anda ? 4.5 : 3.2); cam.d = [Math.sin(r), 0, Math.cos(r)]; }
-    const pe = s.modo === 'andando', d = cam.d, longe = anda ? 6.0 : pe ? 3.4 : 4.6; p = [s.x - d[0] * longe, 0, s.z - d[2] * longe + (anda ? 1.2 : 0)];
+    const pe = s.modo === 'andando', d = cam.d, longe = anda ? 6.5 : pe ? 3.4 : 4.6; p = [s.x - d[0] * longe, 0, s.z - d[2] * longe + (anda ? 1.2 : 0)];
+    if (s.modo === 'caldo') { p = [s.x - d[0] * 1.2, 0, s.z + 4.4]; } // no caldo, filma do lado da praia: por tras so se via a parede de agua
     // a parede e o labio nao podem tapar a vista: a camera foge para o lado da praia
-    const alto = s.y + (anda ? 1.65 : pe ? 2.55 : 1.95), limpa = f => { for (const u of [1, 0.66, 0.33]) { const x = mix(s.x, p[0], u), z = mix(s.z, p[2] + f, u), q = mar.altura(x, z); if (q.y > mix(s.y + 0.7, alto, u) - 0.25 || mar.teto(x, z, q.q, q.y, H)) return false; } return true; };
+    const alto = s.y + (anda ? 1.85 : pe ? 2.55 : s.modo === 'caldo' ? 2.3 : 1.95), limpa = f => { for (const u of [1, 0.66, 0.33]) { const x = mix(s.x, p[0], u), z = mix(s.z, p[2] + f, u), q = mar.altura(x, z); if (q.y > mix(s.y + 0.7, alto, u) - 0.25 || mar.teto(x, z, q.q, q.y, H)) return false; } return true; };
     let foge = 0; cam.vez = (cam.vez || 0) + 1; if (anda && cam.vez % 4 && cam.alvoSai !== undefined) foge = cam.alvoSai; // olha o caminho a cada 4 quadros: a conta e cara
     else if (anda) { foge = Math.max(0, cam.alvoSai - 0.5 || 0); while (foge < 7 && !limpa(foge)) foge += 0.5; } cam.alvoSai = foge;
     cam.sai = mix(cam.sai, foge, ex(foge > cam.sai ? 7 : 1.6)); p[2] += cam.sai;
-    p[1] = Math.max(alto, mar.altura(p[0], p[2]).y + 0.6); a = [s.x + d[0] * 3, s.y + 0.75, s.z + d[2] * 3 - (anda ? 1.4 : 0)]; fov = 0.98 + clamp((v - 5) / 9, 0, 1) * 0.22; rig = 12; // em pe, mira um pouco para a parede da onda
+    p[1] = Math.max(alto, mar.altura(p[0], p[2]).y + 0.6); a = s.modo === 'caldo' ? [s.x, s.y + 0.3, s.z - 1.5] : [s.x + d[0] * 3, s.y + 0.75, s.z + d[2] * 3 - (anda ? 1.4 : 0)]; fov = 0.98 + clamp((v - 5) / 9, 0, 1) * 0.22; rig = 12; // em pe, mira um pouco para a parede da onda
   } else if (camModo === 1) { // livre: gira em volta do surfista
     const c = Math.cos(giroCam.h); p = [s.x + Math.sin(giroCam.a) * c * giroCam.r, s.y + 0.8 + Math.sin(giroCam.h) * giroCam.r, s.z + Math.cos(giroCam.a) * c * giroCam.r]; a = [s.x, s.y + 0.8, s.z]; fov = 0.98; rig = 18;
   } else if (camModo === 3) { p = [s.x * 0.8 + 14, 4.2, 6 + curva(s.x)]; a = [s.x, s.y + 0.8, s.z]; const d = Math.hypot(...V.men(p, a)); fov = clamp(15 / d, 0.10, 0.7); rig = 6; }
@@ -267,9 +268,17 @@ function montarCorpo() {
 montarCorpo();
 function ossosDoCorpo(c) {
   const L = c.LH, P2 = c.LP, vira = c.emPe, r = v => vira ? V.vez(v, -1) : v, par = a => vira ? [a[1], a[0]] : a; // em pe, a mao da frente e a esquerda
-  const m = esqueleto(malha.J, { h: c.h, cimaH: c.baixo, dirH: r(L), cimaP: c.eixo, dirP: r(P2), olha: c.olha, topo: c.topo, pes: par(c.pes), maos: par(c.maosPose) }), o = [surf.x, surf.y, surf.z];
-  if (troca.modo !== surf.modo) { const g = surf.rumo - (troca.r ?? surf.rumo); troca.de = Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) > 1.4 ? null : troca.m; troca.o = troca.p; troca.modo = surf.modo; troca.t = 0; } troca.r = surf.rumo; troca.t += clamp(tempo - (troca.q ?? tempo), 0, 0.3); troca.q = tempo;
-  const k = clamp(troca.t / 0.28, 0, 1), f = troca.de && k < 1 ? mistura(troca.de, m, k * k * (3 - 2 * k), V.men(o, troca.o)) : m; troca.m = f; troca.p = o; return f;
+  const alvo = { h: c.h, cimaH: c.baixo, dirH: r(L), cimaP: c.eixo, dirP: r(P2), olha: c.olha, topo: c.topo, pes: par(c.pes), maos: par(c.maosPose) }, o = [surf.x, surf.y, surf.z], emPe = m => m === 'surfando' || m === 'ar';
+  if (troca.modo !== surf.modo) { const g = surf.rumo - (troca.r ?? surf.rumo); troca.de = Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) > 1.4 || emPe(troca.modo) && emPe(surf.modo) ? null : troca.q2; troca.dur = troca.modo === 'remando' && surf.modo === 'surfando' ? 0.42 : 0.3; troca.o = troca.p; troca.modo = surf.modo; troca.t = 0; } troca.r = surf.rumo; troca.t += clamp(tempo - (troca.q ?? tempo), 0, 0.3); troca.q = tempo;
+  const k = clamp(troca.t / (troca.dur || 0.3), 0, 1), q = troca.de && k < 1 ? misturaPose(troca.de, alvo, k * k * (3 - 2 * k), V.men(o, troca.o)) : alvo; troca.q2 = q; troca.p = o; return esqueleto(malha.J, q);
+}
+// Troca de pose sem derreter o corpo: mistura os alvos (onde vai o quadril, as maos, os pes) e refaz o esqueleto, que mantem o tamanho dos ossos.
+// Misturar os ossos prontos fazia braco virar fita e pe atravessar a prancha.
+function misturaPose(a, b, k, desloca) {
+  const pos = (x, y) => V.mix(V.mais(x, desloca), y, k), dir = (x, y) => { const m = V.mix(x, y, k), l = Math.hypot(...m); return l > 1e-3 ? V.vez(m, 1 / l) : y; };
+  return { h: pos(a.h, b.h), cimaH: dir(a.cimaH, b.cimaH), dirH: dir(a.dirH, b.dirH), cimaP: dir(a.cimaP, b.cimaP), dirP: dir(a.dirP, b.dirP), olha: dir(a.olha, b.olha), topo: dir(a.topo, b.topo),
+    pes: b.pes.map((p, i) => ({ alvo: pos(a.pes[i].alvo, p.alvo), dir: dir(a.pes[i].dir, p.dir), alto: dir(a.pes[i].alto, p.alto), joelho: dir(a.pes[i].joelho, p.joelho) })),
+    maos: b.maos.map((m, i) => ({ alvo: pos(a.maos[i].alvo, m.alvo), dir: dir(a.maos[i].dir, m.dir), costas: dir(a.maos[i].costas, m.costas), cotovelo: dir(a.maos[i].cotovelo, m.cotovelo), fecha: mix(a.maos[i].fecha, m.fecha, k) })) };
 }
 
 // ---------- gente na praia ----------
@@ -463,8 +472,8 @@ function reposicionar() { surf.precisaVoltar = false; if (naIlha()) surf.irParaI
 
 // ---------- tela ----------
 const CARD = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'], num = (v, c = 1) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
-function avisar(t, p) { $('aviso').textContent = p ? `${t} +${p}` : t; $('aviso').classList.add('ver'); avisoT = 1.3; }
-let tela2 = 0, dicaR = 9, zona = 'ok', presoT = 0;
+let avisos = []; function avisar(t, p) { if (avisoT <= 0.2) avisos = []; avisos.push(p ? `${t} +${p}` : t); avisos = avisos.slice(-2); $('aviso').textContent = avisos.join('  ·  '); $('aviso').classList.add('ver'); avisoT = avisos.length > 1 ? 1.9 : 1.3; } // dois avisos juntos (aereo e cutback no pouso) aparecem os dois
+let tela2 = 0, dicaR = 9, zona = 'ok', presoT = 0, virou = false;
 // ---------- guia de botoes: mostra so o que vale agora ----------
 const GUIA = {
   remando: [['W', 'Remar'], ['A D', 'Virar'], ['S', 'Dar meia-volta'], ['Espaço', 'Furar a onda']],
@@ -487,7 +496,7 @@ function guia(ja) {
 }
 
 function painel(dt) {
-  guia(); const pronto = surf.modo === 'surfando' && surf.parede > 0.42; $('saltar').classList.toggle('pronto', pronto); $('saltoPronto').classList.toggle('pronto', pronto);
+  guia(); const pronto = surf.modo === 'surfando' && !!surf.podeSaltar; $('saltar').classList.toggle('pronto', pronto); $('saltoPronto').classList.toggle('pronto', pronto);
   if (surf.modo === 'surfando' && surf.volta?.tempo < 0.3 && !$('fim').hidden) { $('fim').hidden = true; fimT = 0; }
   avisoT -= dt; if (avisoT < 0) $('aviso').classList.remove('ver'); for (const [t, p] of surf.avisos.splice(0)) { if (t === 'caldo') som.caldo(); if (jogando) avisar(t, p); }
   if (surf.ultima) { const u = surf.ultima; surf.ultima = null; if (jogando && u.tempo > 1.2) resultado(u); }
@@ -501,18 +510,18 @@ function painel(dt) {
     const ba = o ? mar.chegada(o, surf.x, zl) : 0; // como a onda vai estar quando chegar aqui
     // folga entre as zonas para a dica nao ficar indo e voltando
     zona = !o ? 'ok' : ba < (zona === 'perto' ? -2.5 : -3.5) && f < 12 ? 'perto' : ba > (zona === 'fundo' ? 1.0 : 1.6) ? 'fundo' : 'ok'; presoT = zona === 'perto' ? presoT + 0.12 : 0;
-    d = surf.naIlha ? (tempo % 40 < 12 ? 'Reme até as pedras para subir na ilha' : '') : !o ? '' : zona === 'perto' && presoT > 20 && mar.cenario.altura_quebra_estimada_m < 0.4 ? 'Mar quase flat hoje: pegue a espuma perto da praia, ou troque de praia' : zona === 'perto' && presoT > 20 ? (temDedo() ? 'Aqui o mar está fraco. Use Ir ao pico na pausa (II)' : 'Aqui o mar está fraco. Aperte R para ir ao pico') : zona === 'perto' ? 'Aqui ela ainda não quebra. Reme um pouco para a praia' : zona === 'fundo' ? (dicaR > 0 ? (temDedo() ? 'Reme para o fundo. Furar passa por baixo da onda' : 'Reme para o fundo. Espaço fura a onda, R leva ao pico') : '') : f > 9 ? `Onda de ${num(o.H)} m em ${Math.ceil(f)} s` : Math.cos(surf.rumo) < 0.3 ? `Onda em ${Math.ceil(f)} s. Vire a prancha para a praia` : f < 3.0 ? 'Reme agora, para a praia' : `Onda de ${num(o.H)} m em ${Math.ceil(f)} s`; dicaR -= zona === 'fundo' ? 0.12 : 0; if (zona !== 'fundo' || dicaR < -14) dicaR = 9; // na espuma a dica volta de tempos em tempos
+    d = surf.naIlha ? (tempo % 40 < 12 ? 'Reme até as pedras para subir na ilha' : '') : !o ? '' : zona === 'perto' && presoT > 20 && mar.cenario.altura_quebra_estimada_m < 0.4 ? 'Mar quase flat hoje: pegue a espuma perto da praia, ou troque de praia' : zona === 'perto' && presoT > 20 ? (temDedo() ? 'Aqui o mar está fraco. Use Ir ao pico na pausa (II)' : 'Aqui o mar está fraco. Aperte R para ir ao pico') : zona === 'perto' ? 'Aqui ela ainda não quebra. Reme um pouco para a praia' : zona === 'fundo' ? (dicaR > 0 ? (temDedo() ? 'Reme para o fundo. Furar passa por baixo da onda' : 'Reme para o fundo. Espaço fura a onda, R leva ao pico') : '') : surf.tempo > 25 && f > 9 && !temDedo() ? 'R leva direto ao pico' : f > 9 ? `Onda de ${num(o.H)} m em ${Math.ceil(f)} s` : Math.cos(surf.rumo) < 0.3 ? `Onda em ${Math.ceil(f)} s. Vire a prancha para a praia` : f < 3.0 ? 'Reme agora, para a praia' : `Onda de ${num(o.H)} m em ${Math.ceil(f)} s`; dicaR -= zona === 'fundo' ? 0.12 : 0; if (zona !== 'fundo' || dicaR < -14) dicaR = 9; // na espuma a dica volta de tempos em tempos
   } else if (surf.modo === 'andando' && surf.naIlha) d = tempo % 40 < 12 ? 'Chegue perto dos lobos com calma. Na vida real, desembarcar aqui é proibido' : '';
   else if (surf.modo === 'andando' && surf.tempo > 4 && surf.s.y < surf.chao(surf.x, surf.z) + 0.05) d = temDedo() ? 'Ande até a água, ou use Ir ao pico na pausa (II)' : 'Ande até a água, ou aperte R para voltar ao pico';
   else if (surf.modo === 'surfando' && surf.perdendo > 0.1) d = 'Desça a onda: vire para a praia';
   else if (surf.modo === 'surfando' && surf.puloFalhou != null && surf.tempo - surf.puloFalhou < 2.5) d = temDedo() ? 'Suba na parede: o Saltar acende perto da crista' : 'Suba na parede: o salto sai perto da crista';
   else if (v && surf.fechada > 1.2 && v.tempo - surf.fechada > 1) d = temDedo() ? 'A onda fechou. Deitar sai da onda' : 'A onda fechou. Q sai da onda';
-  else if (v && v.tempo < 2.2 && dicaT < 3) d = 'Vire para o lado onde a parede ainda está em pé'; $('dica').textContent = d;
+  else if (surf.modo === 'surfando' && v && v.tempo < 2.2 && dicaT < 3 && !v.manobras.length && !virou) d = 'Vire para o lado onde a parede ainda está em pé'; $('dica').textContent = d;
 }
 function resultado(u) {
-  dicaT++; const M2 = { praia: 'Até a areia', saiu: 'Saiu da onda', fechou: 'A onda fechou', caldo: 'Caldo' }; $('fimTitulo').textContent = `${Math.round(u.pontos)} pontos`; let r = 0; try { r = +localStorage.getItem('recorde-' + praia) || 0; if (u.pontos > r) localStorage.setItem('recorde-' + praia, Math.round(u.pontos)); } catch { }
+  dicaT++; if (u.manobras.length) virou = true; const M2 = { praia: 'Até a areia', saiu: 'Saiu da onda', fechou: 'A onda fechou', caldo: u.porque ? `Caldo: ${u.porque}` : 'Caldo' }; $('fimTitulo').textContent = `${Math.round(u.pontos)} pontos`; let r = 0; try { r = +localStorage.getItem('recorde-' + praia) || 0; if (u.pontos > r) localStorage.setItem('recorde-' + praia, Math.round(u.pontos)); } catch { }
   const c = {}; for (const m of u.manobras) { const k = m.replace(/ [\d.]+ s$/, ''); c[k] = (c[k] || 0) + 1; }
-  $('fimDados').replaceChildren(...[['Fim', M2[u.motivo]], ['Onda', `${num(u.altura)} m`], ['Em pé', `${num(u.tempo)} s`], ['Distância', `${Math.round(u.dist)} m`], ['Máxima', `${Math.round(u.max * 3.6)} km/h`], ...(u.tubo > 0.4 ? [['No tubo', `${num(u.tubo)} s`]] : []), ...Object.entries(c).filter(([k]) => k !== 'tubo').map(([k, n]) => [k[0].toUpperCase() + k.slice(1), n]), ['Recorde', Math.round(Math.max(r, u.pontos))]].flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; })); $('fim').hidden = false; fimT = temDedo() ? 4 : 6;
+  $('fimDados').replaceChildren(...[['Fim', M2[u.motivo]], ['Onda', `${num(u.altura)} m`], ['Em pé', `${num(u.tempo)} s`], ['Distância', `${Math.round(u.dist)} m`], ['Máxima', `${Math.round(u.max * 3.6)} km/h`], ...(u.tubo > 0.4 ? [['No tubo', `${num(u.tubo)} s`]] : []), ...(u.motivo === 'caldo' && u.antes > u.pontos ? [['Caldo −40%', `−${u.antes - Math.round(u.pontos)}`]] : []), ...Object.entries(c).filter(([k]) => k !== 'tubo').map(([k, n]) => [k[0].toUpperCase() + k.slice(1), n]), ['Recorde', Math.round(Math.max(r, u.pontos))]].flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; })); $('fim').hidden = false; fimT = temDedo() ? 4 : 6;
 }
 function pausar(p) { pausado = p; if (p && document.pointerLockElement) { soltei = true; document.exitPointerLock(); } $('pausa').hidden = !p; if (p) $('voltar').focus(); som.calar(p || calado); }
 let calado = false;
@@ -558,7 +567,7 @@ function quadro(agora) { requestAnimationFrame(quadro); const bruto = (agora - u
 let q = url.get('q'); try { q ||= localStorage.getItem('qualidade'); } catch { } if (q && NIVEL[q]) { livre = false; $('qualidade').value = q; } $('qualPausa').value = $('qualidade').value; usarNivel(livre ? inicial() : q);
 for (const [k, id] of [['mar', 'mar'], ['clima', 'tempo']]) if (url.get(k)) $(id).value = url.get(k);
 { let g = url.get('gente'); try { g ||= localStorage.getItem('gente'); } catch { } if (g in DENSIDADES) dens = g; $('gente').value = dens; }
-const p0 = ORDEM.includes(url.get('praia')) ? url.get('praia') : ORDEM[Math.floor(Math.random() * ORDEM.length)]; marcar(p0); montar(p0, $('mar').value); condicoes(); if (url.get('hora')) clima.hora = +url.get('hora'); if (url.has('limpa')) limpa = url.get('limpa') === '1'; if (auto) { jogando = true; document.body.classList.remove('menu'); }
+const p0 = ORDEM.includes(url.get('praia')) ? url.get('praia') : ORDEM[Math.floor(Math.random() * ORDEM.length)]; marcar(p0); montar(p0, $('mar').value); condicoes(); if (url.get('hora')) { clima.hora = +url.get('hora'); const sel = $('hora'), op = [...sel.options].find(o => o.value && Math.abs(+o.value - clima.hora) < 0.01); if (op) sel.value = op.value; else { const n = new Option(`${String(Math.floor(clima.hora)).padStart(2, '0')}h${String(Math.round(clima.hora % 1 * 60)).padStart(2, '0')}`, clima.hora); sel.add(n); sel.value = n.value; } } if (url.has('limpa')) limpa = url.get('limpa') === '1'; if (auto) { jogando = true; document.body.classList.remove('menu'); }
 if (url.has('teste')) { // passo a passo, para capturas repetiveis
   window.__surf = { som, lobos: () => lobos?.b, curva, ultima: () => ultimaGente, gl, clima, cam, get mar() { return mar; }, get tempo() { return tempo; }, get surf() { return surf; }, get fps() { return 1 / media; }, get escala() { return escala; }, nivel: () => nomeNivel, gente: d => { if (d) { dens = d; montarGente(); ocupa = null; } return praiaCheia; }, corpo: () => corpo, camera: m => camModo = m, comandos, teclas, girar, avanca(s, ate) { let t = 0; while (t < s) { passo(1 / 60); camera(1 / 60); var a = respingos(1 / 60), b = esteira(1 / 60); painel(1 / 60); t += 1 / 60; if (ate && ate(surf, mar)) break; } desenhar(a, b); gl.finish(); return { t, modo: surf.modo, erro: gl.getError() }; }, desenhar: () => desenhar(0, 0), quadroAtual: () => desenhar(respingos(1e-4), esteira(1e-4)),
     // folha de quadros: cada item e uma funcao que prepara a cena; junta tudo num cartaz para conferir de uma vez

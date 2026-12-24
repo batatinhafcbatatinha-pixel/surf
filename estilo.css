@@ -90,7 +90,7 @@ body.dedo #guia { display: none; }
 }
 body:has(#pausa:not([hidden])) #fim { display: none; } /* a pausa fica sozinha na tela */
 body[data-modo=surfando] #saltar { background: #3a3a3ab8; border-color: #cfc6b4; } body[data-modo=surfando] #saltar.pronto { background: #a8231c; border-color: var(--cal); box-shadow: 0 0 0 6px #a8231c55; } /* aceso so quando da para saltar */
-#saltoPronto { display: block; margin-top: 6px; font-size: 14px; font-weight: 700; letter-spacing: .04em; opacity: .35; transition: opacity .15s, color .15s; } #saltoPronto.pronto { opacity: 1; color: var(--vermelho); }
+#saltoPronto { display: inline-block; margin-top: 6px; padding: 2px 8px; font-size: 15px; font-weight: 700; letter-spacing: .04em; opacity: .35; transition: opacity .15s, background-color .15s; } #saltoPronto.pronto { opacity: 1; font-size: 17px; color: #fff6e6; background: var(--vermelho); animation: pulsaSalto .35s ease-out 1; } @keyframes pulsaSalto { from { transform: scale(1.25); } to { transform: none; } }
 body.dedo #saltoPronto { display: none; }
 /* celular: seletores do tamanho do dedo; cartao de pontos pequeno, no canto, sem tapar o mar */
 body.dedo select { min-height: 44px; } body.dedo .ajustePausa select { min-height: 40px; }
