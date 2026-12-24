@@ -27,7 +27,7 @@ vec3 nevoa(vec3 c,vec3 p){
 `;
 
 const FUNDO = `
-uniform float uA; uniform vec3 uBancos[2];
+uniform float uA,uNivel; uniform vec3 uBancos[2];
 float prof(float z){float d=max(0.,-z),h=uA*pow(d+1e-6,.6666667);
   for(int i=0;i<2;i++){float k=(d-uBancos[i].x)/uBancos[i].z;h-=uBancos[i].y*exp(-k*k);}return max(h,.02);}`;
 
@@ -44,7 +44,7 @@ Pt ponto(float x,float q){
     float rr=x-o.w,k=rr-o.z*floor(rr/o.z+.5);
     float b=(k2.x-(sqrt(k*k+9.)-3.)/k2.y)/k2.w+.13*sin(x*.83+o.z*7.)+.07*sin(x*2.1+o.z*3.);
     float cav=k2.z*(1.+.22*sin(x*.47+o.z*5.)+.10*sin(x*1.7+o.z*2.));
-    float h=prof(o.x),env=.86+.14*cos(2.*PI*(x-o.w)/o.z),cresce=mix(.5,1.,smoothstep(-26.,-1.,b))*smoothstep(uIni,uIni+50.,o.x);
+    float h=prof(o.x)+uNivel,env=.86+.14*cos(2.*PI*(x-o.w)/o.z),cresce=mix(.5,1.,smoothstep(-26.,-1.,b))*smoothstep(uIni,uIni+50.,o.x);
     float post=smoothstep(.9,2.1,b); // a secao quebrada desce aos poucos: sem degrau de placa entre a parede em pe e a espuma
     float H=mix(min(o.y*env*cresce,1.05*h+.12),min(o.y*env*.62,.5*h+.06)*(1.-smoothstep(-10.,8.,o.x)),post);
     float arma=smoothstep(-7.,.4,b);
@@ -65,7 +65,7 @@ Pt ponto(float x,float q){
   }
   float f=1.-smoothstep(-25.,2.,q),lg=q<-600.?smoothstep(-600.,-1300.,q):0.;
   for(int i=0;i<7;i++)y+=(i<5?f:lg)*uM1[i].z*sin(uM1[i].x*x+uM1[i].y*q-uM1[i].w*uT+uM2[i]);
-  r.p=vec3(x,y,q+dz+curva(x));return r;
+  r.p=vec3(x,y+uNivel,q+dz+curva(x));return r;
 }`;
 
 // 1a passada: cada ponto da malha do mar e calculado uma vez e guardado em textura

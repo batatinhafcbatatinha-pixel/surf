@@ -15,7 +15,7 @@ export class Prancha {
     const m = this.mar, H = m.cenario.altura_quebra_estimada_m;
     const chega = o => (o.zq - o.z) / o.cq; // segundos ate quebrar
     const vem = m.ondas.filter(o => chega(o) > 6 && chega(o) < 26).sort((a, b) => b.H - a.H)[0];
-    let zq = -600; while (zq < -15 && m.prof(zq) > H / 0.78) zq++;
+    let zq = -600; while (zq < -15 && m.agua(zq) > H / 0.78) zq++;
     const lado = this.sorte() < 0.5 ? -1 : 1, base = vem ? vem.x0 : 0;
     this.x = base + lado * 6; this.z = (vem ? vem.zq : zq) - 5 + curva(this.x); m.foco = clamp(this.x, -70, 70);
     this.y = m.altura(this.x, this.z).y; this.vx = this.vy = this.vz = 0;

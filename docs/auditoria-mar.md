@@ -46,3 +46,39 @@ Em Cidreira, o tubo só sai em dia grande com terral. Com terral em ~15% das hor
 - Não há medição local da frequência de tubos. Os números acima são do modelo do jogo, calibrados pelo relato local, pelos guias de surf e pela física do vento. Não vêm de uma contagem real.
 - Torres com terral talvez esteja generoso demais (83% em dia grande).
 - As cores da água foram calibradas antes por vídeos de drone e não foram refeitas nesta auditoria.
+
+# Clima, maré e fotos (24/12/2026, segunda rodada)
+
+## Clima real de 2023 a 2025
+
+Os dados vêm do Open-Meteo (reanálise ERA5) e cobrem as horas entre 7h e 19h. Uma hora conta como chuva a partir de 0,5 mm/h.
+
+| | sol | sol e nuvens | nublado | chuva | temporal | cerração |
+|---|---|---|---|---|---|---|
+| Real (média das praias) | ~32% | ~15% | ~40% | ~8% | ~1% | ~1-3% |
+| Jogo antes (igual para todas) | 33% | 25% | 16% | 13% | 8% | 5% |
+
+Agora o sorteio segue a frequência de cada praia e de cada tamanho de mar (`CLIMA_REAL` em `src/clima.js`).
+
+Na ressaca real, muitas vezes faz sol (Torres 64%, Joaquina 54%), porque a ondulação chega depois que a frente fria passa. Camboriú é a exceção: na ressaca fica nublado ou chovendo (84%).
+
+## Maré
+
+A maré astronômica é pequena (micromaré) e tem duas marés altas por dia. A amplitude diária mediana, medida no nível do mar do Open-Meteo em 2024-25, vai de 0,39 m em Cidreira a 0,76 m em Camboriú. Os estudos citam cerca de 0,3 m no RS.
+
+O que mais pesa no RS é a maré meteorológica: com vento forte de frente fria, o nível sobe até cerca de 1 m no litoral norte e 1,9 m no Cassino.
+
+No jogo:
+- o nível da água sobe e desce com a maré de cada praia, com uma fase sorteada por sessão;
+- a ressaca soma uma sobrelevação: 0,55 a 0,7 m no RS e 0,35 m em SC.
+
+A água sobe por igual e a areia fica onde está, então a linha d'água avança de verdade.
+
+## Fotos reais (DuckDuckGo Imagens, sem janela, 32 buscas)
+
+Fotos de 8 praias em 4 climas, escolhendo uma a cada 9 a 26 resultados, e não só as primeiras.
+
+- **RS com tempo fechado:** mar cinza-amarronzado, várias linhas de espuma. O jogo já mostra isso.
+- **Ressaca no RS:** mar marrom e revolto, água subindo até as dunas, praia vazia. Antes, o jogo deixava gente nadando. **Corrigido:** em temporal e na ressaca ninguém entra no mar, e com chuva a areia esvazia (12% do movimento normal).
+- **Camboriú depois de chuva forte:** mar marrom de lama. **Corrigido.**
+- **SC com sol:** verde-turquesa. O jogo já mostra isso.

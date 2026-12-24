@@ -15,12 +15,19 @@ const DEPOIS = { sol: ['sol', 'nuvens', 'cerracao'], nuvens: ['sol', 'nublado', 
 const DIA = 4320; // um dia inteiro do jogo dura 72 minutos: uma hora passa em 3 minutos
 const v3 = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
 
+// Frequencia real (%) de sol, sol e nuvens, nublado, chuva, temporal e cerracao entre 7h e 19h, 2023-2025 (Open-Meteo, reanalise ERA5).
+// Chuva: 0,5 mm/h ou mais; temporal: trovoada ou 6 mm/h. 'grande' e 'ressaca' sao as horas com as ondas desses cenarios:
+// na ressaca muitas vezes faz sol, porque a ondulacao chega depois que a frente fria passou.
+export const CLIMA_REAL = {"torres":{"geral":[32,16,39,11,1,1],"grande":[30,13,40,17,1,1],"ressaca":[64,9,13,13,1,1]},"cidreira":{"geral":[41,13,37,7,1,2],"grande":[28,14,44,11,1,2],"ressaca":[34,9,32,23,2,1]},"capao":{"geral":[34,16,40,8,1,1],"grande":[27,12,45,13,1,1],"ressaca":[45,12,26,17,1,1]},"garopaba":{"geral":[32,17,41,9,1,1],"grande":[26,13,42,18,1,1],"ressaca":[46,17,9,26,3,1]},"ferrugem":{"geral":[32,17,41,9,1,1],"grande":[26,13,42,18,1,1],"ressaca":[46,17,9,26,3,1]},"rosa":{"geral":[33,16,40,8,1,2],"grande":[30,12,40,16,1,1],"ressaca":[50,14,16,17,3,1]},"joaquina":{"geral":[31,16,43,8,1,1],"grande":[23,13,47,16,1,1],"ressaca":[54,11,19,14,1,1]},"camboriu":{"geral":[29,16,43,8,1,3],"grande":[12,12,52,20,1,2],"ressaca":[7,7,52,32,3,1]}};
+const ORDEM_T = ['sol', 'nuvens', 'nublado', 'chuva', 'temporal', 'cerracao'];
+
 export class Clima {
   constructor(sorte = Math.random) { this.sorte = sorte; this.hora = 9; this.raioT = 9; this.clarao = 0; this.trovoes = []; this.definir('sol', true); this.fixo = false; this.quadro(0, 5, 60); }
 
-  sortear() {
-    let r = this.sorte() * Object.values(TEMPOS).reduce((a, t) => a + t.peso, 0);
-    for (const [k, t] of Object.entries(TEMPOS)) if ((r -= t.peso) <= 0) return k;
+  sortear(praia, mar) {
+    const real = CLIMA_REAL[praia], w = real ? real[mar === 'ressaca' ? 'ressaca' : mar === 'grande' ? 'grande' : 'geral'] : ORDEM_T.map(k => TEMPOS[k].peso);
+    let r = this.sorte() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < ORDEM_T.length; i++) if ((r -= w[i]) <= 0) return ORDEM_T[i];
     return 'sol';
   }
   definir(k, ja) { this.tipo = k; this.resta = 70 + this.sorte() * 110; if (ja) this.v = { ...TEMPOS[k] }; }

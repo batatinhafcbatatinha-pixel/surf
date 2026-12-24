@@ -75,7 +75,7 @@ const CENTRO = new Proxy({}, { get: (_, p) => LUGAR[p].centro }), LARG = new Pro
 const livre = (praia, x) => praia !== 'cidreira' || Math.abs(x - PLAT.x) > 7;
 
 // quem esta na praia, do mais certo de aparecer ao que so vem na praia lotada
-export function povo(praia, dens, minimo = 0) {
+export function povo(praia, dens, minimo = 0, semAgua = false) { // semAgua: temporal ou ressaca, ninguem entra no mar
   const r = gerador(praia === 'torres' ? 411 : praia === 'cidreira' ? 733 : LUGAR[praia].semente * 7), solo = soloDe(praia), L = LARG[praia], C = CENTRO[praia], g = [], barracas = [], um = a => a[Math.floor(r() * a.length)];
   const pesa = l => { let k = r() * l.reduce((s, a) => s + a[1], 0); return l.find(a => (k -= a[1]) < 0)[0]; };
   function nova(pose, tipo, x, l, rumo, mais = {}) {
@@ -138,7 +138,7 @@ export function povo(praia, dens, minimo = 0) {
   if (dens > 0) for (const f of FEITOS[praia]) if (f.t === 'guarita') { const z = f.l + curva(f.x), sv = { roupa: 7, corte: 0.55, cor: [0.80, 0.50, 0.02], ordem: 0, px: 0 }, h = solo(f.x, z) + ALTO_GUARITA + 0.07; vem.push(nova('solto', 0, f.x - 0.5, z - 1.35, Math.PI, { ...sv, alto: h })); vem.push(nova('parado', 0, f.x + 1.6, f.l - 4.2, Math.PI + 0.3, sv), nova('solto', 1, f.x + 2.7, f.l - 4.0, Math.PI - 0.2, sv)); }
   if (dens > 0) for (const f of FEITOS[praia]) if (f.t !== 'guarita') vem.push(nova('conversa', f.x % 2 ? 0 : 1, f.x + 0.6, f.l - (f.t === 'quiosque' ? 2.4 : 2.0), Math.PI, { ordem: 0.05 }), nova('solto', 0, f.x + 1.2, f.l - (f.t === 'quiosque' ? 4.2 : 3.4), 0.2, { ordem: 0.05 }));
   if (praia === 'cidreira') for (let i = 0, n = Math.round(6 + dens * 22); i < n; i++) { const s = r() < 0.5 ? -1 : 1; vem.push(nova(r() < 0.65 ? 'pesca' : 'parado', r() < 0.75 ? 0 : 1, PLAT.x + s * 1.9, mix(PLAT.fim + 4, PLAT.ini - 60, r()), s * Math.PI / 2, { alto: PLAT.alto + 0.6, roupa: 3, corte: 0.8, ordem: r() * 0.9 })); }
-  for (const p of [...vem, ...tendas, ...jogam]) { p.solo = solo; p.ordem /= Math.max(dens, 0.01); } return { gente: vem, tendas, jogos: jogam };
+  for (const p of [...vem, ...tendas, ...jogam]) { p.solo = solo; p.ordem /= Math.max(dens, 0.01); } return { gente: semAgua ? vem.filter(p => !p.agua) : vem, tendas, jogos: jogam };
 }
 
 // decide lugar, instante da pose e malha de cada um; devolve grupos [tipo][nivel] de 16 numeros por pessoa

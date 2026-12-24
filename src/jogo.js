@@ -22,6 +22,14 @@ if (!gl) falha('Este navegador não tem WebGL2. Atualize o Chrome ou o Edge e li
 
 // Cores em luz linear, tiradas dos quadros dos videos reais
 const TIPOV = { terral: ' · terral', maral: ' · maral', fraco: ' · sem vento', lateral: ' · vento lateral' };
+// Baia de Camboriu depois de chuva forte: o rio e as galerias deixam o mar marrom (fotos de chuva e ressaca); Garopaba central um pouco
+// Mare real (amplitude diaria mediana, Open-Meteo 2024-25): micromare, de 0,4 m no RS a 0,8 m em Camboriu, duas vezes por dia.
+// A ressaca soma a sobrelevacao do vento da frente fria, maior no RS (plataforma rasa e larga: ate ~1 m) que em SC.
+const MARE = { torres: 0.47, cidreira: 0.39, capao: 0.43, garopaba: 0.54, ferrugem: 0.54, rosa: 0.53, joaquina: 0.59, camboriu: 0.76 };
+const SOBE = { ressaca: { torres: 0.55, cidreira: 0.7, capao: 0.65 }, grande: { torres: 0.15, cidreira: 0.2, capao: 0.2 } };
+const faseMare = Math.random() * 12.42;
+export function nivelDoMar(p, m, hora) { const s = SOBE[m] ? (SOBE[m][p] ?? (m === 'ressaca' ? 0.35 : 0.08)) : 0; return +(0.5 * (MARE[p] || 0.4) * Math.cos(2 * Math.PI * (hora - faseMare) / 12.42) + s).toFixed(3); }
+const BARRO = { agua: [0.075, 0.062, 0.038], ambar: [0.32, 0.23, 0.11], camboriu: 0.85, garopaba: 0.35 };
 const COR = {
   torres: { agua: [0.066, 0.062, 0.042], ambar: [0.46, 0.27, 0.105], espuma: [0.80, 0.765, 0.68] },
   // dia de agua limpa no RS (drones de Torres e Cidreira com sol): verde-azulado escuro la fora, cinza-amarronzado so na arrebentacao
@@ -117,7 +125,7 @@ function montar(p, cen) {
 }
 // Mesma frequencia dos dados: ressaca e rara
 function escolherMar() { const r = Math.random(); return r < 0.28 ? 'pequeno' : r < 0.80 ? 'tipico' : r < 0.96 ? 'grande' : 'ressaca'; }
-function condicoes() { const t = $('tempo').value, h = $('hora').value; clima.fixo = !!t; clima.definir(t || clima.sortear(), true); clima.hora = h ? +h : Math.random() < 0.78 ? 5.5 + Math.random() * 13.5 : Math.random() * 24; }
+function condicoes() { const t = $('tempo').value, h = $('hora').value; clima.fixo = !!t; clima.definir(t || clima.sortear(praia, nomeMar), true); if (pelaPraia().chave !== gentePor) montarGente(); clima.hora = h ? +h : Math.random() < 0.78 ? 5.5 + Math.random() * 13.5 : Math.random() * 24; }
 
 // ---------- respingos ----------
 let modoAnt = '';
@@ -217,7 +225,7 @@ function camera(dt) {
   if (!jogando && !auto && naIlha()) { const u = 1.2 + tempo * 0.03; p = [ILHA.x + Math.cos(u) * 150, 8, ILHA.z + Math.sin(u) * 160]; a = [ILHA.x + Math.cos(u) * 10, 0.5, ILHA.z]; fov = 0.8; rig = 1.2; }
   else if (!jogando && !auto && visita === 'areia') { const u = tempo * 0.05, x = LUGAR[praia].centro + Math.sin(u) * 22; p = [x, 2.1, curva(x) + 1]; a = [x + 8 * Math.cos(u), 1.2, 24]; fov = 0.85; rig = 1.2; }
   else if (!jogando && !auto) { // abertura: passeio lento olhando a onda quebrar
-    const u = tempo * 0.045, H = mar.cenario.altura_quebra_estimada_m; if (cam.mar !== mar) { cam.mar = mar; cam.zb = -600; while (cam.zb < -40 && mar.prof(cam.zb) > H / 0.78) cam.zb++; }
+    const u = tempo * 0.045, H = mar.cenario.altura_quebra_estimada_m; if (cam.mar !== mar) { cam.mar = mar; cam.zb = -600; while (cam.zb < -40 && mar.agua(cam.zb) > H / 0.78) cam.zb++; }
     p = [Math.sin(u) * 24 - 6, 1.7 + H * 0.45 + Math.sin(u * 1.7) * 0.4, cam.zb + 27 + Math.cos(u * 0.8) * 5]; a = [p[0] - 30 - 10 * Math.cos(u * 0.6), 1.2, cam.zb - 8]; fov = 0.85; rig = 1.2;
   } else if (camModo === 0) { // sempre nas costas, para onde a prancha aponta
     const v = Math.hypot(s.vx, s.vz), anda = s.modo === 'surfando' || s.modo === 'ar', ex = r => 1 - Math.exp(-r * dt), H = anda ? Math.max(s.s.H || 1, 1) : 1;
@@ -297,6 +305,10 @@ function misturaPose(a, b, k, desloca) {
 // ---------- gente na praia ----------
 let lobos = null, visita = ''; const naIlha = () => visita === 'ilha' && praia === 'torres';
 let dens = 'media', praiaCheia = null, multi = null, ocupa = null;
+// Quanta gente o tempo deixa na praia (fotos reais: com chuva a areia esvazia; em temporal e ressaca ninguem entra no mar, bandeira vermelha)
+const GENTE_TEMPO = { sol: 1, nuvens: 0.9, nublado: 0.55, cerracao: 0.35, chuva: 0.12, temporal: 0.04 };
+let gentePor = '';
+function pelaPraia() { const t = clima.tipo, f = (GENTE_TEMPO[t] ?? 1) * (nomeMar === 'ressaca' ? 0.6 : 1), semAgua = t === 'temporal' || nomeMar === 'ressaca'; return { f, semAgua, chave: f + '|' + semAgua }; }
 function montarGente() {
   if (!multi) {
     const { p } = DADOS, at = atlas(), tx = gl.createTexture(), buf = d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; };
@@ -327,7 +339,8 @@ function montarGente() {
     multi = { pessoas, cabelos, malhas, sa, sb, corpos: DADOS.povo.map(k => { const J = DADOS.juntas[ref[k[0]]]; return { uCorpo: [J.pescoco[1] + 0.005, J.seio[1], J.seio[0], J.coxaR[1]], uOlhoM: V.mix(J.olhoR, J.olhoL, 0.5), uOlhoR: [J.olhoR[0], J.olhoR[1], J.olhoR[2], J.raio] }; }) };
   }
   if (praiaCheia?.mov) { gl.deleteVertexArray(praiaCheia.mov.a); gl.deleteBuffer(praiaCheia.mov.b); }
-  const q = povo(praia, DENSIDADES[dens] * POR_NIVEL[nomeNivel] * cortaGente), mv = moveis(praia, q.tendas); praiaCheia = { ...q, trechos: mv.trechos, mov: mv.v.length ? objeto(new Float32Array(mv.v), [3, 3, 4]) : null };
+  const pg = pelaPraia(); gentePor = pg.chave;
+  const q = povo(praia, DENSIDADES[dens] * POR_NIVEL[nomeNivel] * cortaGente * pg.f, 0, pg.semAgua), mv = moveis(praia, q.tendas); praiaCheia = { ...q, trechos: mv.trechos, mov: mv.v.length ? objeto(new Float32Array(mv.v), [3, 3, 4]) : null };
 }
 // a praia esvazia de noite, na chuva e no temporal
 const quantoOcupa = () => clamp((1 - clima.noite) * (1 - 1.05 * suave(0.1, 0.6, clima.v.chuva)) * (1 - 0.45 * suave(0.55, 0.95, clima.v.nuvens)), 0, 1);
@@ -339,7 +352,7 @@ function desenhar(nPart, nFita) {
   const alvoC = V.mais(cam.a, [sai(treme * 6), sai(treme * 6), 0]), fr = V.uni(V.men(alvoC, cam.p)), dir = V.uni(V.cru(fr, [0, 1, 0])), ver = M.olhar(cam.p, alvoC, V.mais([0, 1, 0], V.vez(dir, cam.rola || 0))), pr = M.persp(asp < 0.8 ? Math.min(1.5, cam.fov * 1.25) : cam.fov, asp, 0.12, 9000), VP = M.mul(pr, ver);
   const visto = jogando || auto; corpo = visto ? pose(surf, tempo, mem, mar, clamp(tempo - poseT, 0, 0.1)) : corpo; const dtCorda = clamp(tempo - poseT, 0, 0.1), esq = visto && malha ? ossosDoCorpo(corpo) : null; poseT = tempo; ultimoEsq = esq;
   const ossos = corpo ? { uOA: corpo.A, uOB: corpo.B, uCentro: [...corpo.centro, 1.35], uOlha: corpo.olha, uTopo: corpo.topo, uPix: 2 * Math.tan(cam.fov / 2) / h } : {}, uSurf = [surf.x, surf.y + 0.4, surf.z, visto ? 1 : 0];
-  const c = clima, base = limpa ? COR.limpaRS : COR[praia], sujo = suave(0.2, 1, c.v.chuva), cor = { agua: V.mix(base.agua, COR[praia].agua, sujo), ambar: V.mix(base.ambar, COR[praia].ambar, sujo), turq: base.turq || COR[praia].turq, clara: (base.clara || 0) * (1 - 0.7 * sujo) }, H = mar.cenario.altura_quebra_estimada_m;
+  const c = clima, base = limpa ? COR.limpaRS : COR[praia], sujo = suave(0.2, 1, c.v.chuva), barro = suave(0.05, 0.5, c.v.chuva) * (BARRO[praia] || 0), cor = { agua: V.mix(V.mix(base.agua, COR[praia].agua, sujo), BARRO.agua, barro), ambar: V.mix(V.mix(base.ambar, COR[praia].ambar, sujo), BARRO.ambar, barro), turq: barro ? V.mix(base.turq || COR[praia].turq, BARRO.ambar, barro) : base.turq || COR[praia].turq, clara: (base.clara || 0) * (1 - 0.7 * sujo) * (1 - barro) }, H = mar.cenario.altura_quebra_estimada_m;
   const comum = { uVP: VP, uIVP: M.inv(VP), uCam: cam.p, uT: tempo % 3600, uSol: c.sol, uSolCor: c.solCor, uZenite: c.zenite, uHoriz: c.horiz, uAmb: c.amb, uNeblina: c.neblina, uNuvens: c.v.nuvens, uEscuro: c.v.escuro, uClarao: c.clarao, uChuva: c.v.chuva, uNoite: c.noite, uNebD: c.maresia(H), uVento: V.vez([...c.ventoDir, 0], c.ventoMs).slice(0, 2), uDesl: desl, uEixo: eixo, uCeu: ceu, uRuido: 0, uEsp: 4, uLuaDir: c.lua, uDet: nivel.det, uLeve: nomeNivel === 'baixa' ? 1 : 0, uEspumaCor: base.espuma, uMolhado: c.v.chuva, uAlt: h };
   // forma do mar
   const o1 = new Float32Array(MAX_ONDAS * 4), o2 = new Float32Array(MAX_ONDAS * 4); mar.ondas.forEach((o, i) => { o1.set([o.z, o.H, o.S, o.x0], i * 4); o2.set([o.tq, o.cp, o.cav, o.tb], i * 4); });
@@ -347,7 +360,7 @@ function desenhar(nPart, nFita) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, grade.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, grade.w, 2, gl.RED, gl.FLOAT, grade.d); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texRuido);
   const bc = mar.praia.bancos, cm = mar.comps;
   const fases = cm.map(m => (m[4] - m[3] * (mar.t - tempo % 3600)) % (2 * Math.PI)); // o relogio do mar nao e o do desenho
-  const onda = { uGrade: 1, uForma: 2, uTinta: 3, uNX: nivel.nx, uNZ: nivel.nz, uO1: o1, uO2: o2, uNO: mar.ondas.length, uM1: cm.flatMap(m => m.slice(0, 4)), uM2: fases, uA: mar.praia.A, uSurf, uBate: dBate, uIni: mar.ini, uCurva: (mar.praia.curva || [0, 0, 0, 0]).slice(0, 4), uCurvaL: (mar.praia.curva || [0, 0, 0, 0, 0, 0]).slice(4, 6), uBancos: [...bc[0], ...(bc[1] || [0, 0, 1])] };
+  const onda = { uGrade: 1, uForma: 2, uTinta: 3, uNX: nivel.nx, uNZ: nivel.nz, uO1: o1, uO2: o2, uNO: mar.ondas.length, uM1: cm.flatMap(m => m.slice(0, 4)), uM2: fases, uA: mar.praia.A, uNivel: mar.nivel, uSurf, uBate: dBate, uIni: mar.ini, uCurva: (mar.praia.curva || [0, 0, 0, 0]).slice(0, 4), uCurvaL: (mar.praia.curva || [0, 0, 0, 0, 0, 0]).slice(4, 6), uBancos: [...bc[0], ...(bc[1] || [0, 0, 1])] };
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, grade.f); gl.viewport(0, 0, nivel.nx, nivel.nz); gl.useProgram(P.forma.p); por(gl, P.forma, comum); por(gl, P.forma, onda); gl.bindVertexArray(vazio); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindFramebuffer(gl.FRAMEBUFFER, alvo.fm || alvo.f); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
   const usa = (p, extra) => { gl.useProgram(p.p); por(gl, p, comum); if (extra) por(gl, p, extra); };
@@ -563,7 +576,7 @@ function adaptar(dt) { media = mix(media, dt, 0.05); espera -= dt; if (espera > 
   const [mi, ma] = [0.45, nivel.esc]; if (media > 0.04 && escala <= mi && cortaGente > 0.13 && praiaCheia && DENSIDADES[dens] > 0) { cortaGente /= 2; montarGente(); espera = 6; return; } if (media > 0.034 && escala > mi) { escala = Math.max(mi, escala * 0.86); espera = 1.5; } else if (media < 0.022 && escala < ma) { escala = Math.min(ma, escala * 1.08); espera = 4; } else if (media > 0.05 && nomeNivel !== 'baixa') { usarNivel(nomeNivel === 'alta' ? 'media' : 'baixa'); espera = 3; } }
 
 function passo(dt) { // fisica em passos fixos e curtos
-  tempo += dt; clima.quadro(dt, mar.cenario.vento_ms, mar.cenario.vento_vem_de_graus); mar.vento = Math.round(clima.ventoMs * 2) / 2; 
+  tempo += dt; clima.quadro(dt, mar.cenario.vento_ms, mar.cenario.vento_vem_de_graus); mar.nivel = nivelDoMar(praia, nomeMar, clima.hora); mar.vento = Math.round(clima.ventoMs * 2) / 2; 
   for (const i of [0, 1]) desl[i] = (desl[i] + clima.ventoDir[i] * clima.ventoMs * dt) % 1000; for (const i of [0, 1]) ceu[i] = (ceu[i] + clima.ventoDir[i] * clima.ventoMs * dt * 0.001) % 100; if (clima.ventoMs < 9) eixo = clima.ventoDir; // riscos de espuma so mudam de rumo quando nao aparecem
   if (surf) mar.foco = clamp(surf.x, -70, 70); const n = Math.max(1, Math.ceil(dt / (1 / 90))); entrada = comandos();
   for (let i = 0; i < n; i++) { mar.passo(dt / n); if (jogando || auto) surf.passo(dt / n, entrada); }

@@ -40,13 +40,13 @@ export const formaDaBeira = () => C;
 
 export class Mar {
   constructor(praia, cenario, sorte = Math.random) {
-    this.sorte = sorte; this.t = 0; this.ondas = []; this.vento = 5; this.ventoDir = [0.3, 0.95];
+    this.sorte = sorte; this.t = 0; this.nivel = 0; this.ondas = []; this.vento = 5; this.ventoDir = [0.3, 0.95];
     this.trocar(praia, cenario, true);
   }
 
   trocar(praia, cenario, povoar) {
     this.praia = PRAIAS[praia]; this.id = praia; this.cenario = cenario; C = this.praia.curva || [0, 0, 0, 0, 0, 0];
-    let zm = -600; while (zm < -12 && this.prof(zm) > cenario.altura_quebra_estimada_m * 1.2 / 0.78) zm++;
+    let zm = -600; while (zm < -12 && this.agua(zm) > cenario.altura_quebra_estimada_m * 1.2 / 0.78) zm++;
     this.ini = Math.min(-320, zm - 110); // na ressaca a arrebentacao vai longe, entao a onda nasce mais longe
     if (povoar) {
       this.ondas = []; this.proxima = 0; this.naSerie = 0;
@@ -54,20 +54,22 @@ export class Mar {
     }
   }
 
+  // nivel: mare + sobrelevacao da ressaca (m). A agua sobe por igual; o fundo e a areia ficam onde estao.
+  agua(z) { return this.prof(z) + this.nivel; }
   prof(z) { // z ja descontado de curva(x)
     const d = Math.max(0, -z); let h = this.praia.A * Math.cbrt(d * d);
     for (const [c, a, l] of this.praia.bancos) h -= a * Math.exp(-(((d - c) / l) ** 2));
     return Math.max(h, 0.02);
   }
 
-  vel(z, H) { return Math.max(2, Math.sqrt(G * (this.prof(z) + 0.5 * H))); }
+  vel(z, H) { return Math.max(2, Math.sqrt(G * (this.agua(z) + 0.5 * H))); }
 
   nascer() {
     const s = this.sorte, p = this.praia;
     if (this.naSerie <= 0) this.naSerie = 6 + Math.floor(s() * 6); // series: ondas maiores no meio do grupo
     const fase = this.naSerie-- / 9, grupo = 0.72 + 0.36 * Math.sin(Math.PI * clamp(fase, 0, 1));
     const H = clamp(this.cenario.altura_quebra_estimada_m * grupo * (0.88 + 0.24 * s()), 0.15, 7); // nas baias o mar fica quase liso
-    let zq = -600; while (zq < -12 && this.prof(zq) > H / 0.78) zq += 1;
+    let zq = -600; while (zq < -12 && this.agua(zq) > H / 0.78) zq += 1;
     const o = {
       z: this.ini, H, zq, cq: this.vel(zq, H), S: mix(...p.pico, s()), x0: (this.foco || 0) + (s() - 0.5) * 44,
       cp: mix(...p.corre, s()) * Math.sqrt(clamp(H / 1.7, 0.6, 1.7)), cav: mix(...p.cav, s()) * this.fatorVento(),
@@ -106,7 +108,7 @@ export class Mar {
   }
 
   local(o, x) {
-    const h = this.prof(o.z), b = this.estagio(o, x);
+    const h = this.agua(o.z), b = this.estagio(o, x);
     const env = 0.86 + 0.14 * Math.cos(2 * Math.PI * (x - o.x0) / o.S);
     const cresce = mix(0.5, 1, suave(-26, -1, b)) * suave(this.ini, this.ini + 50, o.z);
     const post = suave(0.9, 2.1, b); // igual ao shader
@@ -131,7 +133,7 @@ export class Mar {
       y += H * (e - 0.13 * arma * Math.exp(-v * v) - ponta * cai * 0.86);
       dz += H * (1.1 * joga * e * e * e + ponta * cai * 0.85 * cav);
     }
-    saida.y = y + this.marola(x, q); saida.dz = dz; return saida;
+    saida.y = y + this.marola(x, q) + this.nivel; saida.dz = dz; return saida;
   }
 
   // Marola do vento: some de componentes; a mesma lista vai para o shader.

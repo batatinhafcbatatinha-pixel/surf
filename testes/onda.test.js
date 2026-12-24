@@ -61,3 +61,18 @@ test('vento do dia segue a frequencia real de cada praia e muda a forma da onda'
   assert.ok(fator('terral') > 1.2 && fator('maral') < 0.8, 'terral cava, maral desmancha');
   assert.equal(ventoDoDia('cidreira', C.cidreira.ressaca, 'ressaca', r), C.cidreira.ressaca, 'a ressaca mantem o vento da frente fria');
 });
+
+test('mare sobe a agua por igual e afasta a arrebentacao so pela profundidade', async () => {
+  const m = new Mar('cidreira', C.cidreira.tipico, () => 0.5); m.ondas = []; const y0 = m.altura(10, -30).y; // sem ondas: a forma delas muda com a profundidade
+  m.nivel = 0.4; assert.ok(Math.abs(m.altura(10, -30).y - y0 - 0.4) < 1e-6, 'a superficie sobe 0,4 m');
+  assert.ok(Math.abs(m.agua(-50) - m.prof(-50) - 0.4) < 1e-9, 'a lamina d agua conta a mare');
+});
+
+test('clima sorteado segue a frequencia real da praia e do mar', async () => {
+  const { Clima, CLIMA_REAL } = await import('../src/clima.js');
+  let s = 9; const c = new Clima(() => (s = (s * 16807) % 2147483647) / 2147483647), n = {};
+  for (let i = 0; i < 5000; i++) { const k = c.sortear('cidreira', 'tipico'); n[k] = (n[k] || 0) + 1; }
+  const soma = CLIMA_REAL.cidreira.geral.reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(n.nublado / 5000 - CLIMA_REAL.cidreira.geral[2] / soma) < 0.03, JSON.stringify(n));
+  assert.ok((n.temporal || 0) / 5000 < 0.03, 'temporal e raro');
+});
