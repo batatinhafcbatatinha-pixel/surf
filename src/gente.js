@@ -60,10 +60,12 @@ function dobra(a, b, l1, l2, para) {
   return [V.mais(V.mais(a, V.vez(u, x)), V.vez(p, h)), V.mais(a, V.vez(u, D))];
 }
 // lado para onde a junta do meio realmente dobrou; a patela e o cotovelo giram para ali (a guia crua, quase paralela ao membro, virava o osso ao contrario)
-function quina(a, j, b, guia) { const u = V.uni(V.men(b, a)), q = V.men(V.men(j, a), V.vez(u, V.esc(V.men(j, a), u))), g = V.men(guia, V.vez(u, V.esc(guia, u))), k = clamp((Math.hypot(...q) - 0.03) / 0.05, 0, 1); /* quase reto, quem decide a torcao e a guia (o quadril/ombro), nao a dobra */ return V.uni(V.mais(V.vez(V.uni(q.some(isNaN) ? g : q), k), V.vez(Math.hypot(...g) > 1e-4 ? V.uni(g) : q, 1 - k))); }
+function quina(a, j, b, guia) { const u = V.uni(V.men(b, a)), q = V.men(V.men(j, a), V.vez(u, V.esc(V.men(j, a), u))), g = V.men(guia, V.vez(u, V.esc(guia, u))), k = Math.hypot(...q) > 0.004 && V.esc(q, g) < 0 ? 1 : clamp((Math.hypot(...q) - 0.03) / 0.05, 0, 1); /* guia do lado oposto ao da dobra real: vale a dobra */ /* quase reto, quem decide a torcao e a guia (o quadril/ombro), nao a dobra */ return V.uni(V.mais(V.vez(V.uni(q.some(isNaN) ? g : q), k), V.vez(Math.hypot(...g) > 1e-4 ? V.uni(g) : q, 1 - k))); }
 // tornozelo: a ponta do pe fica entre ~40 graus para cima (joelho dobrado, como numa passada) e ~55 para baixo e gira no maximo ~50 graus para os lados em relacao ao joelho (com o joelho dobrado a canela tambem gira)
 function tornozelo(fd, cn, pj) { const fr = V.uni(V.men(pj, V.vez(cn, V.esc(pj, cn)))), sd = V.cru(cn, fr), a = V.esc(fd, cn), b = V.esc(fd, fr), c = V.esc(fd, sd), th = clamp(Math.acos(clamp(a, -1, 1)), 0.61, 2.27), ph = clamp(Math.atan2(c, b), -0.87, 0.87);
   return V.uni(V.mais(V.vez(cn, Math.cos(th)), V.vez(V.mais(V.vez(fr, Math.cos(ph)), V.vez(sd, Math.sin(ph))), Math.sin(th)))); }
+// pe: a sola inclina para dentro/fora no maximo ~30 graus em relacao a canela
+function rolar(alto, fd, cn) { const pl = v => V.men(v, V.vez(fd, V.esc(v, fd))), a = pl(alto), n = pl(V.vez(cn, -1)), la = Math.hypot(...a), ln = Math.hypot(...n); if (la < 1e-4 || ln < 0.2) return alto; const au = V.vez(a, 1 / la), nu = V.vez(n, 1 / ln), sd = V.cru(fd, nu), ang = clamp(Math.atan2(V.esc(au, sd), V.esc(au, nu)), -0.52, 0.52); return V.mais(V.vez(nu, Math.cos(ang)), V.vez(sd, Math.sin(ang))); }
 // punho: a mao dobra no maximo ~80 graus em relacao ao antebraco
 function punho(md, ant) { const c = V.esc(md, ant); if (c >= 0.17) return md; const p = V.men(md, V.vez(ant, c)), l = Math.hypot(...p); return l < 1e-4 ? ant : V.uni(V.mais(V.vez(ant, 0.17), V.vez(p, 0.985 / l))); }
 // pescoco: a cabeca gira no maximo ~70 graus para os lados e inclina ~35 para cima e ~50 para baixo em relacao ao peito
@@ -95,7 +97,7 @@ export function esqueleto(J, q, sai = new Float32Array(N_OSSOS * 12), em = 0) {
     poe(15 + i, G[13 + i].map(v => girar(v, ant, clamp(tor, -1.6, 1.6))), J['meio' + l], em1(13 + i, J['meio' + l])); poe(17 + i, maoG, J['pulso' + l], pul);
     const lat = V.uni(V.cru(gira(maoG, r.costas), md)); poe(21 + i, maoG.map(v => girar(v, lat, -(m.fecha || 0))), J['dedo' + l], em1(17 + i, J['dedo' + l]));
     const cx = em1(0, J['coxa' + l]), gq = quadrilGira(p.patela || p.joelho, V.uni(V.men(p.alvo, cx)), g0[2]), [jo, tor2] = dobra(cx, p.alvo, r.l[2], r.l[3], gq), pj = quina(cx, jo, tor2, gq);
-    poe(5 + i, leva(quadro(V.men(jo, cx), pj), r.coxa), J['coxa' + l], cx); poe(7 + i, leva(quadro(V.men(tor2, jo), pj), r.canela), J['joelho' + l], jo); const fd = tornozelo(V.uni(p.dir), V.uni(V.men(tor2, jo)), pj); poe(9 + i, leva(quadro(fd, p.alto), r.pe), J['tornozelo' + l], tor2);
+    poe(5 + i, leva(quadro(V.men(jo, cx), pj), r.coxa), J['coxa' + l], cx); poe(7 + i, leva(quadro(V.men(tor2, jo), pj), r.canela), J['joelho' + l], jo); const cnp = V.uni(V.men(tor2, jo)), fd = tornozelo(V.uni(p.dir), cnp, pj), al = rolar(p.alto, fd, cnp); poe(9 + i, leva(quadro(fd, al), r.pe), J['tornozelo' + l], tor2);
   });
   for (let i = 0; i < N_OSSOS; i++) for (let k = 0; k < 3; k++) { const o = em + i * 12 + k * 4; sai[o] = G[i][0][k]; sai[o + 1] = G[i][1][k]; sai[o + 2] = G[i][2][k]; sai[o + 3] = T[i][k]; }
   return sai;
