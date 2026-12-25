@@ -9,10 +9,22 @@ const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 const sor = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 const ruido = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = suave(0, 1, x - i), v = suave(0, 1, z - j); return mix(mix(sor(i, j), sor(i + 1, j), u), mix(sor(i, j + 1), sor(i + 1, j + 1), u), v); };
 export const dentroIlha = (x, z) => { const a = x - ILHA.x, b = z - ILHA.z; return Math.hypot((a * C + b * S) / ILHA.rx, (-a * S + b * C) / ILHA.rz); };
+// blocos de basalto: celulas de Voronoi tortas; devolve o sorteio da celula, quanto se esta longe da fenda e a inclinacao do bloco
+function bloco(x, z, s, sem) {
+  const u = x / s + (ruido(x * 0.05 + sem, z * 0.05) - 0.5) * 0.9, v = z / s + (ruido(x * 0.05, z * 0.05 + sem) - 0.5) * 0.9, i = Math.floor(u), j = Math.floor(v); let d1 = 9, d2 = 9, id = 0, cx = 0, cz = 0;
+  for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const ci = i + a, cj = j + b, px = ci + 0.15 + 0.7 * sor(ci + sem, cj), pz = cj + 0.15 + 0.7 * sor(ci, cj + sem * 1.7), dd = Math.hypot(px - u, pz - v); if (dd < d1) { d2 = d1; d1 = dd; id = sor(ci * 1.3 + sem, cj * 0.7); cx = u - px; cz = v - pz; } else if (dd < d2) d2 = dd; }
+  return { r: id, borda: d2 - d1, incl: (cx * Math.cos(id * 9) + cz * Math.sin(id * 9)) * (id - 0.3) };
+}
 export function alturaIlha(x, z) {
-  const d = dentroIlha(x, z) + (ruido(x * 0.045, z * 0.045) - 0.5) * 0.55 + (ruido(x * 0.16 + 9, z * 0.16) - 0.5) * 0.18; if (d > 1.5) return -3;
-  const a = x * 0.24 + z * 0.10, b = z * 0.30 - x * 0.07, laje = (sor(Math.floor(a), Math.floor(b)) - 0.4) * 0.9, fenda = Math.abs(ruido(x * 0.09 + 40, z * 0.13) - 0.5) < 0.035 ? 1.3 : 0; // lajes em degraus e canais
-  return -2.6 + 4.0 * suave(1.12, 0.62, d) + laje * suave(1.1, 0.8, d) + (ruido(x * 0.35, z * 0.35) - 0.5) * 0.55 - fenda * 0.45;
+  const d = dentroIlha(x, z) + (ruido(x * 0.045, z * 0.045) - 0.5) * 0.55 + (ruido(x * 0.16 + 9, z * 0.16) - 0.5) * 0.18; if (d > 1.62) return -3;
+  // laje baixa (uns 2 m) feita de blocos de tamanhos alternados, tortos e soltos, com fendas onde a agua entra
+  const G = bloco(x, z, 17, 3), M = bloco(x, z, 6.5, 11), Q = bloco(x, z, 3.2, 23), dentro = suave(1.12, 0.62, d);
+  let h = -2.6 + 3.7 * dentro;
+  h += ((G.r - 0.45) * 1.5 + G.incl * 1.1) * suave(1.2, 0.75, d) - 1.0 * (1 - suave(0, 0.09, G.borda)) * suave(1.25, 0.9, d);
+  h += ((M.r - 0.5) * 0.85 + M.incl * 0.55) * suave(1.3, 0.85, d) - 0.5 * (1 - suave(0, 0.12, M.borda));
+  h += (Q.r - 0.5) * 0.35 - 0.22 * (1 - suave(0, 0.15, Q.borda));
+  if (d > 1.0 && M.r > 0.72) h = Math.max(h, -0.9 + (M.r - 0.72) * 6 * suave(0, 0.3, M.borda) - (d - 1.0) * 3); // pedras soltas saindo da agua na beira
+  return h + (ruido(x * 0.6, z * 0.6) - 0.5) * 0.18;
 }
 // O chao desenhado, o que se pisa e a linha da agua saem da mesma grade: pe e pedra sempre combinam
 const P = 1.5, X0 = ILHA.x - 129, Z0 = ILHA.z - 141, NX = 173, NZ = 189; let grade = null;

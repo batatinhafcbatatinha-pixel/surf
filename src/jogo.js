@@ -579,7 +579,7 @@ function adaptar(dt) { media = mix(media, dt, 0.05); espera -= dt; if (espera > 
 
 function passo(dt) { // fisica em passos fixos e curtos
   tempo += dt; clima.quadro(dt, mar.cenario.vento_ms, mar.cenario.vento_vem_de_graus); mar.nivel = nivelDoMar(praia, nomeMar, clima.hora); mar.vento = Math.round(clima.ventoMs * 2) / 2; 
-  for (const i of [0, 1]) desl[i] = (desl[i] + clima.ventoDir[i] * clima.ventoMs * dt) % 1000; for (const i of [0, 1]) ceu[i] = (ceu[i] + clima.ventoDir[i] * clima.ventoMs * dt * 0.001) % 100; if (clima.ventoMs < 9) eixo = clima.ventoDir; // riscos de espuma so mudam de rumo quando nao aparecem
+  const deriva = 0.9 + 0.06 * clima.ventoMs; for (const i of [0, 1]) desl[i] = (desl[i] + clima.ventoDir[i] * deriva * dt) % 1000; // a marolinha anda a ~1 m/s, nao na velocidade do vento: com 11 m/s de ressaca ela corria a 10 m/s for (const i of [0, 1]) ceu[i] = (ceu[i] + clima.ventoDir[i] * clima.ventoMs * dt * 0.001) % 100; if (clima.ventoMs < 9) eixo = clima.ventoDir; // riscos de espuma so mudam de rumo quando nao aparecem
   if (surf) mar.foco = clamp(surf.x, -70, 70); const n = Math.max(1, Math.ceil(dt / (1 / 90))); entrada = comandos();
   for (let i = 0; i < n; i++) { mar.passo(dt / n); if (jogando || auto) surf.passo(dt / n, entrada); }
   if (jogando) { const l = surf.z - curva(surf.x); for (const o of mar.ondas) { // som de cada onda: a quebra e a chegada na areia

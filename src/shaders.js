@@ -75,7 +75,7 @@ export const FORMA_F = CAB + ONDA + `
 uniform sampler2D uGrade;uniform vec4 uSurf;layout(location=0)out vec4 a;layout(location=1)out vec4 b;
 void main(){ivec2 i=ivec2(gl_FragCoord.xy);float x=texelFetch(uGrade,ivec2(i.x,0),0).r,q=texelFetch(uGrade,ivec2(i.y,1),0).r;
   Pt c=ponto(x,q);float y=c.p.y;
-  y+=c.branco*(texture(uRuido,vec2(x*.09,q*.09-uT*.35)).r-.35)*.75*smoothstep(.0,.6,y+.25)*smoothstep(4.,-3.,q)/(1.+length(c.p-uCam)*.03)*mix(1.,.12,uSurf.w*smoothstep(3.2,.9,length(c.p.xz-uSurf.xz))); // espuma tem volume
+  y+=c.branco*(texture(uRuido,vec2(x*.09,q*.09-uT*.18)).r-.35)*.75*smoothstep(.0,.6,y+.25)*smoothstep(4.,-3.,q)/(1.+length(c.p-uCam)*.03)*mix(1.,.12,uSurf.w*smoothstep(3.2,.9,length(c.p.xz-uSurf.xz))); // espuma tem volume
   float ch2=(texture(uRuido,vec2(x*.043,q*.061)+uT*vec2(.011,-.017)).r-.5)+(texture(uRuido,vec2(x*.11,q*.08)-uT*vec2(.02,.01)).g-.5)*.5;
   y+=ch2*(.05+.16*c.crista)*smoothstep(-.3,.4,y)*smoothstep(3.,9.,length(c.p.xz-uSurf.xz)); // a crista nao e uma regua: ondulacao cruzada mexe a silhueta (longe da prancha, para o contato nao descolar)
   a=vec4(y,c.p.z-q-curva(x),0.,1.);b=vec4(c.espuma,c.crista,c.sombra,c.branco);}`;
@@ -266,11 +266,11 @@ void main(){
   vec3 N=normalize(vN),b=vC.rgb;float t=vC.a*10.;vec3 luzNoite=vec3(0.);
   if(!gl_FrontFacing)N=-N;
   if(t>5.5){float r=texture(uRuido,vP.xz*.021).r,f=texture(uRuido,vP.xz*.083).b,q=texture(uRuido,vP.xz*.31).r,fi=texture(uRuido,vP.xz*1.7+vP.y).b;
-   vec3 Nf=normalize(cross(dFdx(vP),dFdy(vP)));Nf*=sign(Nf.y+1e-4);N=normalize(mix(N,Nf,.55)); // basalto quebra em faces
+   vec3 Nf=normalize(cross(dFdx(vP),dFdy(vP)));Nf*=sign(Nf.y+1e-4);N=normalize(mix(N,Nf,.85)); // basalto quebra em faces
    vec2 a=vec2(1./256.,0.),ga=vec2(texture(uRuido,vP.xz*.31+a).r-q,texture(uRuido,vP.xz*.31+a.yx).r-q)*2.6+vec2(texture(uRuido,vP.xz*1.7+vP.y+a).b-fi,texture(uRuido,vP.xz*1.7+vP.y+a.yx).b-fi)*1.5;N=normalize(N-vec3(ga.x,0.,ga.y));
    float d1=9.,d2=9.,qual=0.;vec2 u=(vP.xz+(vec2(f,q)-.5)*.5)*vec2(.62,.95),g=floor(u);for(int i=-1;i<2;i++)for(int k=-1;k<2;k++){vec2 o=g+vec2(i,k),w=o+vec2(h21(o),h21(o+7.3))-u;float d=dot(w,w);if(d<d1){d2=d1;d1=d;qual=h21(o+3.1);}else d2=min(d2,d);}
     float fd=sqrt(d2)-sqrt(d1),lado=texture(uRuido,vec2(vP.x+vP.z,vP.y*3.)*.09).r; // basalto da Ilha dos Lobos: cinza-chumbo quase preto, blocos e fendas fundas, veios nas paredes
-    b=vec3(.155,.145,.135)*(.55+.35*r+.30*f)*(.80+.40*qual)*mix(.25,1.,smoothstep(.0,.05+.05*q,fd))*(.70+.35*q+.30*fi)*mix(1.,.65+.6*lado,1.-abs(N.y));
+    b=vec3(.115,.108,.100)*(.55+.35*r+.30*f)*(.85+.30*qual)*(.78+.30*q+.25*fi)*mix(1.,.65+.6*lado,1.-abs(N.y))*mix(.62,1.,smoothstep(.0,.6,N.y)); // sem linha pintada: as fendas sao relevo de verdade, a parede em pe fica mais escura
     b=mix(b,vec3(.52,.50,.44)*(.8+.3*fi),smoothstep(.62,.80,r+.25*f)*smoothstep(.55,.9,N.y)*smoothstep(2.,5.,vP.y)*.55); // guano claro so no alto e no plano, onde os lobos deitam
    float w0=uLg[0].z*sin(dot(uLg[0].xy,vP.xz)-uLg[0].w*uT+uLgF.x)+uLg[1].z*sin(dot(uLg[1].xy,vP.xz)-uLg[1].w*uT+uLgF.y),am2=uLg[0].z+uLg[1].z;
    float topo=w0*1.25+.10+(.25+am2)*(f*.9+q*.5-.35),alto_=vP.y-topo,mo=smoothstep(1.25,.15,vP.y-am2*1.1-f*.5); // a agua lambe a pedra e escorre
