@@ -36,9 +36,9 @@ uniform vec4 uO1[${MAX_ONDAS}], uO2[${MAX_ONDAS}]; uniform int uNO; uniform vec4
 uniform float uIni;
 uniform vec4 uCurva;uniform vec2 uCurvaL;
 float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)));}
-struct Pt{vec3 p;float espuma,crista,sombra,branco;};
+struct Pt{vec3 p;float espuma,crista,sombra,branco,lam;};
 Pt ponto(float x,float q){
-  Pt r;float y=0.,dz=0.;r.espuma=0.;r.crista=0.;r.sombra=0.;r.branco=0.;
+  Pt r;float y=0.,dz=0.;r.espuma=0.;r.crista=0.;r.sombra=0.;r.branco=0.;r.lam=0.;
   for(int i=0;i<uNO;i++){
     vec4 o=uO1[i],k2=uO2[i];float d=q-o.x;if(d<-70.||d>45.)continue; // o=(z,H,S,x0) k2=(tq,cp,cav,tb)
     float rr=x-o.w,k=rr-o.z*floor(rr/o.z+.5);
@@ -51,9 +51,11 @@ Pt ponto(float x,float q){
     float wf=mix(mix(2.6*H+5.,.85*H+.12,arma),1.55*H+.40,post),wb=mix(3.4*H+6.,2.3*H+.8,arma),w=d>0.?wf:wb;
     float ch=cosh(clamp(d/w,-12.,12.)),e=1./(ch*ch);
     float joga=smoothstep(-.7,.75,b)*(1.-smoothstep(.95,1.50,b))*cav,cai=smoothstep(.35,.95,b)*(1.-smoothstep(.95,1.50,b)); // o labio so existe enquanto e jogado: quando bate embaixo, desmancha (nao escorrega como almofada por cima da parede)
-    float m=(d-.3*wf)/(.09*wf),ponta=exp(-m*m),v=(d-2.1*wf)/(1.3*wf);
-    y+=H*(e-.13*arma*exp(-v*v)-ponta*cai*.6); // a ponta curva para baixo, sem pingente que desce a onda inteira
-    float e3=e*e*e;dz+=H*(.9*joga*e3*e3+ponta*cai*.45*cav); // so a pontinha de cima e jogada para a frente: o labio e fino, nao a metade de cima da onda inteira
+    float c0=.3*wf,m=(d-c0)/((d<c0?.07:.05)*wf),ponta=exp(-m*m),v=(d-2.1*wf)/(1.3*wf),pico=exp(-abs(d)/(.2*w));
+    float pend=.5*min(1.,.5+.5*cav); // labio curto pende menos: a ponta nao entra na parede
+    y+=H*(e+.1*arma*(1.-post)*(pico-e)-.13*arma*exp(-v*v)-ponta*cai*pend); // pico: a crista faz quina, nao lombada
+    float e3=e*e*e,e6=e3*e3;dz+=H*(.9*joga*(e6+(.5874-e6)*ponta*.25)+ponta*cai*.45*cav); // dentro da ponta as duas peles recebem quase o mesmo arremesso: a lamina afina ate a borda
+    r.lam=max(r.lam,ponta*cai);
     float idade=max(-d,0.)/6.5;
     float rastro=smoothstep(.9,1.3,b-idade/k2.w)*exp(-idade/4.0)*smoothstep(1.4*H+.5,.4*H,d);
     float frente=post*smoothstep(-2.6*H-1.,-.15*H,d)*smoothstep(2.2*H+.5,.7*H,d); // topo arredondado, sem prateleira reta
@@ -74,19 +76,22 @@ void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-
 export const FORMA_F = CAB + ONDA + `
 uniform sampler2D uGrade;uniform vec4 uSurf;layout(location=0)out vec4 a;layout(location=1)out vec4 b;
 void main(){ivec2 i=ivec2(gl_FragCoord.xy);float x=texelFetch(uGrade,ivec2(i.x,0),0).r,q=texelFetch(uGrade,ivec2(i.y,1),0).r;
-  Pt c=ponto(x,q);float y=c.p.y;
-  float rg=(texture(uRuido,vec2(x*.09,q*.09-uT*.18)).r-.5)*.55+(texture(uRuido,vec2(x*.31,q*.27-uT*.45)).b-.5)*.55+(texture(uRuido,vec2(x*.75,q*.65-uT*.75)).r-.5)*.35; // centrado: o relevo da espuma sobe e desce, nao estufa uma camada por cima da agua
+  Pt c=ponto(x,q);float y=c.p.y;float dxg0=max(abs(texelFetch(uGrade,ivec2(i.x+1,0),0).r-texelFetch(uGrade,ivec2(max(i.x-1,0),0),0).r)*.5,.05);
+  float rg=(texture(uRuido,vec2(x*.09,q*.09-uT*.18)).r-.5)*.55+(texture(uRuido,vec2(x*.31,q*.27-uT*.45)).b-.5)*.55+(textureLod(uRuido,vec2(x*.75,q*.65-uT*.75),log2(max(dxg0*128.*.75,1.))).r-.5)*.35; // centrado: o relevo da espuma sobe e desce, nao estufa uma camada por cima da agua
   y+=max(c.branco,c.espuma*.8)*rg*.24*smoothstep(.0,.6,y+.25)*smoothstep(4.,-3.,q)/(1.+length(c.p-uCam)*.03)*mix(1.,.12,uSurf.w*smoothstep(3.2,.9,length(c.p.xz-uSurf.xz))); // espuma tem volume
-  float ch2=(texture(uRuido,vec2(x*.043,q*.061)+uT*vec2(.011,-.017)).r-.5)+(texture(uRuido,vec2(x*.11,q*.08)-uT*vec2(.02,.01)).g-.5)*.5;
+  float ch2=(texture(uRuido,vec2(x*.043,q*.061)+uT*vec2(.011,-.017)).r-.5)+(textureLod(uRuido,vec2(x*.11,q*.08)-uT*vec2(.02,.01),log2(max(dxg0*128.*.11,1.))).r-.5)*.5;
   y+=ch2*(.05+.16*c.crista)*smoothstep(-.3,.4,y)*smoothstep(3.,9.,length(c.p.xz-uSurf.xz)); // a crista nao e uma regua: ondulacao cruzada mexe a silhueta (longe da prancha, para o contato nao descolar)
   float dzv=c.p.z-q-curva(x),lab=smoothstep(.05,.5,dzv)*smoothstep(.2,.8,c.crista+c.espuma*.5)*(1.-c.branco); // so a lamina que ja esta sendo jogada
-  float rec=(texture(uRuido,vec2(x*.16,uT*.03)).r-.5)*.9+(texture(uRuido,vec2(x*.47,q*.05+uT*.11)).g-.5)*.6+(texture(uRuido,vec2(x*1.35,q*.13+uT*.37)).b-.5)*.45; // recortes de varios tamanhos: metros, palmo e dedo
+  float xa=texelFetch(uGrade,ivec2(max(i.x-1,0),0),0).r,xb=texelFetch(uGrade,ivec2(i.x+1,0),0).r,dxg=max(abs(xb-xa)*.5,.05); // passo da malha nesta coluna: recorte menor que ele vira degrau
+  float rec=(textureLod(uRuido,vec2(x/28.,uT*.03),log2(max(dxg*128./28.,1.))).r-.5)*.9
+    +(textureLod(uRuido,vec2(x/9.+.37,q*.05+uT*.11),log2(max(dxg*128./9.,1.))).r-.5)*.6*smoothstep(2.*dxg,4.*dxg,2.25)
+    +(textureLod(uRuido,vec2(x/3.2+.71,q*.13+uT*.37),log2(max(dxg*128./3.2,1.))).r-.5)*.45*smoothstep(2.*dxg,4.*dxg,.8); // recortes de ~7 m, ~2 m e ~0,8 m, cada um so onde a malha aguenta
   dzv+=lab*rec*min(dzv,1.6)*.55;y+=lab*rec*min(dzv,1.6)*.22; // a borda do labio e rasgada, nao uma regua
-  a=vec4(y,dzv,0.,1.);b=vec4(c.espuma,c.crista,c.sombra,c.branco);}`;
+  a=vec4(y,dzv,c.lam,1.);b=vec4(c.espuma,c.crista,c.sombra,c.branco);}`;
 
 export const MAR_V = CAB + `
 uniform sampler2D uGrade,uForma,uTinta; uniform int uNX,uNZ;
-out vec3 vP,vN;out vec2 vQ;out vec4 vE;out float vDz;
+out vec3 vP,vN;out vec2 vQ;out vec4 vE;out float vDz,vLam;
 uniform vec4 uCurva;uniform vec2 uCurvaL;
 float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)));}
 vec2 g;vec3 pt(int i,int j){i=clamp(i,0,uNX-1);j=clamp(j,0,uNZ-1);
@@ -94,7 +99,7 @@ vec2 g;vec3 pt(int i,int j){i=clamp(i,0,uNX-1);j=clamp(j,0,uNZ-1);
 void main(){
   int i=gl_VertexID%uNX,j=gl_VertexID/uNX;
   vec3 tx=pt(i+1,j)-pt(i-1,j),tz=pt(i,j+1)-pt(i,j-1);vN=cross(tz,tx);float l=length(vN);vN=l>1e-5?vN/l:vec3(0.,1.,0.);
-  vP=pt(i,j);vQ=g;vDz=vP.z-g.y-curva(g.x);vE=texelFetch(uTinta,ivec2(i,j),0);gl_Position=uVP*vec4(vP,1.);
+  vP=pt(i,j);vQ=g;vDz=vP.z-g.y-curva(g.x);vLam=texelFetch(uForma,ivec2(i,j),0).b;vE=texelFetch(uTinta,ivec2(i,j),0);gl_Position=uVP*vec4(vP,1.);
 }`;
 
 // ---------- corpo em capsulas: so para a sombra e o reflexo ----------
@@ -108,7 +113,7 @@ float sombraCorpo(vec3 p,vec3 l){vec3 o=p-uCentro.xyz;float b=dot(o,l),e=dot(o,o
 `;
 export const MAR_F = CAB + FUNDO + OSSATURA + `
 uniform float uIni;uniform vec4 uIlha,uIlhaR;uniform sampler2D uIlhaT; // ilha: centro; area do mapa; altura da pedra e distancia ate a linha da agua
-in vec3 vP,vN;in vec2 vQ;in vec4 vE;in float vDz;out vec4 cor;
+in vec3 vP,vN;in vec2 vQ;in vec4 vE;in float vDz,vLam;out vec4 cor;
 uniform vec3 uAgua,uAmbar,uEspumaCor,uTurq;uniform float uClara,uMexe;uniform vec4 uBate[8];uniform vec4 uSurf;uniform float uVf,uDet,uLeve;uniform vec3 uLuaDir;
 vec2 onduleta(vec2 p,float e){ // gradiente da textura de ruido
   float a=1./256.;vec2 u=p*e;float c=texture(uRuido,u).r;
@@ -136,10 +141,11 @@ void main(){
   g.x+=pa2*fd*((texture(uRuido,sv2+vec2(.004,0.)).r-texture(uRuido,sv2).r)*10.+(texture(uRuido,sv2*vec2(2.7,1.8)+vec2(.004,0.)).r-texture(uRuido,sv2*vec2(2.7,1.8)).r)*6.);
   float bate=0.;if(uSurf.w>.5&&length(vP.xz-uSurf.xz)<7.)for(int i=0;i<8;i++){vec4 k=uBate[i];if(k.w<.02)continue;vec2 o=vQ-k.xy;float r=length(o)+1e-3,an=r-.12-1.15*k.z,f=k.w*exp(-k.z*1.7);
     g+=o/r*sin(an*17.)*exp(-an*an*(26./(1.+3.*k.z)))*f*1.5;bate=max(bate,k.w*exp(-k.z*1.25)*smoothstep(.17+.42*k.z,.02,r+(texture(uRuido,vQ*.9+k.xy).b-.5)*.30));}
-  if(uLeve<.5)g+=smoothstep(.55,1.,vE.y)*f2*(onduleta(qr*vec2(1.6,.9)-vec2(0.,uT*.9),2.9)*1.6+onduleta(qr.yx*2.3+uT*.7,5.3)*1.1); // a ponta do labio e agua se rasgando, nao gelatina lisa
+  float lam=smoothstep(.15,.95,vLam),cort=max(lam,smoothstep(.1,.8,vDz)*.6); // lam: 1 bem na ponta do labio, que e a parte mais fina
+  if(uLeve<.5&&cort>.01)g+=cort*f1*(onduleta(vec2(qr.x,vDz*1.4-uT*1.1),.11)*1.3+onduleta(vec2(qr.x*1.3,vDz*2.-uT*1.7),.37)*.9)+lam*f2*(onduleta(qr*vec2(1.6,.9)-vec2(0.,uT*.9),2.9)*1.6+onduleta(qr.yx*2.3+uT*.7,5.3)*1.1); // relevo de palmo a metros na cortina, e de dedo na ponta
   vec3 tx0=abs(N.x)<.9?vec3(1.,0.,0.):vec3(0.,0.,1.),T=normalize(tx0-N*dot(tx0,N)),B=cross(T,N); // base tangente: na parede e embaixo da dobra a marola tambem mexe a normal (antes sumia e a dobra ficava lisa)
   N=normalize(N+(-g.x*T-g.y*B)*(1.-.10*vE.y));
-  float fino=smoothstep(.45,1.,vE.y);
+  float fino=max(smoothstep(.6,1.,vE.y)*.35,lam); // a translucidez fica na ponta fina, nao no topo inteiro da crista
   float nv=clamp(dot(N,V),0.,1.),F=.02+.98*pow(1.-nv,5.);F*=mix(1.,.82,clamp(uVf/12.,0.,1.));F=min(1.,F*(1.+.45*vE.y)*(1.-.45*fino)); // a lamina que cai e agua mexida: espelho fosco, nao cromo
   vec3 R=reflect(-V,N);float baixo=smoothstep(.25,-.35,R.y);R.y=abs(R.y);
   vec3 refl=ceuBase(normalize(R));float estR=texture(uRuido,vec2(qr.x*.22,vP.y*.09+qr.y*.04)).r;
@@ -167,7 +173,7 @@ void main(){
   float est=texture(uRuido,vec2(qr.x*.26,vP.y*.07+qr.y*.02)).r,est2=texture(uRuido,vec2(qr.x*.85,vP.y*.28+qr.y*.09-uT*.12)).b,estF=est*.6+est2*.4; // estrias finas da agua subindo a parede
   // so a ponta fina da crista deixa a luz passar, e so contra o sol; o resto da parede e agua escura que reflete o ceu
   float tr=pow(clamp(dot(-V,normalize(uSol+N*.55)),0.,1.),3.); // luz que atravessa depende da marola da superficie: a crista ganha textura, nao fica uma placa
-  float bordaRas=smoothstep(.65,.99,vE.y)*smoothstep(.65,-.15,N.y);vec3 corFina=mix(ceuBase(normalize(-V+N*.25)),uAmbar*(uAmb*1.1+uSolCor*.9),.45+.30*turvo); // a ponta fina deixa passar o ceu de tras, tingido pelo mar
+  float bordaRas=lam*smoothstep(.65,-.15,N.y);vec3 corFina=mix(ceuBase(normalize(-V+N*.25)),uAmbar*(uAmb*1.1+uSolCor*.9),.45+.30*turvo); // a ponta fina deixa passar o ceu de tras, tingido pelo mar
   c+=uAmbar*fino*fino*(.15+1.2*estF*estF)*(uSolCor*(.04+1.4*tr)*step(-.08,uSol.y)+uAmb*.12)*.7;c*=1.-.10*vE.y*smoothstep(.62,.35,estF);c+=ag*vec3(.85,1.05,1.)*uAmb*fino*(.5+.9*est)*.6; // agua fina: a luz do ceu atravessa
   c=mix(c,corFina,bordaRas*(.10+.30*pow(1.-nv,1.8))*(.35+.65*estF));
   c=mix(c,refl,clamp(F*(1.-.38*turvo),0.,1.));
@@ -200,6 +206,9 @@ void main(){
   esp=max(esp,smoothstep(.93,1.,vE.y)*smoothstep(.55,.85,bo*.7+est*.5)*.6); // so a beirada do labio se desfaz em fiapos
   esp*=mix(1.,.15+.85*smoothstep(-.35,.55,N.y),(1.-vE.w)*smoothstep(.2,.7,vE.y)); // a cortina que cai e agua, nao massa branca: so a espuma ja assentada fica por cima
   esp*=1.-.55*smoothstep(.05,.45,max(vE.x,vE.w))*(1.-smoothstep(.20,.50,rasga)); // os buracos por ultimo: antes o max() acima ja enchia a quebra e eles nunca apareciam
+  float rasg=0.;if(lam>.01){vec2 ul=vec2(vQ.x,vDz*1.3-uT*2.2); // a ponta se rasga em dedos alongados no sentido da queda
+    float fr=texture(uRuido,ul*vec2(.09,.035)).r*.5+texture(uRuido,ul*vec2(.3,.12)+.31).r*.3+(uLeve>.5?.1:texture(uRuido,ul*vec2(1.,.4)+.67).r*.2);
+    rasg=smoothstep(.62,.80,fr+lam*lam*.55-.25)*lam;esp=max(esp,rasg);}
   // beira: lamina fina e linha de espuma na areia
   float pf=prof(vQ.y)+vP.y;
   float rb=texture(uRuido,vQ*vec2(.045,.11)+vec2(0.,uT*.025)).g; // a linha d'agua nao e reta: renda de espuma que vai e volta
@@ -211,6 +220,7 @@ void main(){
   vec3 ec=uEspumaCor*(ambE*(.84+.32*ne.y)+uSolCor*(max(dot(ne,uSol),0.)*.72+.09)+uNoite*(1.-uNuvens*.6)*vec3(.045,.055,.075))*(1.-.28*vE.z)*mix(.76+.30*bo,.64+.12*r3.r+.26*r4.b+.18*e1.g,vE.w)*(.78+.22*smoothstep(-.2,.6,ne.y+dot(ne,uSol)*.5)); // espuma que nao pega sol fica cinza: tem volume
   ec*=vec3(1.03,1.,.95)*(uLeve>.5?.84+.14*bo-.08*(1.-mancha):.76+.30*bo-.12*(1.-mancha)); // bolhas e buracos: espuma com relevo, nao chantili liso
   if(uLeve<.5)ec+=uSolCor*pow(max(dot(ne,Hs),0.),60.)*.35*vE.w; // bolha molhada brilha
+  ec+=uSolCor*rasg*(.12+1.3*pow(max(dot(-V,uSol),0.),5.))*step(-.05,uSol.y); // borrifo da ponta acende contra o sol
   c*=1.-.18*smoothstep(.02,.3,esp)*(1.-smoothstep(.3,.8,esp)); // sombra de contato na borda da espuma
   c=mix(c,ec,clamp(esp,0.,1.)*mix(.6,.92,smoothstep(.3,.9,esp)));
   // sombra do surfista: o proprio corpo tapa o sol
@@ -390,7 +400,7 @@ export const PART_F = CAB + `
 in float vA;in vec3 vP;in float vS,vG;out vec4 cor;uniform vec3 uEspumaCor;
 void main(){vec2 p=gl_PointCoord*2.-1.;float r=length(p);
   float n=texture(uRuido,gl_PointCoord*.22+vS).r;float n1=texture(uRuido,gl_PointCoord*.6+vS*3.).b,a=vA*mix(smoothstep(1.,.15,r+(n-.5)*.8+(n1-.5)*.7)*(1.-smoothstep(.62,1.,r)),1.-smoothstep(.45,1.,r),vG);if(a<.01)discard;
-  vec3 c=uEspumaCor*(mix(vec3(dot(uAmb,vec3(.3,.5,.2))),uAmb,.5)+uSolCor*(.62*(.6+.4*n)+.5*pow(max(dot(normalize(vP-uCam),uSol),0.),8.)));c+=uSolCor*vG*(2.2*pow(max(dot(normalize(vP-uCam),uSol),0.),10.)+.35)*(1.-smoothstep(.0,.7,r)); // gota contra o sol acende como faisca
+  vec3 c=uEspumaCor*(mix(vec3(dot(uAmb,vec3(.3,.5,.2))),uAmb,.5)+uSolCor*(.62*(.6+.4*n)+.5*pow(max(dot(normalize(vP-uCam),uSol),0.),8.)));float cs=max(dot(normalize(vP-uCam),uSol),0.),pisca=step(.8,fract(vS*53.17+uT*(2.+3.*vS)));c+=uSolCor*vG*step(-.05,uSol.y)*(.45+3.*pow(cs,6.)+2.2*pisca*(.3+.7*cs))*(1.-smoothstep(.0,.75,r)); // gota contra o sol acende, e algumas piscam como faisca
   cor=vec4(tom(nevoa(c,vP)),a);}`;
 
 export const CHUVA_V = CAB + `

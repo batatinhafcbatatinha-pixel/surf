@@ -128,10 +128,10 @@ export class Mar {
       const w = d > 0 ? wf : wb, ch = Math.cosh(clamp(d / w, -12, 12)), e = 1 / (ch * ch);
       const cav = o.cav * (1 + 0.22 * Math.sin(x * 0.47 + o.S * 5) + 0.10 * Math.sin(x * 1.7 + o.S * 2));
       const joga = suave(-0.7, 0.75, b) * (1 - suave(0.95, 1.50, b)) * cav, cai = suave(0.35, 0.95, b) * (1 - suave(0.95, 1.50, b));
-      const m = (d - 0.3 * wf) / (.09 * wf), ponta = Math.exp(-m * m); // igual ao GLSL: lamina fina
-      const v = (d - 2.1 * wf) / (1.3 * wf);
-      y += H * (e - 0.13 * arma * Math.exp(-v * v) - ponta * cai * .6);
-      const e3 = e * e * e; dz += H * (0.9 * joga * e3 * e3 + ponta * cai * .45 * cav);
+      const c0 = 0.3 * wf, m = (d - c0) / ((d < c0 ? 0.07 : 0.05) * wf), ponta = Math.exp(-m * m), pico = Math.exp(-Math.abs(d) / (0.2 * w)); // igual ao GLSL
+      const v = (d - 2.1 * wf) / (1.3 * wf), pend = 0.5 * Math.min(1, 0.5 + 0.5 * cav);
+      y += H * (e + 0.1 * arma * (1 - post) * (pico - e) - 0.13 * arma * Math.exp(-v * v) - ponta * cai * pend);
+      const e3 = e * e * e, e6 = e3 * e3; dz += H * (0.9 * joga * (e6 + (0.5874 - e6) * ponta * 0.25) + ponta * cai * 0.45 * cav);
     }
     saida.y = y + this.marola(x, q) + this.nivel; saida.dz = dz; return saida;
   }
