@@ -123,7 +123,7 @@ export class Prancha {
       this.mover(dt, ax, az); this.cerca(); this.assentar(dt, true, 0.75 * this.fundo);
       // a onda pegou a prancha: levanta
       const paraPraia = fz > 0.3, miuda = s.H < 0.5, desce = s.onda && s.d > 0 && s.b > (miuda ? -10 : -9) && (miuda ? s.nz > 0.025 : s.b < 1.05 ? s.nz > 0.14 : s.nz > 0.10); // onda miuda (Garopaba, Camboriu): face quase plana, quem rema forte pega // na espuma tambem da para levantar
-      if (rema > 0.2 && paraPraia && desce && this.z - curva(this.x) < (miuda ? -4 : -10.5) && this.fundo < 0.3 && this.vz > s.onda.c * (miuda ? 0.6 : s.b < 1.05 ? 0.52 : 0.42) && s.H > 0.12) { this.vz = Math.max(this.vz, s.onda.c * 0.98); this.comecar(); }
+      if (rema > 0.2 && paraPraia && desce && this.z - curva(this.x) < (miuda ? -4 : -10.5) && this.fundo < 0.3 && this.vz > s.onda.c * (miuda ? 0.6 : s.b < 1.05 ? 0.52 : 0.42) && s.H > (miuda ? 0.24 : 0.32) && s.y > -0.06) { this.vz = Math.max(this.vz, s.onda.c * 0.98); this.comecar(); }
       const zr = this.z - curva(this.x); if (zr > -9) this.precisaVoltar = true;
       if ((zr > -11 || this.z < -1000) && s.y - this.chao(this.x, this.z) < (this.z < -1000 ? 0.6 : 0.4)) { this.modo = 'andando'; this.tempo = 0; }
       return;
@@ -186,14 +186,14 @@ export class Prancha {
     // a secao fechou: sem parede; quem decide deitar e quem joga (o piloto deita depois de 4 s)
     this.fechada = s.b > 1.15 || !s.onda ? (this.fechada || 0) + dt : 0;
     if (ent.deita && v.tempo > 0.5) { this.fim(this.fechada > 1 ? 'fechou' : 'saiu'); this.fechada = 0; this.modo = 'remando'; this.tempo = 0; this.precisaVoltar = true; return; }
-    if (this.fechada < 1) v.pontos += dt * (6 + this.veloc); // na espuma da para seguir ate a areia, mas nao soma
-    if (this.fechada > 8) { this.fim('fechou'); this.fechada = 0; this.modo = 'remando'; this.tempo = 0; this.precisaVoltar = true; return; } // muito tempo so na espuma: a onda acabou
-    const zl = this.z - curva(this.x);
-    if (zl > (v.altura < 0.5 ? -2.5 : -9)) { this.fim('praia'); this.precisaVoltar = true; this.modo = 'andando'; this.tempo = 0; }
-    else if (!o || !m.ondas.includes(o)) { this.fim('saiu'); this.modo = 'remando'; this.tempo = 0; }
-    else if (zl < o.z - 2.6 * s.H - 1.5 || zl > o.z + 24) { this.fim('saiu'); this.modo = 'remando'; this.tempo = 0; } // a onda passou: acabou
-    else { const perde = vh < 1.3 && v.tempo > 1.5; this.perdendo = perde ? (this.perdendo || 0) + dt : 0; // parado na parede: meio segundo para reagir
-      if (this.perdendo > 0.9) { this.perdendo = 0; this.fim('saiu'); this.modo = 'remando'; this.tempo = 0; } }
+    const zl = this.z - curva(this.x), viva = o && m.ondas.includes(o);
+    // onda que passou, sumiu ou virou so espuma nao deita ninguem: o surfista segue em pe no embalo ate a prancha parar, cair ou chegar na areia
+    const semOnda = !viva || zl < o.z - 2.6 * m.local(o, this.x).H - 1.5 || zl > o.z + 24;
+    if (this.fechada < 1 && !semOnda) v.pontos += dt * (6 + this.veloc); // na espuma da para seguir ate a areia, mas nao soma
+    const sobra = m.agua(zl) + Math.max(s.y, 0); // a quilha bate na areia: so ai acaba na beira
+    if (zl > -1.5 || sobra < 0.3) { this.fim('praia'); this.precisaVoltar = true; this.modo = 'andando'; this.tempo = 0; }
+    else { const parado = vh < (semOnda ? 1.1 : 0.7) && v.tempo > 1.5; this.perdendo = parado ? (this.perdendo || 0) + dt : 0; // so a prancha parada de verdade afunda e o surfista deita
+      if (this.perdendo > (semOnda ? 0.8 : 2.5)) { this.perdendo = 0; this.fim(this.fechada > 1 ? 'fechou' : 'saiu'); this.fechada = 0; this.modo = 'remando'; this.tempo = 0; } }
   }
 
   voo(dt, ent, s) {

@@ -114,7 +114,7 @@ let alvoVelho = null, corpo = null, poseT = 0;
 // ---------- estado ----------
 const som = new Som(), clima = new Clima();
 let velNado = 1.4; { let v = url.get('nado'); try { v ||= localStorage.getItem('nado'); } catch { } if (['0.75', '1', '1.4', '2', '3'].includes(String(+v))) velNado = +v; }
-let praia = 'torres', nomeMar = 'tipico', limpa = false, mar, surf, mem = {}, jogando = false, pausado = false, tempo = 0, camModo = url.has('piloto') ? 2 : 0, fitaP = [], parts = [], entrada = { vira: 0, frente: 0, pulo: false }, avisoT = 0, dicaT = 0, fimT = 0, gotas = 0, auto = url.has('piloto');
+let deitaAntes = false; let praia = 'torres', nomeMar = 'tipico', limpa = false, mar, surf, mem = {}, jogando = false, pausado = false, tempo = 0, camModo = url.has('piloto') ? 2 : 0, fitaP = [], parts = [], entrada = { vira: 0, frente: 0, pulo: false }, avisoT = 0, dicaT = 0, fimT = 0, gotas = 0, auto = url.has('piloto');
 const cam = { p: [8, 3, -90], a: [0, 1, -120], fov: 1.1, borra: 0 };
 
 let desl = [0, 0], ceu = [0, 0], eixo = [0, 1];
@@ -467,8 +467,10 @@ const alav = $('alavanca'), pino = alav.firstElementChild;
 alav.addEventListener('pointerdown', e => { alav.setPointerCapture(e.pointerId); mexe(e); }); alav.addEventListener('pointermove', e => { if (dedo) mexe(e); });
 function mexe(e) { const r = alav.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1, l = Math.max(1, Math.hypot(x, y)); dedo = [x / l, y / l]; pino.style.transform = `translate(${dedo[0] * r.width * 0.3}px,${dedo[1] * r.width * 0.3}px)`; }
 for (const k of ['pointerup', 'pointercancel']) alav.addEventListener(k, () => { dedo = null; pino.style.transform = ''; });
-$('saltar').addEventListener('pointerdown', () => dedoPulo = true); for (const k of ['pointerup', 'pointercancel']) $('saltar').addEventListener(k, () => dedoPulo = false);
-$('deitar').addEventListener('pointerdown', () => dedoDeita = true); for (const k of ['pointerup', 'pointercancel']) $('deitar').addEventListener(k, () => dedoDeita = false);
+// o dedo que sai do botao sem soltar em cima deixava o botao 'apertado' para sempre (e o surfista deitava sozinho em toda onda): captura o dedo e solta em qualquer saida
+function botaoDedo(id, liga) { const b = $(id); b.addEventListener('pointerdown', e => { try { b.setPointerCapture(e.pointerId); } catch {} liga(true); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(k, () => liga(false)); }
+botaoDedo('saltar', v => dedoPulo = v); botaoDedo('deitar', v => dedoDeita = v);
+addEventListener('blur', () => { dedoPulo = dedoDeita = false; dedo = null; pino.style.transform = ''; }); document.addEventListener('visibilitychange', () => { if (document.hidden) { dedoPulo = dedoDeita = false; dedo = null; } });
 $('camera').onclick = () => trocarCamera((camModo + 1) % 6); // um botao so: atras, livre, da onda, da areia, de frente
 $('pPico').onclick = () => { pausar(false); irAoPico(); }; $('pAreia').onclick = () => { pausar(false); if (jogando) ir('areia'); }; $('pIlha').onclick = () => { pausar(false); if (jogando && praia === 'torres') ir('ilha'); };
 function ir(onde) { visita = onde; surf.fim('saiu'); surf.ultima = null; reposicionar(); }
@@ -480,7 +482,7 @@ function comandos() {
   const g = navigator.getGamepads?.()[0]; if (g) { if (Math.abs(g.axes[0]) > 0.18) x = g.axes[0]; if (Math.abs(g.axes[1]) > 0.25) y = -g.axes[1]; if (g.buttons[0]?.pressed) pulo = true; }
   if (dedo) { x = Math.abs(dedo[0]) > 0.15 ? dedo[0] : 0; y = Math.abs(dedo[1]) > 0.3 ? -dedo[1] : 0; }
   const corre = !!t('ShiftLeft', 'ShiftRight') || (dedo ? Math.hypot(dedo[0], dedo[1]) > 0.92 : false) || !!g?.buttons[5]?.pressed;
-  const deita = !!t('KeyQ') || dedoDeita || !!g?.buttons[1]?.pressed; if (g && camModo === 1 && Math.hypot(g.axes[2] || 0, g.axes[3] || 0) > 0.18) girar(g.axes[2] * 0.045, g.axes[3] * 0.03);
+  const segura = !!t('KeyQ') || dedoDeita || !!g?.buttons[1]?.pressed, deita = segura && !deitaAntes; deitaAntes = segura; // so o aperto novo deita: botao preso nao derruba a proxima onda if (g && camModo === 1 && Math.hypot(g.axes[2] || 0, g.axes[3] || 0) > 0.18) girar(g.axes[2] * 0.045, g.axes[3] * 0.03);
   if (g) { const c = !!g.buttons[3]?.pressed; if (c && !botaoCam) trocarCamera(camModo === 0 ? 1 : 0); botaoCam = c; }
   if (surf.modo === 'surfando' || surf.modo === 'ar') return { vira: x, frente: y, pulo, deita };
   // a pe, com a camera atras: A e D viram o corpo devagar, W anda, S da passos para tras
