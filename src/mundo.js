@@ -1,5 +1,6 @@
 // Cenario das praias, montado a partir dos videos de drone. x: norte negativo, sul positivo; z: terra positiva.
 import { malhaIlha } from './ilha.js';
+import { C3, posto } from './coisas3d.js';
 import { construcoes } from './praia.js';
 import { curva, suave, mix } from './onda.js';
 import { LUGAR, morro, dadosDe } from './lugares.js';
@@ -10,6 +11,7 @@ const uni = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 
 export class Malha {
   constructor(leve) { this.v = []; this.leve = leve; }
+  junta(a) { for (let i = 0; i < a.length; i++) this.v.push(a[i]); } // malha pronta (muitos numeros: sem espalhar na chamada)
   tri(a, b, c, cor, m = 0) {
     let x = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), y = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), z = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     const l = Math.sqrt(x * x + y * y + z * z) || 1, v = this.v; x /= l; y /= l; z /= l;
@@ -154,7 +156,7 @@ export function moveis(praia, tendas) {
     if (b.so === 'rede') pano.rede(b.x, y, z, 9);
     else if (b.so === 'bocha') for (const [x, l, c] of b.bolas) { const [a, h, w] = chao(x, l); m.bola(a, h, w, c ? 0.055 : 0.03, c || [0.85, 0.84, 0.8]); }
     else if (b.tenda) pano.tenda(b.x, y, z, b.cor, b.giro); else if (b.iglu) pano.iglu(b.x, y, z, b.cor, b.giro); else pano.sol(b.x, y, z, b.cor, b.cor2, b.pano, b.tam, b.inc, b.az);
-    for (const [x, l, t, c] of b.mais || []) { const [a, h, w] = chao(x, l); if (t === 'fut') m.bola(a, h, w, 0.11, [0.85, 0.85, 0.82], [0.05, 0.05, 0.06]); else if (t === 'volei') m.bola(a, h, w, 0.105, [0.85, 0.80, 0.30], [0.10, 0.25, 0.60]); else if (t === 'boia') m.anel(a, h, w, 0.28, 0.08, c); else if (t === 'balde') m.cilindro(a, h, w, 0.08, 0.1, 0.16, c, 0, 6); else m.deitada(a, h, w, c[3], t === 'body' ? 1.0 : 2.0, t === 'body' ? 0.5 : 0.52, c); }
+    for (const [x, l, t, c] of b.mais || []) { const [a, h, w] = chao(x, l); if (t === 'fut') C3.bola_futebol ? m.junta(posto(C3.bola_futebol, a, h, w, x * 7)) : m.bola(a, h, w, 0.11, [0.85, 0.85, 0.82], [0.05, 0.05, 0.06]); else if (t === 'volei') C3.bola_volei ? m.junta(posto(C3.bola_volei, a, h, w, x * 7)) : m.bola(a, h, w, 0.105, [0.85, 0.80, 0.30], [0.10, 0.25, 0.60]); else if (t === 'prancha' && C3.prancha_areia) m.junta(posto(C3.prancha_areia, a, h, w, c[3])); else if (t === 'boia') m.anel(a, h, w, 0.28, 0.08, c); else if (t === 'balde') m.cilindro(a, h, w, 0.08, 0.1, 0.16, c, 0, 6); else m.deitada(a, h, w, c[3], t === 'body' ? 1.0 : 2.0, t === 'body' ? 0.5 : 0.52, c); }
     for (const [x, l, g, c] of b.cad) m.cadeira(x, solo(x, l + curva(x)), l + curva(x), g, c);
     for (const [x, l, c] of b.toa) { const tz = l + curva(x); m.caixa(x, solo(x, tz) + 0.005, tz, 0.95, 0.03, 1.95, c, 0, 0); m.caixa(x, solo(x, tz) + 0.012, tz, 0.95, 0.03, 0.16, [0.7, 0.68, 0.62]); m.caixa(x, solo(x, tz) + 0.012, tz + 0.7, 0.95, 0.03, 0.10, [0.7, 0.68, 0.62]); }
     if (!b.so) m.caixa(b.x - 0.5, y, z + 0.4, 0.42, 0.34, 0.30, b.ordem * 50 % 1 < 0.5 ? [0.04, 0.16, 0.42] : [0.5, 0.04, 0.03], 0, 0.4); if (!b.so) m.caixa(b.x - 0.5, y + 0.34, z + 0.4, 0.45, 0.05, 0.33, [0.72, 0.71, 0.67], 0, 0.4);

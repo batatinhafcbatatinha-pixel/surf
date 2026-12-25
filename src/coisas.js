@@ -1,6 +1,7 @@
 // O que anda junto com a gente da praia: carga dos ambulantes, bolas dos jogos, raquete de frescobol, boias e pranchinhas.
 // Cada malha fica no referencial da pessoa: pes na origem, z para a frente, x negativo do lado da mao 0.
 import { Malha } from './mundo.js';
+import { C3 } from './coisas3d.js';
 
 const toldo = (m, x, y, z, r, a, b) => { for (let i = 0; i < 8; i++) { const p = k => [x + Math.cos(k / 8 * 6.2832) * r, y, z + Math.sin(k / 8 * 6.2832) * r]; m.tri(p(i), [x, y + 0.22, z], p(i + 1), i % 2 ? a : b); m.tri(p(i + 1), [x, y + 0.22, z], p(i), i % 2 ? a : b); } };
 const carrinho = (m, corpo, faixa, a, b) => {
@@ -22,8 +23,8 @@ export function malhasCoisas() {
     [[0.75, 0.10, 0.35], [0.05, 0.45, 0.60], [0.85, 0.55, 0.05], [0.10, 0.50, 0.20]].forEach((c, i) => m.caixa(x - 0.28 - (i >> 1) * 0.36, 1.1, z + (i % 2 ? 0.03 : -0.03), 0.34, 1.22, 0.012, c));
     for (let i = 0; i < 4; i++) { m.cilindro(x, 2.70 + i * 0.07, z, 0.29, 0.29, 0.012, palha, 0, 10); m.cilindro(x, 2.71 + i * 0.07, z, 0.13, 0.12, 0.08, palha, 0, 8); } });
   nova('raquete', m => { const c = [0.55, 0.35, 0.18], n = 10, p = (i, k) => [Math.cos(i / n * 6.2832) * 0.14 * k, 0.16 + Math.sin(i / n * 6.2832) * 0.16 * k, 0.05]; for (let i = 0; i < n; i++) { m.tri([0, 0.16, 0.05], p(i, 1), p(i + 1, 1), c); m.tri([0, 0.16, 0.05], p(i + 1, 1), p(i, 1), c); } m.caixa(0, -0.04, 0.05, 0.03, 0.06, 0.025, c); });
-  nova('bolaV', m => m.bola(0, 0, 0, 0.105, [0.85, 0.80, 0.30], [0.10, 0.25, 0.60]));
-  nova('bolaF', m => m.bola(0, 0, 0, 0.11, [0.85, 0.85, 0.82], [0.05, 0.05, 0.06]));
+  nova('bolaV', m => C3.bola_volei ? m.junta(C3.bola_volei) : m.bola(0, 0, 0, 0.105, [0.85, 0.80, 0.30], [0.10, 0.25, 0.60]));
+  nova('bolaF', m => C3.bola_futebol ? m.junta(C3.bola_futebol) : m.bola(0, 0, 0, 0.11, [0.85, 0.85, 0.82], [0.05, 0.05, 0.06]));
   nova('bolinha', m => m.bola(0, 0, 0, 0.04, [0.80, 0.70, 0.06]));
   [[0.80, 0.30, 0.02], [0.80, 0.18, 0.40], [0.80, 0.66, 0.05], [0.05, 0.35, 0.70]].forEach((c, i) => nova('boia' + i, m => m.anel(0, 0, 0, 0.30, 0.09, c)));
   [[0.05, 0.30, 0.65], [0.75, 0.15, 0.20], [0.85, 0.70, 0.05]].forEach((c, i) => nova('body' + i, m => { const q = new Malha(); q.deitada(0, -0.035, 0.35, 0, 1.0, 0.5, c); m.v.push(...q.v); }));

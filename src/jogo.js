@@ -6,6 +6,7 @@ import { ILHA, bando, chaoIlha, lugar, malhaLobo, mapaIlha, margemIlha } from '.
 import { DENSIDADES, atlas, povo, mover } from './multidao.js';
 import { Som } from './som.js';
 import { malhasCoisas } from './coisas.js';
+import { carregarCoisas3d } from './coisas3d.js';
 import { LUGAR, ORDEM, carregarLugares } from './lugares.js';
 import { M, V, programa, por, ruido, rendaEspuma } from './gl.js';
 import * as S from './shaders.js';
@@ -14,7 +15,7 @@ import { DADOS, PESSOAS, PERTO, PELE_DE, carregarCorpo, carregarPessoas, carrega
 
 const $ = id => document.getElementById(id), url = new URLSearchParams(location.search);
 let feitos = 0; const conta = pr => pr.then(r => { feitos++; const e = document.getElementById('entrar'); if (e?.disabled) e.textContent = `Preparando o mar ${feitos} de 5`; return r; });
-const [CENARIOS] = await Promise.all([fetch('dados/cenarios.json').then(r => r.json()), carregarLugares(), carregarCorpo(), carregarPessoas(), carregarPerto()].map(conta));
+const [CENARIOS] = await Promise.all([fetch('dados/cenarios.json').then(r => r.json()), carregarLugares(), carregarCorpo(), carregarPessoas(), carregarPerto(), carregarCoisas3d()].map(conta));
 $('entrar').textContent = 'Montando a praia';
 const tela = $('tela'), gl = tela.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
 const falha = t => { $('erro').hidden = false; $('erro').textContent = t; throw new Error(t); };

@@ -1,9 +1,11 @@
 // Pose do surfista: para onde vao tronco, cabeca, maos e pes. O corpo em malha (gente.js) alcanca esses alvos.
 import { V, M } from './gl.js';
 import { mix, clamp, suave } from './onda.js';
+import { C3 } from './coisas3d.js';
 
 export const OSSOS = 18; // 17 do corpo + a prancha, que so entra na sombra
 export function malhaPrancha() { // z para o bico; 1,85 m
+  if (C3.prancha_short) return C3.prancha_short; // a do Blender, com o mesmo tamanho e a mesma altura do deck
   const v = [], n = 22, L = 1.85, sec = i => { const t = i / n, z = (t - 0.5) * L, w = 0.245 * Math.pow(Math.sin(Math.PI * clamp(0.13 + t * 0.87, 0, 1)), 0.62) * (t > 0.97 ? 0.35 : 1), rock = 0.13 * Math.pow(Math.max(0, t - 0.5) * 2, 2.4) + 0.045 * Math.pow(Math.max(0, 0.5 - t) * 2, 2); return { z, w, y: rock, e: 0.030 * Math.sin(Math.PI * clamp(t, 0.06, 0.95)) }; };
   const cor = t => t < 0.24 ? [0.50, 0.045, 0.03] : [0.80, 0.77, 0.68];
   const q = (a, b, c, d, C) => { const m = V.uni(V.cru(V.men(b, a), V.men(c, a))); for (const p of [a, b, c, a, c, d]) v.push(...p, ...m, ...C, 0); };
