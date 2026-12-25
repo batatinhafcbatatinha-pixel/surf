@@ -105,7 +105,7 @@ float sombraCorpo(vec3 p,vec3 l){vec3 o=p-uCentro.xyz;float b=dot(o,l),e=dot(o,o
 export const MAR_F = CAB + FUNDO + OSSATURA + `
 uniform float uIni;uniform vec4 uIlha,uIlhaR;uniform sampler2D uIlhaT; // ilha: centro; area do mapa; altura da pedra e distancia ate a linha da agua
 in vec3 vP,vN;in vec2 vQ;in vec4 vE;out vec4 cor;
-uniform vec3 uAgua,uAmbar,uEspumaCor,uTurq;uniform float uClara;uniform vec4 uBate[8];uniform vec4 uSurf;uniform float uVf,uDet,uLeve;uniform vec3 uLuaDir;
+uniform vec3 uAgua,uAmbar,uEspumaCor,uTurq;uniform float uClara,uMexe;uniform vec4 uBate[8];uniform vec4 uSurf;uniform float uVf,uDet,uLeve;uniform vec3 uLuaDir;
 vec2 onduleta(vec2 p,float e){ // gradiente da textura de ruido
   float a=1./256.;vec2 u=p*e;float c=texture(uRuido,u).r;
   return vec2(texture(uRuido,u+vec2(a,0)).r-c,texture(uRuido,u+vec2(0,a)).r-c);
@@ -140,10 +140,11 @@ void main(){
   refl=mix(refl,dot(refl,vec3(.3,.55,.15))*vec3(1.05+.06*turvo,1.,.88-.10*turvo),.34+.36*turvo);
   // agua turva: devolve luz difusa; longe da praia fica mais azul-acinzentada
   float fundo=smoothstep(uIni+130.,uIni-170.,vQ.y); // alem da arrebentacao, onde a areia nao levanta
-  vec3 ag=mix(uAgua,uAgua*vec3(.55,.85,1.05)+vec3(.0,.012,.02),fundo);
-  if(uClara<0.){float pr=prof(vQ.y);ag=mix(uTurq,uAgua,max(fundo,smoothstep(1.2,4.,pr)));ag=mix(ag,vec3(.010,.034,.068),smoothstep(3.5,8.,pr)*.6);} // RS em dia limpo: turva na arrebentacao, verde-azulada alem dela
+  float calmo=1.-.85*uMexe; // ressaca: o mar inteiro fica revolto e barrento, ate a Ilha dos Lobos; nao clareia para azul alem da arrebentacao
+  vec3 ag=mix(uAgua,uAgua*vec3(.55,.85,1.05)+vec3(.0,.012,.02),fundo*calmo);
+  if(uClara<0.){float pr=prof(vQ.y);ag=mix(uTurq,uAgua,max(fundo,smoothstep(1.2,4.,pr)));ag=mix(ag,vec3(.010,.034,.068),smoothstep(3.5,8.,pr)*.6*calmo);} // RS em dia limpo: turva na arrebentacao, verde-azulada alem dela
   // agua limpa (Santa Catarina): no raso a areia do fundo aparece, verde-esmeralda; no fundo fica azul
-  if(uClara>0.){float pr=prof(vQ.y),rs=exp(-pr*.45);ag=mix(ag,uTurq,clamp(rs*uClara*1.15,0.,1.));ag=mix(ag,vec3(.010,.034,.068),smoothstep(2.5,6.5,pr)*uClara*.8);}
+  if(uClara>0.){float pr=prof(vQ.y),rs=exp(-pr*.45);ag=mix(ag,uTurq,clamp(rs*uClara*1.15,0.,1.));ag=mix(ag,vec3(.010,.034,.068),smoothstep(2.5,6.5,pr)*uClara*.8*calmo);}
   float il=0.;if(uIlha.z>0.){vec2 iu=(vP.xz-uIlhaR.xy)*uIlhaR.zw,ip=clamp(iu,0.,1.);vec2 tx=texture(uIlhaT,ip).rg;float d=tx.g+length((iu-ip)/uIlhaR.zw);
     if(d<150.){float n=texture(uRuido,vP.xz*.0065).r-.5,m=texture(uRuido,vP.xz*.027+uT*.002).b,ex=smoothstep(.6,-.7,(vP.z-uIlha.y)/max(length(vP.xz-uIlha.xy),1.)),alc=mix(11.,34.,ex);
       float o=fract((d+n*22.+(m-.5)*5.)/13.+uT*.115),frente=smoothstep(.0,.07,o)*exp(-o*2.7)*smoothstep(alc,alc*.15,d); // linhas de espuma que correm para a pedra

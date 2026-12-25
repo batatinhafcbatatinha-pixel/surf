@@ -398,7 +398,7 @@ function desenhar(nPart, nFita) {
   }
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   for (const [u, t] of [[2, grade.ta], [3, grade.tb]]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); } gl.activeTexture(gl.TEXTURE0);
-  usa(P.mar, { ...onda, uIlha: praia === 'torres' ? [ILHA.x, ILHA.z, ILHA.rx, ILHA.rz] : [0, 0, 0, 0], uIlhaT: 7, uIlhaR: praia === 'torres' ? mapaDaIlha() : [0, 0, 1, 1], uAgua: cor.agua, uAmbar: cor.ambar, uTurq: cor.turq || [0, 0, 0], uClara: cor.clara || 0, ...ossos, uVf: c.ventoMs });
+  usa(P.mar, { ...onda, uIlha: praia === 'torres' ? [ILHA.x, ILHA.z, ILHA.rx, ILHA.rz] : [0, 0, 0, 0], uIlhaT: 7, uIlhaR: praia === 'torres' ? mapaDaIlha() : [0, 0, 1, 1], uAgua: cor.agua, uAmbar: cor.ambar, uTurq: cor.turq || [0, 0, 0], uClara: cor.clara || 0, uMexe: nomeMar === 'ressaca' ? 1 : nomeMar === 'grande' ? 0.35 : 0, ...ossos, uVf: c.ventoMs });
   gl.bindVertexArray(grade.a); if (!window.__semAgua) gl.drawElements(gl.TRIANGLES, grade.n, gl.UNSIGNED_INT, 0); // __semAgua: so a bancada, para ver o corpo debaixo da espuma
   gl.disable(gl.BLEND); usa(P.ceu); gl.bindVertexArray(vazio); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); // ceu so onde sobrou
   if (gente) { // depois do mar: a agua ja escreveu a profundidade e cobre o que esta submerso

@@ -154,7 +154,7 @@ export class Mar {
     this._c = [[14, 0.0, 0.062], [9.1, 0.5, 0.045], [6.3, -0.45, 0.032], [4.2, 0.9, 0.018], [2.9, -0.8, 0.011]].map(([L, da, amp], i) => {
       const k = 2 * Math.PI / L; return [k * Math.cos(a + da), k * Math.sin(a + da), amp * f, Math.sqrt(G * k), i * 1.7];
     });
-    const T = this.cenario.periodo_s, A = clamp(this.cenario.altura_quebra_estimada_m * 0.16, 0.12, 0.6);
+    const T = this.cenario.periodo_s, Hq = this.cenario.altura_quebra_estimada_m, A = clamp(Hq * 0.16 + Math.max(0, Hq - 2.5) * 0.25, 0.12, 1.0); // ressaca: o mar aberto sobe junto, e bate alto nas pedras da ilha
     for (const [Ti, da, amp] of [[T, 0.12, A], [T * 0.72, -0.26, A * 0.5]]) { const w = 2 * Math.PI / Ti, k = w * w / G; this._c.push([k * Math.sin(da), k * Math.cos(da), amp, w, amp * 9]); }
     return this._c;
   }
