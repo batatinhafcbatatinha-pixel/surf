@@ -10,6 +10,7 @@ import { carregarCoisas3d } from './coisas3d.js';
 import { LUGAR, ORDEM, carregarLugares } from './lugares.js';
 import { M, V, programa, por, ruido, rendaEspuma } from './gl.js';
 import * as S from './shaders.js';
+import { Espraiado, linhaDagua } from './beira.js';
 import { malhaPrancha, pose, Cordinha, VERT_CORDA } from './surfista.js';
 import { DADOS, PESSOAS, PERTO, PELE_DE, carregarCorpo, carregarPessoas, carregarPerto, esqueleto } from './gente.js';
 
@@ -56,6 +57,7 @@ function programas(n) {
 }
 
 const texRuido = ruido(gl, gerador(5)), vazio = gl.createVertexArray();
+const espr = new Espraiado(); let restos = [], vistas = []; // linguas do espraiado; ondas que a fisica ja soltou mas ainda se desenham
 gl.activeTexture(gl.TEXTURE4); rendaEspuma(gl, gerador(9)); gl.activeTexture(gl.TEXTURE0); // fica presa na unidade 4
 function objeto(dados, partes, dinamico) {
   const a = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, dados, dinamico ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
@@ -89,9 +91,10 @@ function usarNivel(n) {
   grade = { t, a, i, n: k, w, xs, d: new Float32Array(w * 2), f, ta, tb }; alvo = null;
 }
 function linhasZ(cz, ondas) {
-  const ini = mar.ini - 10; if (cz < ini - 80) { const l = [cz]; for (let d = 0.6; cz - d > -7000; d += 0.6 + d * 0.035) l.unshift(cz - d); for (let d = 0.6; cz + d < 14; d += 0.6 + d * 0.035) l.push(cz + d); l.push(14); const nz = nivel.nz; if (l.length > nz) return Array.from({ length: nz }, (_, i) => l[Math.round(i * (l.length - 1) / (nz - 1))]); while (l.length < nz) l.push(14); return l; } // longe da praia, junto da ilha
+  const F = clamp(linhaDagua(mar.nivel) + 26, 14, 48); // a malha passa da linha d'agua o bastante para o espraiado subir a areia
+  const ini = mar.ini - 10; if (cz < ini - 80) { const l = [cz]; for (let d = 0.6; cz - d > -7000; d += 0.6 + d * 0.035) l.unshift(cz - d); for (let d = 0.6; cz + d < F; d += 0.6 + d * 0.035) l.push(cz + d); l.push(F); const nz = nivel.nz; if (l.length > nz) return Array.from({ length: nz }, (_, i) => l[Math.round(i * (l.length - 1) / (nz - 1))]); while (l.length < nz) l.push(F); return l; } // longe da praia, junto da ilha
   const l = []; for (let z = -7000; z < ini; z *= 0.86) l.push(z);
-  for (let z = ini; z < 14;) { l.push(z); z += nivel.det ? 0.5 + Math.abs(z - cz) * 0.022 : 0.9 + Math.abs(z - cz) * 0.045; } l.push(14);
+  for (let z = ini; z < F;) { l.push(z); z += nivel.det ? 0.5 + Math.abs(z - cz) * 0.022 : 0.9 + Math.abs(z - cz) * 0.045; } l.push(F);
   const perto = ondas.map(o => [Math.abs(o.z - cz), o]).sort((a, b) => a[0] - b[0]);
   for (const [d, o] of perto) { if (d > 170) continue; const p = Math.max((nivel.det ? 0.035 : 0.075) * o.H, d * 0.009); for (let q = -1.6 * o.H; q < 2.9 * o.H; q += p * (q > -0.3 * o.H && q < 1.5 * o.H ? 1 : 2.2)) l.push(o.z + q); }
   // o labio que cai e uma lamina fina: nas duas ondas mais perto, linhas bem juntas onde a ponta se forma, e essas nunca saem no corte
@@ -100,7 +103,7 @@ function linhasZ(cz, ondas) {
   l.sort((a, b) => a - b); const nz = nivel.nz;
   if (l.length + fixas.length > nz) { const k = Math.max(nz - fixas.length, nz >> 1), r = [...fixas.slice(0, nz - k)]; for (let i = 0; i < k; i++) r.push(l[Math.round(i * (l.length - 1) / (k - 1))]); return r.sort((a, b) => a - b); }
   l.push(...fixas); l.sort((a, b) => a - b);
-  while (l.length < nz) l.push(14); return l;
+  while (l.length < nz) l.push(F); return l;
 }
 function dimensionar() {
   const dpr = Math.min(devicePixelRatio || 1, nivel.dpr || 1), W = Math.max(2, Math.round(innerWidth * dpr)), H = Math.max(2, Math.round(innerHeight * dpr));
@@ -126,7 +129,7 @@ let desl = [0, 0], ceu = [0, 0], eixo = [0, 1];
 function montar(p, cen) {
   praia = p; nomeMar = cen || escolherMar(); limpa = nomeMar !== 'ressaca' && Math.random() < ({ torres: 0.45, cidreira: 0.35, capao: 0.35 }[p] || 0);
   if (mar) mar.foco = 0; mar = new Mar(p, ventoDoDia(p, CENARIOS[p][nomeMar], nomeMar, Math.random, url.get('vento'))); surf = new Prancha(mar); surf.velNado = velNado; mem = {}; const vd = (mar.cenario.vento_vem_de_graus + 60) * Math.PI / 180; mar.ventoDir = eixo = [Math.sin(vd), -Math.cos(vd)]; // a marola segue o vento medio: girar a cada rajada faria a agua pular
-  fitaP = []; parts = []; cena(p); montarGente(); cam.pronta = false;
+  fitaP = []; parts = []; espr.zerar(); restos = []; vistas = []; cena(p); montarGente(); cam.pronta = false;
 }
 // Mesma frequencia dos dados: ressaca e rara
 function escolherMar() { const r = Math.random(); return r < 0.28 ? 'pequeno' : r < 0.80 ? 'tipico' : r < 0.96 ? 'grande' : 'ressaca'; }
@@ -373,19 +376,19 @@ function desenhar(nPart, nFita) {
   const c = clima, base = limpa ? COR.limpaRS : COR[praia], sujo = suave(0.2, 1, c.v.chuva), barro = suave(0.05, 0.5, c.v.chuva) * (BARRO[praia] || 0), cor = { agua: V.mix(V.mix(base.agua, COR[praia].agua, sujo), BARRO.agua, barro), ambar: V.mix(V.mix(base.ambar, COR[praia].ambar, sujo), BARRO.ambar, barro), turq: barro ? V.mix(base.turq || COR[praia].turq, BARRO.ambar, barro) : base.turq || COR[praia].turq, clara: (base.clara || 0) * (1 - 0.7 * sujo) * (1 - barro) }, H = mar.cenario.altura_quebra_estimada_m;
   const comum = { uVP: VP, uIVP: M.inv(VP), uCam: cam.p, uT: tempo % 3600, uSol: c.sol, uSolCor: c.solCor, uZenite: c.zenite, uHoriz: c.horiz, uAmb: c.amb, uNeblina: c.neblina, uNuvens: c.v.nuvens, uEscuro: c.v.escuro, uClarao: c.clarao, uChuva: c.v.chuva, uNoite: c.noite, uNebD: c.maresia(H), uVento: V.vez([...c.ventoDir, 0], c.ventoMs).slice(0, 2), uDesl: desl, uEixo: eixo, uCeu: ceu, uRuido: 0, uEsp: 4, uLuaDir: c.lua, uDet: nivel.det, uLeve: nomeNivel === 'baixa' ? 1 : 0, uEspumaCor: base.espuma, uMolhado: c.v.chuva, uAlt: h };
   // forma do mar
-  const o1 = new Float32Array(MAX_ONDAS * 4), o2 = new Float32Array(MAX_ONDAS * 4); mar.ondas.forEach((o, i) => { o1.set([o.z, o.H, o.S, o.x0], i * 4); o2.set([o.tq, o.cp, o.cav, o.tb], i * 4); });
+  const o1 = new Float32Array(MAX_ONDAS * 4), o2 = new Float32Array(MAX_ONDAS * 4), desenhadas = [...mar.ondas, ...restos.sort((a, b) => a.z - b.z)].slice(0, MAX_ONDAS); desenhadas.forEach((o, i) => { o1.set([o.z, o.H, o.S, o.x0], i * 4); o2.set([o.tq, o.cp, o.cav, o.tb], i * 4); }); // sem vaga para todas, fica a que acabou de chegar (a espuma dela e a que aparece)
   const cx = cam.p[0]; for (let i = 0; i < nivel.nx; i++) grade.d[i] = cx + grade.xs[i]; grade.d.set(linhasZ(cam.p[2] - curva(cx), mar.ondas), grade.w);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, grade.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, grade.w, 2, gl.RED, gl.FLOAT, grade.d); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texRuido);
   const bc = mar.praia.bancos, cm = mar.comps;
   const fases = cm.map(m => (m[4] - m[3] * (mar.t - tempo % 3600)) % (2 * Math.PI)); // o relogio do mar nao e o do desenho
-  const onda = { uGrade: 1, uForma: 2, uTinta: 3, uNX: nivel.nx, uNZ: nivel.nz, uO1: o1, uO2: o2, uNO: mar.ondas.length, uM1: cm.flatMap(m => m.slice(0, 4)), uM2: fases, uA: mar.praia.A, uNivel: mar.nivel, uSurf, uBate: dBate, uIni: mar.ini, uCurva: (mar.praia.curva || [0, 0, 0, 0]).slice(0, 4), uCurvaL: (mar.praia.curva || [0, 0, 0, 0, 0, 0]).slice(4, 6), uBancos: [...bc[0], ...(bc[1] || [0, 0, 1])] };
+  const onda = { uGrade: 1, uForma: 2, uTinta: 3, uNX: nivel.nx, uNZ: nivel.nz, uO1: o1, uO2: o2, uNO: desenhadas.length, uEspr: espr.uniforme(tempo), uL0: linhaDagua(mar.nivel), uM1: cm.flatMap(m => m.slice(0, 4)), uM2: fases, uA: mar.praia.A, uNivel: mar.nivel, uSurf, uBate: dBate, uIni: mar.ini, uCurva: (mar.praia.curva || [0, 0, 0, 0]).slice(0, 4), uCurvaL: (mar.praia.curva || [0, 0, 0, 0, 0, 0]).slice(4, 6), uBancos: [...bc[0], ...(bc[1] || [0, 0, 1])] };
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, grade.f); gl.viewport(0, 0, nivel.nx, nivel.nz); gl.useProgram(P.forma.p); por(gl, P.forma, comum); por(gl, P.forma, onda); gl.bindVertexArray(vazio); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindFramebuffer(gl.FRAMEBUFFER, alvo.fm || alvo.f); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
   const usa = (p, extra) => { gl.useProgram(p.p); por(gl, p, comum); if (extra) por(gl, p, extra); };
   gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
 
   // cenario e surfista
-  usa(P.coisa, { uM: UM, uLg: cm.slice(5).flatMap(m => m.slice(0, 4)), uLgF: fases.slice(5) }); const g = cena(praia); gl.bindVertexArray(g.a); gl.drawArrays(gl.TRIANGLES, 0, g.n);
+  usa(P.coisa, { uM: UM, uLg: cm.slice(5).flatMap(m => m.slice(0, 4)), uLgF: fases.slice(5), uEspr: onda.uEspr, uL0: onda.uL0, uCurva: onda.uCurva, uCurvaL: onda.uCurvaL }); const g = cena(praia); gl.bindVertexArray(g.a); gl.drawArrays(gl.TRIANGLES, 0, g.n);
   const gente = verGente(fr);
   if (gente && praiaCheia.mov) { gl.bindVertexArray(praiaCheia.mov.a); const meia = Math.hypot(1, asp) * Math.tan(cam.fov / 2), perto = nomeNivel === 'baixa' ? 65 : nivel.det ? 190 : 110;
     for (const q of praiaCheia.trechos) { // pula o que esta atras ou fora da tela
@@ -414,12 +417,7 @@ function desenhar(nPart, nFita) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindBuffer(gl.ARRAY_BUFFER, multi.sb); gl.bufferData(gl.ARRAY_BUFFER, gente.sombras.d.subarray(0, gente.sombras.n * 5), gl.DYNAMIC_DRAW);
     usa(P.sombra, { uRumoS: [gente.sm[0], gente.sm[2]], uForca: 0.50 * (1 - 0.8 * suave(0.35, 0.9, c.v.nuvens)) }); gl.bindVertexArray(multi.sa); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, gente.sombras.n); gl.depthMask(true);
   }
-  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  for (const [u, t] of [[2, grade.ta], [3, grade.tb]]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); } gl.activeTexture(gl.TEXTURE0);
-  usa(P.mar, { ...onda, uIlha: praia === 'torres' ? [ILHA.x, ILHA.z, ILHA.rx, ILHA.rz] : [0, 0, 0, 0], uIlhaT: 7, uIlhaR: praia === 'torres' ? mapaDaIlha() : [0, 0, 1, 1], uAgua: cor.agua, uAmbar: cor.ambar, uTurq: cor.turq || [0, 0, 0], uClara: cor.clara || 0, uMexe: nomeMar === 'ressaca' ? 1 : nomeMar === 'grande' ? 0.35 : 0, ...ossos, uVf: c.ventoMs });
-  gl.bindVertexArray(grade.a); if (!window.__semAgua) gl.drawElements(gl.TRIANGLES, grade.n, gl.UNSIGNED_INT, 0); // __semAgua: so a bancada, para ver o corpo debaixo da espuma
-  gl.disable(gl.BLEND); usa(P.ceu); gl.bindVertexArray(vazio); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); // ceu so onde sobrou
-  if (gente) { // depois do mar: a agua ja escreveu a profundidade e cobre o que esta submerso
+  if (gente) { // antes do mar: a agua por cima cobre o que esta submerso, e na beira rasa e transparente deixa ver as pernas (desenhada depois, sumia com elas)
     gl.disable(gl.BLEND); usa(P.gente, { uPoses: 5 }); multi.malhas.forEach((ms, k) => { por(gl, P.gente, multi.corpos[k]); ms.forEach((m, j) => { const l = gente.lotes[k][j]; if (!l.n || !j) return; gl.uniform1i(P.gente.u.uLonge.l, j === 3 ? 1 : 0); gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); gl.bufferData(gl.ARRAY_BUFFER, l.d.subarray(0, l.n * 16), gl.DYNAMIC_DRAW); gl.bindVertexArray(m.a); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, l.n); }); });
     const solta = (m, l) => { gl.bindBuffer(gl.ARRAY_BUFFER, m.inst); gl.bufferData(gl.ARRAY_BUFFER, l.d.subarray(0, l.n * 16), gl.DYNAMIC_DRAW); gl.bindVertexArray(m.a); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, l.n); };
     if (gente.lotes.some(l => l[0].n)) {
@@ -433,6 +431,11 @@ function desenhar(nPart, nFita) {
     usa(P.corpo, { ...ossos, uOs: esq, uGola: J.pescoco[1] + 0.012, uOlhoM: V.mix(J.olhoR, J.olhoL, 0.5), uOlhoR: [...J.olhoR, J.raio], uCamadas: 0, uFio: 0 }); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0);
     if (leve) { gl.disable(gl.CULL_FACE); por(gl, P.corpo, { uCamadas: cam_, uFio: 0.019 }); gl.bindVertexArray(malha.cabelo.a); gl.drawElementsInstanced(gl.TRIANGLES, malha.cabelo.n, gl.UNSIGNED_SHORT, 0, cam_); } gl.enable(gl.BLEND); // na alta o cabelo ja e malha de verdade
   }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  for (const [u, t] of [[2, grade.ta], [3, grade.tb]]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); } gl.activeTexture(gl.TEXTURE0);
+  usa(P.mar, { ...onda, uIlha: praia === 'torres' ? [ILHA.x, ILHA.z, ILHA.rx, ILHA.rz] : [0, 0, 0, 0], uIlhaT: 7, uIlhaR: praia === 'torres' ? mapaDaIlha() : [0, 0, 1, 1], uAgua: cor.agua, uAmbar: cor.ambar, uTurq: cor.turq || [0, 0, 0], uClara: cor.clara || 0, uMexe: nomeMar === 'ressaca' ? 1 : nomeMar === 'grande' ? 0.35 : 0, ...ossos, uVf: c.ventoMs });
+  gl.bindVertexArray(grade.a); if (!window.__semAgua) gl.drawElements(gl.TRIANGLES, grade.n, gl.UNSIGNED_INT, 0); // __semAgua: so a bancada, para ver o corpo debaixo da espuma
+  gl.disable(gl.BLEND); usa(P.ceu); gl.bindVertexArray(vazio); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); // ceu so onde sobrou
   gl.depthMask(false);
   if (nFita) { gl.bindBuffer(gl.ARRAY_BUFFER, gFita.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dFita, 0, nFita * 8); usa(P.fita); gl.bindVertexArray(gFita.a); gl.drawArrays(gl.TRIANGLES, 0, nFita); }
   if (nPart) { gl.bindBuffer(gl.ARRAY_BUFFER, gPart.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dPart, 0, nPart * 8); usa(P.part); gl.bindVertexArray(gPart.a); gl.drawArrays(gl.POINTS, 0, nPart); }
@@ -600,6 +603,8 @@ function passo(dt) { // fisica em passos fixos e curtos
   const deriva = 0.9 + 0.06 * clima.ventoMs; for (const i of [0, 1]) desl[i] = (desl[i] + clima.ventoDir[i] * deriva * dt) % 1000; // a marolinha anda a ~1 m/s, nao na velocidade do vento: com 11 m/s de ressaca ela corria a 10 m/s for (const i of [0, 1]) ceu[i] = (ceu[i] + clima.ventoDir[i] * clima.ventoMs * dt * 0.001) % 100; if (clima.ventoMs < 9) eixo = clima.ventoDir; // riscos de espuma so mudam de rumo quando nao aparecem
   if (surf) mar.foco = clamp(surf.x, -70, 70); const n = Math.max(1, Math.ceil(dt / (1 / 90))); entrada = comandos();
   for (let i = 0; i < n; i++) { mar.passo(dt / n); if (jogando || auto) surf.passo(dt / n, entrada); }
+  espr.passo(mar, tempo); for (const o of vistas) if (!mar.ondas.includes(o)) restos.push({ ...o }); vistas = mar.ondas.slice(); // a fisica solta a onda na beira; o desenho continua com ela ate a espuma dela sumir sozinha (antes ela sumia de uma vez: o "fantasma")
+  for (const o of restos) { o.z += Math.max(2, o.c) * dt; o.tq += dt; o.H = Math.min(o.H * Math.exp(-dt / 1.2), 0.55 * Math.max(mar.agua(o.z), 0) + 0.03); } restos = restos.filter(o => o.z < 60 && o.H > 0.04); // so a espuma continua: a altura morre com a agua rasa (com a altura inteira, o dorso da onda virava um muro visto da areia)
   if (jogando) { const l = surf.z - curva(surf.x); for (const o of mar.ondas) { // som de cada onda: a quebra e a chegada na areia
     if (!o.somQ && o.tq >= 0) { o.somQ = 1; som.onda(Math.abs(o.zq - l), o.H, true); }
     if (!o.somP && o.z > -3) { o.somP = 1; som.onda(Math.abs(-3 - l), o.H * 0.7, false); } } }
