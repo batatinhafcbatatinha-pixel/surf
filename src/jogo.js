@@ -11,6 +11,8 @@ import { LUGAR, ORDEM, carregarLugares } from './lugares.js';
 import { M, V, programa, por, ruido, rendaEspuma } from './gl.js';
 import * as S from './shaders.js';
 import { Espraiado, linhaDagua } from './beira.js';
+import * as R from './ranking.js';
+let recAtual = 0, rankPedido = 0; // recorde da praia atual e o pedido de ranking mais novo
 import { malhaPrancha, pose, Cordinha, VERT_CORDA } from './surfista.js';
 import { DADOS, PESSOAS, PERTO, PELE_DE, carregarCorpo, carregarPessoas, carregarPerto, esqueleto } from './gente.js';
 
@@ -127,7 +129,7 @@ const cam = { p: [8, 3, -90], a: [0, 1, -120], fov: 1.1, borra: 0 };
 
 let desl = [0, 0], ceu = [0, 0], eixo = [0, 1];
 function montar(p, cen) {
-  praia = p; nomeMar = cen || escolherMar(); limpa = nomeMar !== 'ressaca' && Math.random() < ({ torres: 0.45, cidreira: 0.35, capao: 0.35 }[p] || 0);
+  praia = p; recAtual = R.recorde(p); nomeMar = cen || escolherMar(); limpa = nomeMar !== 'ressaca' && Math.random() < ({ torres: 0.45, cidreira: 0.35, capao: 0.35 }[p] || 0);
   if (mar) mar.foco = 0; mar = new Mar(p, ventoDoDia(p, CENARIOS[p][nomeMar], nomeMar, Math.random, url.get('vento'))); surf = new Prancha(mar); surf.velNado = velNado; mem = {}; const vd = (mar.cenario.vento_vem_de_graus + 60) * Math.PI / 180; mar.ventoDir = eixo = [Math.sin(vd), -Math.cos(vd)]; // a marola segue o vento medio: girar a cada rajada faria a agua pular
   fitaP = []; parts = []; espr.zerar(); restos = []; vistas = []; cena(p); montarGente(); cam.pronta = false;
 }
@@ -452,6 +454,8 @@ function desenhar(nPart, nFita) {
 // ---------- comandos ----------
 const teclas = {}; let dedo = null, dedoPulo = false, dedoDeita = false; const temDedo = () => document.body.classList.contains('dedo');
 addEventListener('keydown', e => {
+  if (e.target.closest?.('input')) return; // digitando o nome do ranking
+  if (e.code === 'Escape' && !$('ranking').hidden) { fecharRanking(); return; }
   if (e.repeat && !teclas[e.code]) return; teclas[e.code] = true; if (!jogando) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && !pausado) e.preventDefault();
   if (e.code === 'Escape' || e.code === 'KeyP') pausar(!pausado); if (e.repeat || pausado) return;
@@ -553,7 +557,7 @@ function painel(dt) {
   tela2 -= dt; if (tela2 > 0 || !jogando) return; tela2 = 0.12; const v = surf.volta, c = clima, hh = Math.floor(c.hora), mm = Math.floor((c.hora % 1) * 60);
   const ceu = c.nome === 'Sol' && (c.hora < 5.6 || c.hora > 19.4) ? 'céu limpo' : c.nome.toLowerCase(), hora = `${String(hh).padStart(2, '0')}h${String(mm).padStart(2, '0')}`;
   if (temDedo()) $('boletim').innerHTML = `<b>${PRAIAS[praia].nome}</b>${hora} · ${ceu} · ondas de ${num(mar.cenario.altura_quebra_estimada_m)} m${TIPOV[mar.cenario.vento_tipo] || ''}`; else $('boletim').innerHTML = `<b>${PRAIAS[praia].nome}</b>${hora}, ${ceu}<br>Ondas de ${num(mar.cenario.altura_quebra_estimada_m)} m a cada ${Math.round(mar.cenario.periodo_s)} s<br>Vento ${CARD[Math.round(c.ventoDe / 45) % 8]} ${Math.round(c.ventoMs * 3.6)} km/h${TIPOV[mar.cenario.vento_tipo] || ''}`;
-  $('onda').classList.toggle('ver', !!v); if (v) { $('pontos').textContent = Math.round(v.pontos); $('veloc').textContent = `${Math.round(surf.veloc * 3.6)} km/h`; $('equilibrio').firstElementChild.style.transform = `scaleX(${surf.equilibrio})`; $('equilibrio').classList.toggle('fraco', surf.equilibrio < 0.4); }
+  $('onda').classList.toggle('ver', !!v); if (v) { $('pontos').textContent = Math.round(v.pontos); $('veloc').textContent = `${Math.round(surf.veloc * 3.6)} km/h`; const nv = recAtual > 0 && v.pontos > recAtual; $('recVivo').textContent = nv ? 'Novo recorde!' : recAtual > 0 ? `recorde ${recAtual}` : ''; $('recVivo').classList.toggle('novo', nv); $('equilibrio').firstElementChild.style.transform = `scaleX(${surf.equilibrio})`; $('equilibrio').classList.toggle('fraco', surf.equilibrio < 0.4); }
   let d = ''; if (surf.modo === 'remando') {
     const zl = surf.z - curva(surf.x), vem = mar.ondas.filter(o => o.z < zl).sort((a, b) => b.z - a.z), o = vem[0], f = o ? (zl - o.z) / o.c : 99, dd = o ? zl - o.zq : 0;
     const ba = o ? mar.chegada(o, surf.x, zl) : 0; // como a onda vai estar quando chegar aqui
@@ -568,11 +572,12 @@ function painel(dt) {
   else if (surf.modo === 'surfando' && v && v.tempo < 2.2 && dicaT < 3 && !v.manobras.length && !virou) d = 'Vire para o lado onde a parede ainda está em pé'; $('dica').textContent = d;
 }
 function resultado(u) {
-  dicaT++; if (u.manobras.length) virou = true; const M2 = { praia: 'Até a areia', saiu: 'Saiu da onda', fechou: 'A onda fechou', caldo: u.porque ? `Caldo: ${u.porque}` : 'Caldo' }; $('fimTitulo').textContent = `${Math.round(u.pontos)} pontos`; let r = 0; try { r = +localStorage.getItem('recorde-' + praia) || 0; if (u.pontos > r) localStorage.setItem('recorde-' + praia, Math.round(u.pontos)); } catch { }
+  dicaT++; if (u.manobras.length) virou = true; const M2 = { praia: 'Até a areia', saiu: 'Saiu da onda', fechou: 'A onda fechou', caldo: u.porque ? `Caldo: ${u.porque}` : 'Caldo' }; $('fimTitulo').textContent = `${Math.round(u.pontos)} pontos`; const r = R.anotar(praia, u.pontos), novo = Math.round(u.pontos) > r && u.pontos >= 1; recAtual = R.recorde(praia); marcarRecordes();
+  $('fimNovo').hidden = !novo; $('fimNovo').textContent = r > 0 ? `Novo recorde em ${PRAIAS[praia].nome}!` : `Primeiro recorde em ${PRAIAS[praia].nome}`; $('fim').classList.toggle('novo', novo); mostrarPosicao(novo);
   const c = {}; for (const m of u.manobras) { const k = m.replace(/ [\d.]+ s$/, ''); c[k] = (c[k] || 0) + 1; }
-  $('fimDados').replaceChildren(...[['Fim', M2[u.motivo]], ['Onda', `${num(u.altura)} m`], ['Em pé', `${num(u.tempo)} s`], ['Distância', `${Math.round(u.dist)} m`], ['Máxima', `${Math.round(u.max * 3.6)} km/h`], ...(u.tubo > 0.4 ? [['No tubo', `${num(u.tubo)} s`]] : []), ...(u.motivo === 'caldo' && u.antes > u.pontos ? [['Caldo −40%', `−${u.antes - Math.round(u.pontos)}`]] : []), ...Object.entries(c).filter(([k]) => k !== 'tubo').map(([k, n]) => [k[0].toUpperCase() + k.slice(1), n]), ['Recorde', Math.round(Math.max(r, u.pontos))]].flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; })); $('fim').hidden = false; fimT = temDedo() ? 4 : 6;
+  $('fimDados').replaceChildren(...[['Fim', M2[u.motivo]], ['Onda', `${num(u.altura)} m`], ['Em pé', `${num(u.tempo)} s`], ['Distância', `${Math.round(u.dist)} m`], ['Máxima', `${Math.round(u.max * 3.6)} km/h`], ...(u.tubo > 0.4 ? [['No tubo', `${num(u.tubo)} s`]] : []), ...(u.motivo === 'caldo' && u.antes > u.pontos ? [['Caldo −40%', `−${u.antes - Math.round(u.pontos)}`]] : []), ...Object.entries(c).filter(([k]) => k !== 'tubo').map(([k, n]) => [k[0].toUpperCase() + k.slice(1), n]), ...(novo && r > 0 ? [['Recorde anterior', r]] : [['Recorde', Math.round(Math.max(r, u.pontos))]])].flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; })); $('fim').hidden = false; fimT = temDedo() ? 4 : 6;
 }
-function pausar(p) { pausado = p; if (p && document.pointerLockElement) { soltei = true; document.exitPointerLock(); } $('pausa').hidden = !p; if (p) $('voltar').focus(); som.calar(p || calado); }
+function pausar(p) { pausado = p; if (p && document.pointerLockElement) { soltei = true; document.exitPointerLock(); } $('pausa').hidden = !p; $('ranking').hidden = true; if (p) $('voltar').focus(); som.calar(p || calado); }
 let calado = false;
 for (const b of document.querySelectorAll('[data-praia]')) b.onclick = () => { marcar(b.dataset.praia); montar(b.dataset.praia, $('mar').value); condicoes(); };
 const marcar = p => { document.querySelectorAll('[data-praia]').forEach(b => b.setAttribute('aria-checked', b.dataset.praia === p)); const i = $('onde').querySelector('[value=ilha]'); i.hidden = i.disabled = p !== 'torres'; if (i.disabled && $('onde').value === 'ilha') $('onde').value = visita = ''; } ;
@@ -634,3 +639,29 @@ if (url.has('teste')) { // passo a passo, para capturas repetiveis
 $('entrar').disabled = false; $('entrar').textContent = 'Entrar no mar';
 // anuncio (AdSense) so depois do mar pronto, para nao atrasar a abertura
 if (!url.has('teste') && location.hostname.endsWith('github.io')) { const ad = document.createElement('script'); ad.async = true; ad.crossOrigin = 'anonymous'; ad.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8055937983397174'; document.head.append(ad); }
+
+// recorde e ranking por praia
+function marcarRecordes() { for (const b of document.querySelectorAll('[data-praia]')) { let e = b.querySelector('em'); if (!e) e = b.appendChild(document.createElement('em')); const r = R.recorde(b.dataset.praia); e.textContent = r > 0 ? `Recorde ${r}` : ''; } }
+const ordinal = n => `${n}º`;
+function mostrarPosicao(novo) {
+  const p = praia, id = ++rankPedido, el = $('fimRank'); el.hidden = true;
+  if (!R.online() && !window.__rankFalso) return;
+  (novo ? R.enviar(p).catch(() => null) : Promise.resolve()).then(() => R.ranking(p)).then(r => {
+    if (id !== rankPedido || !r.posicao) return; el.textContent = `${ordinal(r.posicao)} de ${r.total} no ranking de ${PRAIAS[p].nome}`; el.hidden = false;
+  }).catch(() => { });
+}
+function abrirRanking() {
+  const p = praia, id = ++rankPedido; $('pausa').hidden = true; $('ranking').hidden = false; $('rankTitulo').textContent = `Ranking · ${PRAIAS[p].nome}`; $('rankNomeCampo').value = R.nome(); $('rankNomeCampo').placeholder = 'Surfista ' + R.jogador().slice(0, 4).toUpperCase();
+  $('rankLista').replaceChildren(); $('rankEu').textContent = 'Carregando…'; $('rankAviso').hidden = true;
+  R.ranking(p).then(r => {
+    if (id !== rankPedido) return;
+    $('rankLista').replaceChildren(...r.lista.map((l, i) => { const li = document.createElement('li'), n = document.createElement('span'), v = document.createElement('b'); n.textContent = l.nome; v.textContent = l.pontos; li.append(n, v); if (l.eu) li.className = 'eu'; return li; }));
+    const meu = R.recorde(p); $('rankEu').textContent = !meu ? 'Você ainda não pontuou nesta praia. Pegue uma onda!' : r.posicao ? `Você está em ${ordinal(r.posicao)} de ${r.total}, com ${meu} pontos.` : `Seu recorde aqui: ${meu} pontos.`;
+    if (r.local) { $('rankAviso').textContent = 'Ranking online ainda desligado: aqui aparece só o seu recorde deste aparelho.'; $('rankAviso').hidden = false; }
+  }).catch(() => { if (id === rankPedido) $('rankEu').textContent = 'Sem conexão com o ranking agora. Seu recorde continua salvo neste aparelho.'; });
+  $('rankNomeCampo').focus({ preventScroll: true });
+}
+function fecharRanking() { $('ranking').hidden = true; if (pausado) { $('pausa').hidden = false; $('pRank').focus(); } }
+$('pRank').onclick = abrirRanking; $('rankFecha').onclick = fecharRanking;
+$('rankNome').onsubmit = e => { e.preventDefault(); const n = R.mudarNome($('rankNomeCampo').value); $('rankNomeCampo').value = n; $('rankNomeCampo').blur(); R.enviar(praia).catch(() => null).finally(abrirRanking); };
+marcarRecordes();

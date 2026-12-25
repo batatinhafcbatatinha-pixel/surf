@@ -43,7 +43,7 @@
 <section id="hud" aria-live="off">
   <p id="boletim"></p>
   <p id="aviso"></p>
-  <div id="onda"><b id="pontos">0</b><span id="veloc"></span><i id="equilibrio"><em></em></i><small id="saltoPronto">Espaço: saltar</small></div>
+  <div id="onda"><b id="pontos">0</b><span id="veloc"></span><small id="recVivo"></small><i id="equilibrio"><em></em></i><small id="saltoPronto">Espaço: saltar</small></div>
   <p id="dica"></p>
   <button id="pausar" aria-label="Pausar">II</button>
   <aside id="guia" aria-label="Guia de botões">
@@ -54,8 +54,19 @@
 </section>
 
 <section id="fim" hidden>
+  <p id="fimNovo" hidden></p>
   <h2 id="fimTitulo"></h2>
   <dl id="fimDados"></dl>
+  <p id="fimRank" hidden></p>
+</section>
+
+<section id="ranking" hidden aria-labelledby="rankTitulo">
+  <h2 id="rankTitulo">Ranking</h2>
+  <p id="rankAviso" hidden></p>
+  <ol id="rankLista"></ol>
+  <p id="rankEu"></p>
+  <form id="rankNome"><label>Seu nome no ranking<input id="rankNomeCampo" maxlength="16" autocomplete="nickname" spellcheck="false"></label><button>Salvar</button></form>
+  <button id="rankFecha">Voltar</button>
 </section>
 
 <section id="pausa" hidden>
@@ -63,6 +74,7 @@
   <div class="col">
     <button id="voltar">Voltar para a água</button>
     <button id="som">Som ligado</button>
+    <button id="pRank">Ranking desta praia</button>
     <button id="sair">Trocar de praia</button>
   </div>
   <div class="col">

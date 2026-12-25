@@ -95,3 +95,24 @@ body.dedo #saltoPronto { display: none; }
 /* celular: seletores do tamanho do dedo; cartao de pontos pequeno, no canto, sem tapar o mar */
 body.dedo select { min-height: 44px; } body.dedo .ajustePausa select { min-height: 40px; }
 @media (orientation: landscape) { body.dedo #fim { left: 50%; right: auto; transform: translateX(-50%); top: 6px; width: min(460px, 56vw); padding: 6px 14px 8px; border-top-width: 6px; } body.dedo #fim h2 { font-size: 20px; margin-bottom: 2px; } body.dedo #fim dl { grid-template-columns: repeat(6, auto); font-size: 12px; gap: 1px 8px; } }
+
+/* recorde e ranking */
+#recVivo { display: block; font-size: 15px; letter-spacing: .04em; margin-top: 2px; opacity: .85; font-variant-numeric: tabular-nums; } #recVivo:empty { display: none; }
+#recVivo.novo { opacity: 1; font-weight: 700; color: var(--preto); background: var(--cal); display: table; margin-top: 5px; padding: 1px 7px 0; text-shadow: none; animation: pisca .7s ease-out 2; } body.dedo #recVivo.novo { margin: 4px auto 0; }
+@keyframes pisca { from { transform: scale(1.25); } to { transform: none; } }
+#fimNovo { margin: -6px 0 8px; font-weight: 700; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--cal); background: var(--vermelho); display: inline-block; padding: 3px 8px 1px; }
+#fim.novo h2 { color: var(--vermelho); }
+#fimRank { margin-top: 10px; padding-top: 8px; border-top: 2px solid var(--preto); font-size: 16px; font-weight: 700; }
+.praias button { justify-content: flex-start; } .praias em { font-style: normal; font-size: 12px; font-weight: 700; letter-spacing: .04em; } .praias em:empty { display: none; }
+#ranking { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 94vw); max-height: 94vh; overflow: auto; background: var(--cal); color: var(--preto); border-top: 12px solid var(--vermelho); padding: 18px 24px 20px; pointer-events: auto; }
+#rankLista { list-style: none; padding: 0; counter-reset: r; border-top: 3px solid var(--preto); margin-bottom: 10px; }
+#rankLista li { counter-increment: r; display: grid; grid-template-columns: 34px 1fr auto; align-items: baseline; padding: 6px 0 4px; border-bottom: 2px solid var(--preto); font-size: 19px; }
+#rankLista li::before { content: counter(r) "º"; font-weight: 700; font-size: 15px; } #rankLista b { font-variant-numeric: tabular-nums; }
+#rankLista li.eu { background: var(--vermelho); color: var(--cal); padding-left: 6px; padding-right: 6px; }
+body:has(#ranking:not([hidden])) #fim { display: none; }
+#rankEu { font-size: 16px; margin-bottom: 12px; } #rankAviso { font-size: 14px; margin: -4px 0 10px; opacity: .75; }
+#rankNome label { display: grid; font-size: 14px; } #rankNome { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; margin-bottom: 8px; }
+#rankNome input { font: inherit; font-size: 20px; color: var(--preto); background: none; border: 0; border-bottom: 2px solid var(--preto); border-radius: 0; padding: 4px 0; width: 100%; } #rankNome input:focus { outline: none; border-color: var(--vermelho); }
+#rankNome button, #rankFecha { font-size: 19px; font-weight: 700; padding: 6px 12px; background: var(--preto); color: var(--cal); } #rankFecha { width: 100%; text-align: left; background: none; color: var(--preto); padding: 8px 0; border-bottom: 2px solid var(--preto); }
+body.dedo #recVivo { font-size: 13px; } body.dedo #ranking { padding: 10px 18px 12px; border-top-width: 8px; } body.dedo #ranking h2 { font-size: 24px; margin-bottom: 6px; } body.dedo #rankLista li { font-size: 17px; padding: 4px 0 2px; }
+@media (max-height: 500px) { #ranking { width: min(640px, 94vw); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto auto 1fr; column-gap: 24px; align-items: start; } #ranking h2, #rankAviso { grid-column: 1 / -1; } #rankLista { grid-column: 1; grid-row: 3 / 7; margin-top: 0; } #rankAviso { grid-row: 2; } #rankEu, #rankNome, #rankFecha { grid-column: 2; } #rankEu { grid-row: 3; } #rankNome { grid-row: 4; } #rankFecha { grid-row: 5; } }
