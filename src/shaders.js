@@ -148,7 +148,7 @@ void main(){
   float il=0.;if(uIlha.z>0.){vec2 iu=(vP.xz-uIlhaR.xy)*uIlhaR.zw,ip=clamp(iu,0.,1.);vec2 tx=texture(uIlhaT,ip).rg;float d=tx.g+length((iu-ip)/uIlhaR.zw);
     if(d<150.){float n=texture(uRuido,vP.xz*.0065).r-.5,m=texture(uRuido,vP.xz*.027+uT*.002).b,ex=smoothstep(.6,-.7,(vP.z-uIlha.y)/max(length(vP.xz-uIlha.xy),1.)),alc=mix(11.,34.,ex);
       float o=fract((d+n*22.+(m-.5)*5.)/13.+uT*.115),frente=smoothstep(.0,.07,o)*exp(-o*2.7)*smoothstep(alc,alc*.15,d); // linhas de espuma que correm para a pedra
-      float sobra=smoothstep(alc*1.7,0.,d)*(.22+.42*m)*mix(.6,1.,ex),raso=smoothstep(.75,.05,vP.y-tx.r)*(.62+.45*m); // renda que fica boiando e agua rasa por cima da pedra
+      float sobra=smoothstep(alc*1.7,0.,d)*(.22+.42*m)*mix(.6,1.,ex),raso=smoothstep(.32,.02,vP.y-tx.r)*smoothstep(.35,.7,m+n*.5)*.85; // so a lamina bem rasa sobre a laje espuma, em manchas; o resto mostra a pedra por baixo // renda que fica boiando e agua rasa por cima da pedra
       il=clamp(max(max(frente*mix(.7,1.1,ex),sobra),raso),0.,1.);ag=mix(ag,ag*vec3(.62,1.12,1.02)+vec3(0.,.02,.014),smoothstep(120.,4.,d)*.55);}}
   float dif=max(dot(N,uSol),0.);
   vec3 c=ag*(uAmb*(1.05+.18*N.y)+uSolCor*(dif*(.16+.20*turvo)+.22+.16*turvo)); // agua nao e tinta: pouca luz difusa, a cor vem de dentro (difusa forte dava cara de iogurte)
@@ -270,13 +270,16 @@ void main(){
    vec2 a=vec2(1./256.,0.),ga=vec2(texture(uRuido,vP.xz*.31+a).r-q,texture(uRuido,vP.xz*.31+a.yx).r-q)*2.6+vec2(texture(uRuido,vP.xz*1.7+vP.y+a).b-fi,texture(uRuido,vP.xz*1.7+vP.y+a.yx).b-fi)*1.5;N=normalize(N-vec3(ga.x,0.,ga.y));
    float d1=9.,d2=9.,qual=0.;vec2 u=(vP.xz+(vec2(f,q)-.5)*.5)*vec2(.62,.95),g=floor(u);for(int i=-1;i<2;i++)for(int k=-1;k<2;k++){vec2 o=g+vec2(i,k),w=o+vec2(h21(o),h21(o+7.3))-u;float d=dot(w,w);if(d<d1){d2=d1;d1=d;qual=h21(o+3.1);}else d2=min(d2,d);}
     float fd=sqrt(d2)-sqrt(d1),lado=texture(uRuido,vec2(vP.x+vP.z,vP.y*3.)*.09).r; // basalto da Ilha dos Lobos: cinza-chumbo quase preto, blocos e fendas fundas, veios nas paredes
-    b=vec3(.115,.108,.100)*(.55+.35*r+.30*f)*(.85+.30*qual)*(.78+.30*q+.25*fi)*mix(1.,.65+.6*lado,1.-abs(N.y))*mix(.62,1.,smoothstep(.0,.6,N.y)); // sem linha pintada: as fendas sao relevo de verdade, a parede em pe fica mais escura
-    b=mix(b,vec3(.52,.50,.44)*(.8+.3*fi),smoothstep(.62,.80,r+.25*f)*smoothstep(.55,.9,N.y)*smoothstep(2.,5.,vP.y)*.55); // guano claro so no alto e no plano, onde os lobos deitam
+    // pedra das fotos: manchas fortes de claro e escuro, camadas finas na parede, rachaduras tortas de largura variada (nao uma rede de linhas iguais)
+    float man=texture(uRuido,vP.xz*.11+.3).g*.5+texture(uRuido,vP.xz*.47).r*.3+fi*.2;
+    float cam=fract(vP.y*2.6+(texture(uRuido,vP.xz*.04).r-.5)*1.6),estrato=smoothstep(.10,.0,cam)*smoothstep(.85,.3,abs(N.y)); // camadas da laje vistas de lado
+    float rc=texture(uRuido,vP.xz*.065+vec2(f,q)*.08).r,rach=smoothstep(.022+.03*q,.0,abs(rc-.5))*smoothstep(.3,.7,texture(uRuido,vP.xz*.02+.5).b); // rachadura que some e volta
+    b*=(.55+.75*man)*(.86+.20*qual)*mix(1.,.6+.6*lado,1.-abs(N.y))*mix(.55,1.,smoothstep(.0,.6,N.y))*(1.-.45*estrato)*(1.-.12*rach);
+    N=normalize(N+vec3(man-.5,0.,fi-.5)*.35);
    float w0=uLg[0].z*sin(dot(uLg[0].xy,vP.xz)-uLg[0].w*uT+uLgF.x)+uLg[1].z*sin(dot(uLg[1].xy,vP.xz)-uLg[1].w*uT+uLgF.y),am2=uLg[0].z+uLg[1].z;
    float topo=w0*1.25+.10+(.25+am2)*(f*.9+q*.5-.35),alto_=vP.y-topo,mo=smoothstep(1.25,.15,vP.y-am2*1.1-f*.5); // a agua lambe a pedra e escorre
-   float limo=smoothstep(.0,.35,alto_+.25)*smoothstep(.55+.35*f,.05,alto_)*smoothstep(.35,.65,q+.3*r); b=mix(b,vec3(.05,.06,.035)*(.7+.6*fi),limo*.6); // faixa de limo e craca logo acima da agua
-   b*=mix(1.,.48,mo);vec4 e=texture(uEsp,vP.xz*.21+vec2(0.,uT*.02));float ren=bolhas(e),fr=smoothstep(.10,.0,abs(alto_))*smoothstep(.40,.66,ren+.05),fio=smoothstep(.30,.0,alto_)*smoothstep(.70,.86,ren+(q-.5)*.25)*mo*smoothstep(.2,.5,1.-N.y); // so a borda da agua espuma; o resto escorre em fios finos
-   b=mix(b,vec3(.66,.66,.62),clamp(max(fr,fio*.55),0.,1.)*.85);
+   b*=mix(1.,.62,mo*smoothstep(.6,.0,alto_));vec4 e=texture(uEsp,vP.xz*.21+vec2(0.,uT*.02));float ren=bolhas(e),fr=smoothstep(.06,.0,abs(alto_))*smoothstep(.58,.78,ren),fio=smoothstep(.12,.0,alto_)*smoothstep(.70,.86,ren+(q-.5)*.25)*mo*smoothstep(.2,.5,1.-N.y); // so a borda da agua espuma; o resto escorre em fios finos
+   b=mix(b,vec3(.66,.66,.62),clamp(fr,0.,1.)*.8); // espuma so na linha onde a agua encosta
    vec3 Vv=normalize(uCam-vP),R=reflect(-Vv,normalize(N+vec3(f-.5,0.,q-.5)*.5));R.y=abs(R.y);luzNoite=(ceuBase(R)*(.02+.22*pow(1.-max(dot(N,Vv),0.),4.))+uSolCor*pow(max(dot(R,uSol),0.),60.)*.35)*max(mo,uMolhado*.6)*(1.-fr);}
   else if(t>.5&&t<1.5){
     vec2 u=vec2(abs(N.x)>.5?vP.z:vP.x,vP.y)/vec2(3.1,3.);vec2 f=fract(u),g=floor(u);

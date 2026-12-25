@@ -9,25 +9,28 @@ const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 const sor = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 const ruido = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = suave(0, 1, x - i), v = suave(0, 1, z - j); return mix(mix(sor(i, j), sor(i + 1, j), u), mix(sor(i, j + 1), sor(i + 1, j + 1), u), v); };
 export const dentroIlha = (x, z) => { const a = x - ILHA.x, b = z - ILHA.z; return Math.hypot((a * C + b * S) / ILHA.rx, (-a * S + b * C) / ILHA.rz); };
-// blocos de basalto: celulas de Voronoi tortas; devolve o sorteio da celula, quanto se esta longe da fenda e a inclinacao do bloco
+// lajes da ilha: celulas de Voronoi tortas; sorteio da celula, distancia ate a fenda, distancia ate o centro e inclinacao
 function bloco(x, z, s, sem) {
   const u = x / s + (ruido(x * 0.05 + sem, z * 0.05) - 0.5) * 0.9, v = z / s + (ruido(x * 0.05, z * 0.05 + sem) - 0.5) * 0.9, i = Math.floor(u), j = Math.floor(v); let d1 = 9, d2 = 9, id = 0, cx = 0, cz = 0;
   for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const ci = i + a, cj = j + b, px = ci + 0.15 + 0.7 * sor(ci + sem, cj), pz = cj + 0.15 + 0.7 * sor(ci, cj + sem * 1.7), dd = Math.hypot(px - u, pz - v); if (dd < d1) { d2 = d1; d1 = dd; id = sor(ci * 1.3 + sem, cj * 0.7); cx = u - px; cz = v - pz; } else if (dd < d2) d2 = dd; }
-  return { r: id, borda: d2 - d1, incl: (cx * Math.cos(id * 9) + cz * Math.sin(id * 9)) * (id - 0.3) };
+  return { r: id, borda: d2 - d1, meio: d1, incl: (cx * Math.cos(id * 9) + cz * Math.sin(id * 9)) * (id - 0.3) };
 }
+// Pelas fotos: a ilha e rente a agua. Lajes em camadas, tortas e quebradas em degraus de palmo, no maximo 1,5 m acima do mar;
+// o mar entra por canais e poças entre elas; por cima, algumas pedras redondas soltas
+export function pedraSolta(x, z) { const B = bloco(x, z, 11, 37); return B.r > 0.86 && B.meio < 0.2 ? 1.0 * Math.sqrt(1 - (B.meio / 0.2) ** 2) * (0.6 + B.r * 0.5) : 0; }
 export function alturaIlha(x, z) {
   const d = dentroIlha(x, z) + (ruido(x * 0.045, z * 0.045) - 0.5) * 0.55 + (ruido(x * 0.16 + 9, z * 0.16) - 0.5) * 0.18; if (d > 1.62) return -3;
-  // laje baixa (uns 2 m) feita de blocos de tamanhos alternados, tortos e soltos, com fendas onde a agua entra
-  const G = bloco(x, z, 17, 3), M = bloco(x, z, 6.5, 11), Q = bloco(x, z, 3.2, 23), dentro = suave(1.12, 0.62, d);
-  let h = -2.6 + 3.7 * dentro;
-  h += ((G.r - 0.45) * 1.5 + G.incl * 1.1) * suave(1.2, 0.75, d) - 1.0 * (1 - suave(0, 0.09, G.borda)) * suave(1.25, 0.9, d);
-  h += ((M.r - 0.5) * 0.85 + M.incl * 0.55) * suave(1.3, 0.85, d) - 0.5 * (1 - suave(0, 0.12, M.borda));
-  h += (Q.r - 0.5) * 0.35 - 0.22 * (1 - suave(0, 0.15, Q.borda));
-  if (d > 1.0 && M.r > 0.72) h = Math.max(h, -0.9 + (M.r - 0.72) * 6 * suave(0, 0.3, M.borda) - (d - 1.0) * 3); // pedras soltas saindo da agua na beira
-  return h + (ruido(x * 0.6, z * 0.6) - 0.5) * 0.18;
+  const G = bloco(x, z, 18, 3), M = bloco(x, z, 7, 11), Q = bloco(x, z, 3.4, 23), dentro = suave(1.18, 0.5, d);
+  let h = -1.7 + 2.2 * dentro + (G.r - 0.45) * 0.7 * dentro + (M.r - 0.5) * 0.55;
+  h = Math.floor(h / 0.45) * 0.45 + M.incl * 0.12 + G.incl * 0.1; // degraus das camadas, cada laje um pouco torta
+  h -= 0.9 * (1 - suave(0, 0.07, G.borda)) + 0.3 * (1 - suave(0, 0.09, M.borda)) + 0.12 * (1 - suave(0, 0.12, Q.borda)); // canais entre as lajes grandes, degraus entre as medias
+  if (Q.r < 0.13 && dentro > 0.45) h = Math.min(h, -0.18); // poça
+  h = Math.min(h, 1.5) + pedraSolta(x, z) * suave(1.3, 0.9, d);
+  if (d > 1.0 && M.r > 0.74) h = Math.max(h, -0.5 + (M.r - 0.74) * 4 * suave(0, 0.25, M.borda) - (d - 1.0) * 2.5); // pedras soltas na beira
+  return h + (ruido(x * 0.7, z * 0.7) - 0.5) * 0.1;
 }
 // O chao desenhado, o que se pisa e a linha da agua saem da mesma grade: pe e pedra sempre combinam
-const P = 1.5, X0 = ILHA.x - 129, Z0 = ILHA.z - 141, NX = 173, NZ = 189; let grade = null;
+const P = 1.0, X0 = ILHA.x - 129, Z0 = ILHA.z - 141, NX = 259, NZ = 283; let grade = null;
 function pronta() {
   if (grade) return grade; const y = new Float32Array(NX * NZ), d = new Float32Array(NX * NZ), k = (i, j) => i * NZ + j;
   for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) y[k(i, j)] = alturaIlha(X0 + i * P, Z0 + j * P);
@@ -50,8 +53,13 @@ export function chaoIlha(x, z) {
 export function malhaIlha(m, MAT) {
   const { y, k } = pronta(), ponto = (i, j) => {
     const x = X0 + i * P, z = Z0 + j * P, h = y[k(i, j)], e = (a, b) => y[k(clamp(a, 0, NX - 1), clamp(b, 0, NZ - 1))], n = V.uni([(e(i - 1, j) - e(i + 1, j)) / (2 * P), 1, (e(i, j - 1) - e(i, j + 1)) / (2 * P)]);
-    const r = ruido(x * 0.22, z * 0.22), q = ruido(x * 0.9 + 5, z * 0.9), seca = [0.200 + 0.08 * r, 0.152 + 0.05 * r, 0.125 + 0.04 * r], alga = r > 0.5 ? [0.13, 0.135, 0.030] : [0.15, 0.10, 0.035], preta = [0.035, 0.032, 0.026];
-    const s = suave(0.75, 1.35, h + q * 0.5), w = suave(0.15, 0.6, h + q * 0.3); return [x, h, z, ...n, ...seca.map((v, c) => mix(mix(preta[c], alga[c], w), v, s) * (0.8 + 0.35 * q)), MAT.laje];
+    // cores das fotos: laje seca bege-acinzentada e ocre; limo verde-vivo e amarelo-oliva onde molha; marrom escuro rente a agua; branco no alto; pedra solta cinza
+    const r = ruido(x * 0.13, z * 0.13), q = ruido(x * 0.9 + 5, z * 0.9), o = ruido(x * 0.05 + 3, z * 0.05);
+    const seca = [0.27 + 0.07 * r, 0.24 + 0.05 * r - 0.04 * o, 0.20 - 0.05 * o], verde = [0.08, 0.15, 0.03], oliva = [0.25, 0.22, 0.07], molhada = [0.075, 0.062, 0.045], branca = [0.62, 0.60, 0.55], cinza = [0.27, 0.26, 0.24];
+    const alga = verde.map((v, c) => mix(v, oliva[c], suave(0.35, 0.7, r + 0.3 * q))), limo = suave(-0.1, 0.15, h) * suave(1.05 + 0.4 * o, 0.45, h) * suave(0.62, 0.85, q * 0.55 + r * 0.6 + 0.25 * (1 - suave(0.1, 0.6, h)));
+    const solta = suave(0.25, 0.6, pedraSolta(x, z)), alto = suave(1.0, 1.45, h) * suave(0.85, 0.97, n[1]) * suave(0.45, 0.7, r);
+    let c = seca.map((v, i) => mix(mix(molhada[i], v, suave(-0.1, 0.6, h)), alga[i], limo * 0.9)); c = c.map((v, i) => mix(mix(v, branca[i], alto * 0.45), cinza[i], solta));
+    return [x, h, z, ...n, ...c.map(v => v * (0.82 + 0.3 * q)), MAT.laje];
   }, feito = new Map(), pt = (i, j) => { const c = k(i, j); if (!feito.has(c)) feito.set(c, ponto(i, j)); return feito.get(c); };
   for (let i = 0; i < NX - 1; i++) for (let j = 0; j < NZ - 1; j++) { if (Math.max(y[k(i, j)], y[k(i, j + 1)], y[k(i + 1, j + 1)], y[k(i + 1, j)]) < -1.9) continue; const a = pt(i, j), b = pt(i, j + 1), c = pt(i + 1, j + 1), d = pt(i + 1, j); for (const q of [a, b, c, a, c, d]) m.v.push(...q); }
 }
