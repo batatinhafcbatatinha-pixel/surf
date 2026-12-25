@@ -57,7 +57,7 @@
   // pegando onda: a fisica de verdade, com o piloto remando; mede todo quadro e fotografa na hora os quadros com erro
   { S.surf.voltar(); S.avanca(0.3); const ruins = {}; let nq = 0, fotos = 0, ult = -99;
     const foto = async m => { const { R, U, F, O } = m.base; for (const [d, h] of [[R, 0.5], [V.vez(F, -1), 0.9]]) { S.olha(V.mais(V.mais(O, V.vez(d, 2.3)), V.vez(U, h)), V.mais(O, V.vez(U, 0.55)), 0.75); cenas.push({ b: await createImageBitmap(document.getElementById('tela')), nome: 'pegando onda / ' + (m.erros[0] || 'sem erro').slice(0, 36), ruim: m.erros.length > 0 }); } };
-    for (let i = 0; i < 300 && S.surf.modo !== 'surfando'; i++) { S.avanca(0.1); if (S.surf.modo !== 'remando' || Math.hypot(S.surf.vx, S.surf.vz) < 1.5) continue; nq++; const m = medir('pegando onda', 'deitado'); for (const e of m.erros) { const k = e.replace(/[0-9]+/g, '#'); ruins[k] = (ruins[k] || 0) + 1; }
+    for (let i = 0; i < 900 && S.surf.modo !== 'surfando'; i++) { S.avanca(0.1); if (S.surf.modo !== 'remando' || Math.hypot(S.surf.vx, S.surf.vz) < 1.5) continue; nq++; const m = medir('pegando onda', 'deitado'); for (const e of m.erros) { const k = e.replace(/[0-9]+/g, '#'); ruins[k] = (ruins[k] || 0) + 1; }
       if (m.erros.length && fotos < 2 && i - ult > 8) { await foto(m); fotos++; ult = i; } }
     if (!fotos) cenas.push(...[]);
     relato.push({ nome: `pegando onda (${nq} quadros)`, erros: Object.entries(ruins).map(([e, k]) => `${e} em ${k} quadros`), info: {} }); }

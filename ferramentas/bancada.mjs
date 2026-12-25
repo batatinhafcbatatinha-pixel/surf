@@ -19,4 +19,4 @@ try {
   for (const c of r.relato) { const ok = !c.erros.length; falhou += !ok; console.log(`${ok ? 'ok  ' : 'ERRO'} ${c.nome.padEnd(30)} ${ok ? '' : c.erros.join('; ') + '  '}${JSON.stringify(c.info)}`); }
   if (erros.length) { console.log('erros na pagina:\n' + erros.join('\n')); falhou++; }
   console.log(`folha: ${saida}  (${(Date.now() - t0) / 1000 | 0} s)`);
-} finally { ws?.close(); nav.kill(); setTimeout(() => { try { rmSync(dir, { recursive: true, force: true, maxRetries: 4 }); } catch { } process.exit(falhou ? 1 : 0); }, 1500); }
+} finally { ws?.close(); const fim = () => { for (let i = 0; i < 20; i++) { try { rmSync(dir, { recursive: true, force: true }); break; } catch { const t = Date.now(); while (Date.now() - t < 250); } } process.exit(falhou ? 1 : 0); }; nav.once('exit', () => setTimeout(fim, 300)); nav.kill(); setTimeout(fim, 6000); } // espera o navegador fechar: apagar o perfil com ele aberto falhava e enchia o disco
