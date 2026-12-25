@@ -95,7 +95,8 @@ function linhasZ(cz, ondas) {
   const perto = ondas.map(o => [Math.abs(o.z - cz), o]).sort((a, b) => a[0] - b[0]);
   for (const [d, o] of perto) { if (d > 170) continue; const p = Math.max((nivel.det ? 0.035 : 0.075) * o.H, d * 0.009); for (let q = -1.6 * o.H; q < 2.9 * o.H; q += p * (q > -0.3 * o.H && q < 1.5 * o.H ? 1 : 2.2)) l.push(o.z + q); }
   // o labio que cai e uma lamina fina: nas duas ondas mais perto, linhas bem juntas onde a ponta se forma, e essas nunca saem no corte
-  const fixas = []; for (const [d, o] of perto.slice(0, 2)) { if (d > 90 || o.H < 0.5) continue; const p = Math.max((nivel.det ? 0.012 : 0.03) * o.H, 0.02); for (let q = -0.1 * o.H; q < 0.75 * o.H; q += p) fixas.push(o.z + q); }
+  const fixas = [], faixas = []; for (const [d, o] of perto.slice(0, 2)) { if (d > 90 || o.H < 0.5) continue; const p = Math.max((nivel.det ? 0.012 : 0.03) * o.H, 0.02), a = o.z - 0.1 * o.H, z = o.z + 0.75 * o.H; for (let q = a; q < z; q += p) fixas.push(q); faixas.push([a - p, z + p]); }
+  if (faixas.length) { const fora = l.filter(z => !faixas.some(([a, b]) => z > a && z < b)); l.length = 0; l.push(...fora); } // sem linha solta no meio das juntas: espaco desigual vira faixa na parede
   l.sort((a, b) => a - b); const nz = nivel.nz;
   if (l.length + fixas.length > nz) { const k = Math.max(nz - fixas.length, nz >> 1), r = [...fixas.slice(0, nz - k)]; for (let i = 0; i < k; i++) r.push(l[Math.round(i * (l.length - 1) / (k - 1))]); return r.sort((a, b) => a - b); }
   l.push(...fixas); l.sort((a, b) => a - b);
