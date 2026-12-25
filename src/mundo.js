@@ -181,7 +181,7 @@ export function construir(praia, leve = false) {
     return [...MATO.map((c, i) => c * (0.9 + 0.12 * o) + 0.02 * (i < 2)), MAT.mato];
   };
   const cor = (x, y, z, ny) => { const l = z - curva(x), v = suave(larg + 4, larg + 20, l + 9 * ond(x * 2.3, z * 2.1)); return v > 0.5 ? fundoCor(x, z, l) : [...AREIA, MAT.areia]; };
-  const xs = passos(-3200, 3200, 90, 2.6), zs = [-14, -7, 0, 5, 11, 20, 32, 46, 58, 66, 74, 82, 90, 98, 108, 122, 140, 165, 200, 260, 380, 700, 1500];
+  const xs = passos(-3200, 3200, 90, 2.6), zs = [-62, -36, -14, -7, 0, 5, 11, 20, 32, 46, 58, 66, 74, 82, 90, 98, 108, 122, 140, 165, 200, 260, 380, 700, 1500];
   m.terreno(xs, zs.map(z => z), solo, cor);
 
   if (praia === 'torres') {
