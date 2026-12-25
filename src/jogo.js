@@ -81,7 +81,7 @@ function usarNivel(n) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, w, 2, 0, gl.RED, gl.FLOAT, null);
   const a = gl.createVertexArray(), i = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
   // espacamento em x: fino perto da camera, chegando a 4,5 km
-  const ini = nomeNivel === 'alta' ? 0.22 : 0.42, m = nx / 2; let s = 1; for (let q = 0; q < 60; q++) s = Math.asinh(4500 * s / (ini * m));
+  const ini = nomeNivel === 'alta' ? 0.22 : nomeNivel === 'media' ? 0.30 : 0.38, m = nx / 2; let s = 1; for (let q = 0; q < 60; q++) s = Math.asinh(4500 * s / (ini * m));
   const xs = Float32Array.from({ length: nx }, (_, q) => { const u = (q - (nx - 1) / 2) / m; return Math.sinh(u * s) * ini * m / s; });
   const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
   const [ta, tb] = [[gl.RG32F, gl.RG, gl.FLOAT], [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]].map(([d, e, y], c) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, d, nx, nz, 0, e, y, null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + c, gl.TEXTURE_2D, t, 0); return t; });
@@ -136,6 +136,7 @@ function condicoes() { const t = $('tempo').value, h = $('hora').value; clima.fi
 let modoAnt = '';
 let nevoaR = 0;
 function solta(p, v, tam, vida, peso, alfa = 0.8, gota = 0) { if (parts.length < nivel.part) parts.push({ p, v, tam, vida, t: 0, peso, alfa, gota, s: Math.random() }); }
+const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const sai = (a = 1) => (Math.random() - 0.5) * a;
 let perto = [], pertoT = 0;
 function pedras(dt) { // a ondulacao chega, enche e explode na pedra
@@ -164,11 +165,17 @@ function respingos(dt) {
   }
   for (const o of mar.ondas) { // labio batendo na base e nevoa que o vento arranca da crista
     if (Math.abs(o.z - cam.p[2]) > 95) continue; const n = nivel.part / 500;
-    for (let i = 0; i < 9 * n; i++) {
-      const x = cam.p[0] + sai(110), b = mar.estagio(o, x); if (b < -1.2 || b > 5) continue; const H = mar.local(o, x).H; if (H < 0.35) continue;
+    for (let i = 0; i < 10 * n; i++) {
+      const x = cam.p[0] + sai(58), b = mar.estagio(o, x); if (b < -1.2 || b > 5) continue; const H = mar.local(o, x).H; if (H < 0.35) continue;
       if (b > 0.75 && b < 1.7 && Math.random() < dt * 34) { const q = mar.ponto(x, o.z + 0.9 * H); solta([x, q.y + 0.1 * H, o.z + 0.9 * H + q.dz + curva(x)], [sai(2.5), (0.7 + Math.random()) * 1.9 * Math.sqrt(H), o.c * (0.65 + Math.random() * 0.4)], (0.35 + Math.random() * 0.7) * Math.sqrt(H), 0.7 + Math.random() * 0.6, 0.8, 0.62); }
-      else if (b > 0.15 && b <= 0.75 && Math.random() < dt * 30) { const q0 = o.z + 0.3 * (0.85 * H + 0.12), q = mar.ponto(x, q0); solta([x, q.y - 0.05, q0 + q.dz + curva(x)], [sai(0.8), -0.3 + Math.random() * 0.8, o.c * (1 + 0.25 * o.cav)], 0.02 + Math.random() * 0.05, 0.6, 1, 0.9, 1); } // o labio se desfaz em gotas
+      else if (b > 0.10 && b <= 0.95) { // o labio se desfaz em veu de nevoa e gotas que se veem: esconde a aresta da dobra
+        const q0 = o.z + 0.3 * (0.85 * H + 0.12), q = mar.ponto(x, q0), z0 = q0 + q.dz + curva(x);
+        if (Math.random() < dt * 42) solta([x + sai(0.25), q.y + sai(0.12), z0 + sai(0.15)], [sai(0.9), -0.1 + Math.random() * 0.7, o.c * (0.95 + 0.2 * o.cav)], (0.28 + Math.random() * 0.40) * Math.sqrt(Math.max(H, 0.6)), 0.45 + Math.random() * 0.45, 0.22, 0.20 + Math.random() * 0.12, 0);
+        const sobe = Math.sqrt(Math.max(H, 0.5)), k = smoothstep(0.1, 0.8, b); // a crista perde a forca e se fragmenta em gotas que brilham
+        for (let j = 0; j < 3; j++) if (Math.random() < dt * 55 * k) solta([x + sai(0.6), q.y + sai(0.15) + 0.05, z0 + sai(0.3)], [sai(1.4), (0.4 + Math.random() * 1.8) * sobe, o.c * (0.9 + 0.35 * Math.random()) + 0.6 * sobe], 0.05 + Math.random() * 0.09, 0.5 + Math.random() * 0.6, 1, 0.9, 1);
+      }
       else if (b < 0.9 && vm > 3.5 && Math.random() < dt * vm * 0.9) { const q = mar.ponto(x, o.z); solta([x, q.y, o.z + q.dz + curva(x)], [w[0] * vm * 0.6 + sai(), 0.5 + Math.random() * 1.1, o.c * 0.5 + w[1] * vm * 0.5], 0.22 + Math.random() * 0.5, 0.5 + Math.random() * 0.7, 0.22, 0.26); }
+      else if (b > 1.25 && b < 4.5 && Math.random() < dt * 16) { const f = 0.5 + Math.random() * 0.9, q = mar.ponto(x, o.z + f * H); solta([x + sai(1.5), q.y + 0.15 * H, o.z + f * H + q.dz + curva(x)], [sai(1.2), (0.6 + Math.random() * 1.4) * Math.sqrt(H), o.c * (0.75 + Math.random() * 0.3)], (0.5 + Math.random() * 0.9) * Math.sqrt(H), 0.9 + Math.random() * 0.9, 0.25, 0.34); } // a espuma da quebra ferve e solta nevoa: tapa a silhueta lisa do monte branco
       else if (b > 1.6 && Math.random() < dt * 5) { const q = mar.ponto(x, o.z + 0.8 * H); solta([x, q.y + 0.1, o.z + 0.8 * H + q.dz + curva(x)], [sai(1.6), 1 + Math.random() * 1.7, o.c * 0.8], 0.2 + Math.random() * 0.4, 0.5, 0.9, 0.5); }
     }
   }
