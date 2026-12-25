@@ -124,6 +124,9 @@ export class Prancha {
       // a onda pegou a prancha: levanta
       const paraPraia = fz > 0.3, miuda = s.H < 0.5, desce = s.onda && s.d > 0 && s.b > (miuda ? -10 : -9) && (miuda ? s.nz > 0.025 : s.b < 1.05 ? s.nz > 0.14 : s.nz > 0.10); // onda miuda (Garopaba, Camboriu): face quase plana, quem rema forte pega // na espuma tambem da para levantar
       if (rema > 0.2 && paraPraia && desce && this.z - curva(this.x) < (miuda ? -4 : -10.5) && this.fundo < 0.3 && this.vz > s.onda.c * (miuda ? 0.6 : s.b < 1.05 ? 0.52 : 0.42) && s.H > (miuda ? 0.24 : 0.32) && s.y > -0.06) { this.vz = Math.max(this.vz, s.onda.c * 0.98); this.comecar(); }
+      // deitado e levado pela parede da onda em velocidade de surfe (entrou de lado, parou de remar): levanta ali mesmo, como um surfista faria
+      const vLev = Math.hypot(this.vx, this.vz), levado = this.modo === 'remando' && s.onda && s.b > -9 && s.H > 0.32 && this.fundo < 0.3 && fz > -0.25 && vLev > Math.max(3.2, s.onda.c * 0.5) && this.z - curva(this.x) < -10.5;
+      this.levado = levado ? (this.levado || 0) + dt : 0; if (this.levado > 0.45) { this.levado = 0; this.comecar(); return; }
       const zr = this.z - curva(this.x); if (zr > -9) this.precisaVoltar = true;
       if ((zr > -11 || this.z < -1000) && s.y - this.chao(this.x, this.z) < (this.z < -1000 ? 0.6 : 0.4)) { this.modo = 'andando'; this.tempo = 0; }
       return;
