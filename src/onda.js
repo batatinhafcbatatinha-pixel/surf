@@ -98,7 +98,7 @@ export class Mar {
   estagio(o, x) {
     const r = x - o.x0, k = r - o.S * Math.round(r / o.S);
     // o labio nao cai reto: a linha da quebra tem recortes
-    return (o.tq - (Math.sqrt(k * k + 9) - 3) / o.cp) / o.tb + 0.13 * Math.sin(x * 0.83 + o.S * 7) + 0.07 * Math.sin(x * 2.1 + o.S * 3);
+    return (o.tq - (Math.sqrt(k * k + 9) - 3) / o.cp) / o.tb + 0.13 * Math.sin(x * 0.83 + o.S * 7) + 0.07 * Math.sin(x * 2.1 + o.S * 3) + 0.045 * Math.sin(x * 5.3 + o.S * 11); // frequencias que nao se repetem juntas: a borda da quebra nao vira regua
   }
 
   // estagio que a onda tera quando a crista chegar em quem esta parado em (x, zl)
@@ -128,7 +128,7 @@ export class Mar {
       const w = d > 0 ? wf : wb, ch = Math.cosh(clamp(d / w, -12, 12)), e = 1 / (ch * ch);
       const cav = o.cav * (1 + 0.22 * Math.sin(x * 0.47 + o.S * 5) + 0.10 * Math.sin(x * 1.7 + o.S * 2));
       const joga = suave(-0.7, 0.75, b) * (1 - suave(1, 1.35, b)) * cav, cai = suave(0.40, 0.95, b) * (1 - suave(1, 1.3, b));
-      const m = (d - 0.3 * wf) / (0.15 * wf), ponta = Math.exp(-m * m); // igual ao GLSL: lamina fina
+      const m = (d - 0.3 * wf) / (0.10 * wf), ponta = Math.exp(-m * m); // igual ao GLSL: lamina fina
       const v = (d - 2.1 * wf) / (1.3 * wf);
       y += H * (e - 0.13 * arma * Math.exp(-v * v) - ponta * cai * 0.5);
       const e3 = e * e * e; dz += H * (0.9 * joga * e3 * e3 + ponta * cai * 0.45 * cav);

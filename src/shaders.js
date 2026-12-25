@@ -51,7 +51,7 @@ Pt ponto(float x,float q){
     float wf=mix(2.6*H+5.,.85*H+.12,arma),wb=mix(3.4*H+6.,2.3*H+.8,arma),w=d>0.?wf:wb;
     float ch=cosh(clamp(d/w,-12.,12.)),e=1./(ch*ch);
     float joga=smoothstep(-.7,.75,b)*(1.-smoothstep(1.,1.35,b))*cav,cai=smoothstep(.40,.95,b)*(1.-smoothstep(1.,1.3,b)); // o labio so existe enquanto e jogado: quando bate embaixo, desmancha (nao escorrega como almofada por cima da parede)
-    float m=(d-.3*wf)/(.15*wf),ponta=exp(-m*m),v=(d-2.1*wf)/(1.3*wf);
+    float m=(d-.3*wf)/(.10*wf),ponta=exp(-m*m),v=(d-2.1*wf)/(1.3*wf);
     y+=H*(e-.13*arma*exp(-v*v)-ponta*cai*.5); // a ponta curva para baixo, sem pingente que desce a onda inteira
     float e3=e*e*e;dz+=H*(.9*joga*e3*e3+ponta*cai*.45*cav); // so a pontinha de cima e jogada para a frente: o labio e fino, nao a metade de cima da onda inteira
     float idade=max(-d,0.)/6.5;
@@ -75,8 +75,8 @@ export const FORMA_F = CAB + ONDA + `
 uniform sampler2D uGrade;uniform vec4 uSurf;layout(location=0)out vec4 a;layout(location=1)out vec4 b;
 void main(){ivec2 i=ivec2(gl_FragCoord.xy);float x=texelFetch(uGrade,ivec2(i.x,0),0).r,q=texelFetch(uGrade,ivec2(i.y,1),0).r;
   Pt c=ponto(x,q);float y=c.p.y;
-  float rg=(texture(uRuido,vec2(x*.09,q*.09-uT*.18)).r-.35)+(texture(uRuido,vec2(x*.31,q*.27-uT*.45)).g-.5)*.7+(texture(uRuido,vec2(x*.93,q*.81-uT*.8)).b-.5)*.4; // espuma quebrada e rasgada em tres tamanhos, nao uma massa lisa
-  y+=max(c.branco,c.espuma*.8)*rg*.95*smoothstep(.0,.6,y+.25)*smoothstep(4.,-3.,q)/(1.+length(c.p-uCam)*.03)*mix(1.,.12,uSurf.w*smoothstep(3.2,.9,length(c.p.xz-uSurf.xz))); // espuma tem volume
+  float rg=(texture(uRuido,vec2(x*.09,q*.09-uT*.18)).r-.5)+(texture(uRuido,vec2(x*.31,q*.27-uT*.45)).b-.5)*.6; // centrado: o relevo da espuma sobe e desce, nao estufa uma camada por cima da agua
+  y+=max(c.branco,c.espuma*.8)*rg*.42*smoothstep(.0,.6,y+.25)*smoothstep(4.,-3.,q)/(1.+length(c.p-uCam)*.03)*mix(1.,.12,uSurf.w*smoothstep(3.2,.9,length(c.p.xz-uSurf.xz))); // espuma tem volume
   float ch2=(texture(uRuido,vec2(x*.043,q*.061)+uT*vec2(.011,-.017)).r-.5)+(texture(uRuido,vec2(x*.11,q*.08)-uT*vec2(.02,.01)).g-.5)*.5;
   y+=ch2*(.05+.16*c.crista)*smoothstep(-.3,.4,y)*smoothstep(3.,9.,length(c.p.xz-uSurf.xz)); // a crista nao e uma regua: ondulacao cruzada mexe a silhueta (longe da prancha, para o contato nao descolar)
   a=vec4(y,c.p.z-q-curva(x),0.,1.);b=vec4(c.espuma,c.crista,c.sombra,c.branco);}`;
@@ -190,17 +190,20 @@ void main(){
   if(uVf>9.){vec2 w=uEixo,rv=vec2(dot(vQ,vec2(-w.y,w.x))*.95+(texture(uRuido,vQ*.013).r-.5)*.8,dot(vQ,w)*.030-uT*.012);esp=max(esp,smoothstep(.62,.84,texture(uRuido,rv).r*.6+bo*.4)*smoothstep(9.,16.,uVf)*smoothstep(.45,.75,texture(uRuido,vQ*.031+.6).r)*.20);}
   esp=max(esp,smoothstep(.93,1.,vE.y)*smoothstep(.55,.85,bo*.7+est*.5)*.6); // so a beirada do labio se desfaz em fiapos
   esp*=mix(1.,.15+.85*smoothstep(-.35,.55,N.y),(1.-vE.w)*smoothstep(.2,.7,vE.y)); // a cortina que cai e agua, nao massa branca: so a espuma ja assentada fica por cima
+  esp*=1.-.75*smoothstep(.05,.45,max(vE.x,vE.w))*(1.-smoothstep(.22,.52,rasga)); // os buracos por ultimo: antes o max() acima ja enchia a quebra e eles nunca apareciam
   // beira: lamina fina e linha de espuma na areia
   float pf=prof(vQ.y)+vP.y;
   float rb=texture(uRuido,vQ*vec2(.045,.11)+vec2(0.,uT*.025)).g; // a linha d'agua nao e reta: renda de espuma que vai e volta
   esp=max(esp,smoothstep(.16+.16*rb,.02,pf)*smoothstep(.35,.62,bo));esp=max(esp,smoothstep(.06+.07*rb,.0,pf)*(.30+.45*rb));
   // relevo: a espuma velha e um filme fino; a da quebra tem gomos
-  vec2 w3=fq-vec2(0.,uT*.5);vec4 r3=texture(uRuido,w3*.11),r4=uLeve>.5?e1:texture(uRuido,w3*.43+.2);float rugo=mix(.35,1.,vE.w);
+  vec2 w3=fq-vec2(0.,uT*1.1);vec4 r3=texture(uRuido,w3*.55),r4=uLeve>.5?e1:texture(uRuido,w3*1.7+.2);float rugo=mix(.55,1.,max(vE.w,vE.x)); // gomos de palmo, que fervem: na escala de metros parecia glace
   vec3 ne=normalize(N+vec3(r3.r-.5+(r4.b-.5)*.8+(e2.g-e1.g)*.35,.25,r3.b-.5+(r4.r-.5)*.8+(e1.b-e2.b)*.3)*2.1*rugo);
   vec3 ambE=mix(vec3(dot(uAmb,vec3(.3,.5,.2))),uAmb,.5);
   vec3 ec=uEspumaCor*(ambE*(.82+.35*ne.y)+uSolCor*(max(dot(ne,uSol),0.)*.72+.07)+uNoite*(1.-uNuvens*.6)*vec3(.045,.055,.075))*(1.-.30*vE.z)*mix(.70+.38*bo,.42+.42*r3.r+.25*r4.b+.22*e1.g,vE.w)*(.72+.28*smoothstep(-.2,.6,ne.y+dot(ne,uSol)*.5)); // espuma que nao pega sol fica cinza: tem volume
-  ec*=vec3(1.03,1.,.95)*(uLeve>.5?.80+.16*bo-.10*(1.-mancha):.70+.32*bo-.16*(1.-mancha)); // bolhas e buracos: espuma com relevo, nao chantili liso
-  c=mix(c,ec,clamp(esp,0.,1.)*.96);
+  ec*=vec3(1.03,1.,.95)*(uLeve>.5?.80+.16*bo-.10*(1.-mancha):.62+.44*bo-.18*(1.-mancha)); // bolhas e buracos: espuma com relevo, nao chantili liso
+  if(uLeve<.5)ec+=uSolCor*pow(max(dot(ne,Hs),0.),60.)*.35*vE.w; // bolha molhada brilha
+  c*=1.-.18*smoothstep(.02,.3,esp)*(1.-smoothstep(.3,.8,esp)); // sombra de contato na borda da espuma
+  c=mix(c,ec,clamp(esp,0.,1.)*mix(.6,.92,smoothstep(.3,.9,esp)));
   // sombra do surfista: o proprio corpo tapa o sol
   if(uSurf.w>.5&&uNuvens<.93){vec3 l=normalize(uSol+vec3(0.,.02,0.));float sm=1.;
     if(uLeve>.5){vec3 s=vP-uSurf.xyz;sm=smoothstep(.10,.55,length(s+l*clamp(-dot(s,l),0.,2.2)));}else if(uSol.y>.02)sm=sombraCorpo(vP+vec3(0.,.02,0.),l);
