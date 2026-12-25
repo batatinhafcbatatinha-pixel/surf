@@ -128,7 +128,7 @@ export class Mar {
       const w = d > 0 ? wf : wb, ch = Math.cosh(clamp(d / w, -12, 12)), e = 1 / (ch * ch);
       const cav = o.cav * (1 + 0.22 * Math.sin(x * 0.47 + o.S * 5) + 0.10 * Math.sin(x * 1.7 + o.S * 2));
       const joga = suave(-0.7, 0.75, b) * (1 - post) * cav, cai = suave(0.40, 1.10, b) * (1 - post);
-      const m = (d - 0.3 * wf) / (0.24 * wf), ponta = Math.exp(-m * m);
+      const m = (d - 0.3 * wf) / (0.15 * wf), ponta = Math.exp(-m * m); // igual ao GLSL: lamina fina
       const v = (d - 2.1 * wf) / (1.3 * wf);
       y += H * (e - 0.13 * arma * Math.exp(-v * v) - ponta * cai * 0.86);
       dz += H * (1.1 * joga * e * e * e + ponta * cai * 0.85 * cav);

@@ -51,15 +51,15 @@ Pt ponto(float x,float q){
     float wf=mix(2.6*H+5.,.85*H+.12,arma),wb=mix(3.4*H+6.,2.3*H+.8,arma),w=d>0.?wf:wb;
     float ch=cosh(clamp(d/w,-12.,12.)),e=1./(ch*ch);
     float joga=smoothstep(-.7,.75,b)*(1.-post)*cav,cai=smoothstep(.40,1.10,b)*(1.-post);
-    float m=(d-.3*wf)/(.24*wf),ponta=exp(-m*m),v=(d-2.1*wf)/(1.3*wf);
+    float m=(d-.3*wf)/(.15*wf),ponta=exp(-m*m),v=(d-2.1*wf)/(1.3*wf);
     y+=H*(e-.13*arma*exp(-v*v)-ponta*cai*.86);
     dz+=H*(1.1*joga*e*e*e+ponta*cai*.85*cav);
     float idade=max(-d,0.)/6.5;
     float rastro=smoothstep(.9,1.3,b-idade/k2.w)*exp(-idade/4.0)*smoothstep(1.4*H+.5,.4*H,d);
     float frente=post*smoothstep(-2.6*H-1.,-.3*H,d)*smoothstep(2.1*H+.4,1.1*H,d);
     r.branco=max(r.branco,frente);
-    float nasce=e*smoothstep(.45,1.,b)*(1.-post)*smoothstep(-.6*wf,.15*wf,d)*(.55+.45*smoothstep(.6,1.,b)); // a crista ja espuma quando comeca a quebrar
-    r.espuma=max(r.espuma,max(max(rastro*.95,nasce*.85),max(frente,ponta*smoothstep(.25,.8,b)*(1.-post)*.9)));
+    float nasce=e*smoothstep(.95,1.35,b)*(1.-post)*smoothstep(-.6*wf,.15*wf,d); // a crista so espuma quando o labio ja bateu embaixo; antes e lamina de agua // a crista ja espuma quando comeca a quebrar
+    r.espuma=max(r.espuma,max(max(rastro*.95,nasce*.85),max(frente,ponta*smoothstep(.9,1.3,b)*(1.-post)*.7)));
     r.crista=max(r.crista,e*arma*(1.-post)*smoothstep(.25,.9,e));
     r.sombra=max(r.sombra,arma*(1.-post)*smoothstep(0.,1.1*wf,d)*smoothstep(3.2*wf,1.2*wf,d)*(.35+.65*smoothstep(-.3,.6,b)));
   }
@@ -187,7 +187,7 @@ void main(){
   float vf=min(uVf,17.);
   esp=max(esp,smoothstep(.95-.024*vf,1.10-.024*vf,texture(uRuido,vec2(vQ.x*.012,vQ.y*.03)-dv*.005).r)*smoothstep(6.,12.,uVf)*smoothstep(.45,.75,bo)*(1.-.6*smoothstep(-120.,-60.,vQ.y))*.8);
   if(uVf>9.){vec2 w=uEixo,rv=vec2(dot(vQ,vec2(-w.y,w.x))*.95+(texture(uRuido,vQ*.013).r-.5)*.8,dot(vQ,w)*.030-uT*.012);esp=max(esp,smoothstep(.62,.84,texture(uRuido,rv).r*.6+bo*.4)*smoothstep(9.,16.,uVf)*smoothstep(.45,.75,texture(uRuido,vQ*.031+.6).r)*.20);}
-  esp=max(esp,smoothstep(.86,1.,vE.y)*smoothstep(.35,.75,bo*.7+est*.5)*.85); // a ponta do labio se desfaz em espuma
+  esp=max(esp,smoothstep(.93,1.,vE.y)*smoothstep(.55,.85,bo*.7+est*.5)*.6); // so a beirada do labio se desfaz em fiapos
   // beira: lamina fina e linha de espuma na areia
   float pf=prof(vQ.y)+vP.y;
   float rb=texture(uRuido,vQ*vec2(.045,.11)+vec2(0.,uT*.025)).g; // a linha d'agua nao e reta: renda de espuma que vai e volta

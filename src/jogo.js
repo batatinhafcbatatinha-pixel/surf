@@ -94,8 +94,11 @@ function linhasZ(cz, ondas) {
   for (let z = ini; z < 14;) { l.push(z); z += nivel.det ? 0.5 + Math.abs(z - cz) * 0.022 : 0.9 + Math.abs(z - cz) * 0.045; } l.push(14);
   const perto = ondas.map(o => [Math.abs(o.z - cz), o]).sort((a, b) => a[0] - b[0]);
   for (const [d, o] of perto) { if (d > 170) continue; const p = Math.max((nivel.det ? 0.035 : 0.075) * o.H, d * 0.009); for (let q = -1.6 * o.H; q < 2.9 * o.H; q += p * (q > -0.3 * o.H && q < 1.5 * o.H ? 1 : 2.2)) l.push(o.z + q); }
+  // o labio que cai e uma lamina fina: nas duas ondas mais perto, linhas bem juntas onde a ponta se forma, e essas nunca saem no corte
+  const fixas = []; for (const [d, o] of perto.slice(0, 2)) { if (d > 90 || o.H < 0.5) continue; const p = Math.max((nivel.det ? 0.012 : 0.03) * o.H, 0.02); for (let q = -0.1 * o.H; q < 0.75 * o.H; q += p) fixas.push(o.z + q); }
   l.sort((a, b) => a - b); const nz = nivel.nz;
-  if (l.length > nz) { const r = []; for (let i = 0; i < nz; i++) r.push(l[Math.round(i * (l.length - 1) / (nz - 1))]); return r; }
+  if (l.length + fixas.length > nz) { const k = Math.max(nz - fixas.length, nz >> 1), r = [...fixas.slice(0, nz - k)]; for (let i = 0; i < k; i++) r.push(l[Math.round(i * (l.length - 1) / (k - 1))]); return r.sort((a, b) => a - b); }
+  l.push(...fixas); l.sort((a, b) => a - b);
   while (l.length < nz) l.push(14); return l;
 }
 function dimensionar() {
