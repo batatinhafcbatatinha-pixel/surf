@@ -1,4 +1,4 @@
-import { Mar, MAX_ONDAS, PRAIAS, clamp, mix, suave, curva, ventoDoDia } from './onda.js';
+import { Mar, MAX_ONDAS, PRAIAS, clamp, mix, suave, curva, ventoDoDia, nosDaBeira } from './onda.js';
 import { Prancha, piloto } from './prancha.js';
 import { Clima, TEMPOS } from './clima.js';
 import { construir, gerador, moveis, PLAT } from './mundo.js';
@@ -385,14 +385,14 @@ function desenhar(nPart, nFita) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, grade.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, grade.w, 2, gl.RED, gl.FLOAT, grade.d); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texRuido);
   const bc = mar.praia.bancos, cm = mar.comps;
   const fases = cm.map(m => (m[4] - m[3] * (mar.t - tempo % 3600)) % (2 * Math.PI)); // o relogio do mar nao e o do desenho
-  const onda = { uGrade: 1, uForma: 2, uTinta: 3, uNX: nivel.nx, uNZ: nivel.nz, uO1: o1, uO2: o2, uNO: desenhadas.length, uEspr: espr.uniforme(tempo), uL0: linhaDagua(mar.nivel), uM1: cm.flatMap(m => m.slice(0, 4)), uM2: fases, uA: mar.praia.A, uNivel: mar.nivel, uSurf, uBate: dBate, uIni: mar.ini, uCurva: (mar.praia.curva || [0, 0, 0, 0]).slice(0, 4), uCurvaL: (mar.praia.curva || [0, 0, 0, 0, 0, 0]).slice(4, 6), uBancos: [...bc[0], ...(bc[1] || [0, 0, 1])] };
+  const onda = { uGrade: 1, uForma: 2, uTinta: 3, uNX: nivel.nx, uNZ: nivel.nz, uO1: o1, uO2: o2, uNO: desenhadas.length, uEspr: espr.uniforme(tempo), uL0: linhaDagua(mar.nivel), uM1: cm.flatMap(m => m.slice(0, 4)), uM2: fases, uA: mar.praia.A, uNivel: mar.nivel, uSurf, uBate: dBate, uIni: mar.ini, uCurva: (mar.praia.curva || [0, 0, 0, 0]).slice(0, 4), uCurvaL: (mar.praia.curva || [0, 0, 0, 0, 0, 0]).slice(4, 6), uBeira: nosDaBeira(mar.praia.beira), uBancos: [...bc[0], ...(bc[1] || [0, 0, 1])] };
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, grade.f); gl.viewport(0, 0, nivel.nx, nivel.nz); gl.useProgram(P.forma.p); por(gl, P.forma, comum); por(gl, P.forma, onda); gl.bindVertexArray(vazio); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindFramebuffer(gl.FRAMEBUFFER, alvo.fm || alvo.f); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
   const usa = (p, extra) => { gl.useProgram(p.p); por(gl, p, comum); if (extra) por(gl, p, extra); };
   gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
 
   // cenario e surfista
-  usa(P.coisa, { uM: UM, uLg: cm.slice(5).flatMap(m => m.slice(0, 4)), uLgF: fases.slice(5), uEspr: onda.uEspr, uL0: onda.uL0, uCurva: onda.uCurva, uCurvaL: onda.uCurvaL }); const g = cena(praia); gl.bindVertexArray(g.a); gl.drawArrays(gl.TRIANGLES, 0, g.n);
+  usa(P.coisa, { uM: UM, uLg: cm.slice(5).flatMap(m => m.slice(0, 4)), uLgF: fases.slice(5), uEspr: onda.uEspr, uL0: onda.uL0, uCurva: onda.uCurva, uCurvaL: onda.uCurvaL, uBeira: onda.uBeira }); const g = cena(praia); gl.bindVertexArray(g.a); gl.drawArrays(gl.TRIANGLES, 0, g.n);
   const gente = verGente(fr);
   if (gente && praiaCheia.mov) { gl.bindVertexArray(praiaCheia.mov.a); const meia = Math.hypot(1, asp) * Math.tan(cam.fov / 2), perto = nomeNivel === 'baixa' ? 65 : nivel.det ? 190 : 110;
     for (const q of praiaCheia.trechos) { // pula o que esta atras ou fora da tela

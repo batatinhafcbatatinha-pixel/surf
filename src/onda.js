@@ -8,16 +8,16 @@ export const MAX_ONDAS = 10;
 // curva: formato da beira (ferramentas/praias.py, contorno do OpenStreetMap); nas praias novas os valores de A, bancos,
 // cav, pico e corre sao estimativas pelo tipo de praia: baia abrigada, praia de tombo ou praia aberta de banco de areia.
 export const PRAIAS = {
-  praiagrande: { nome: 'Torres', A: 0.100, bancos: [[95, 0.45, 20], [190, 0.5, 26]], cav: [0.3, 0.95], pico: [95, 160], corre: [3.8, 6.2], curva: [7.92, -138.03, -100.17, 133.56, -0.8, 0.8], frente: 128, vento: [0.13, 0.25, 0.11] },
+  praiagrande: { nome: 'Torres', A: 0.100, bancos: [[95, 0.45, 20], [190, 0.5, 26]], cav: [0.3, 0.95], pico: [95, 160], corre: [3.8, 6.2], curva: [7.92, -138.03, -100.17, 133.56, -0.8, 0.8], beira: [[-807,-36],[-516,8],[-51,21],[410,82],[600,-12]], frente: 128, vento: [0.13, 0.25, 0.11] },
   torres: { nome: 'Torres', A: 0.100, bancos: [[92, 0.45, 20]], cav: [0.35, 1.05], pico: [105, 165], corre: [3.8, 6.0] , frente: 108, vento: [0.13, 0.25, 0.11] },
   cidreira: { nome: 'Cidreira', A: 0.086, bancos: [[70, 0.35, 16], [150, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [4.2, 6.8] , frente: 112, vento: [0.15, 0.32, 0.04] },
-  capao: { nome: 'Capão da Canoa', A: 0.088, bancos: [[75, 0.35, 16], [160, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [4.2, 6.8], curva: [3.0, 12.57, -5.0, -6.19, -1.5, 1.5] , frente: 115, vento: [0.11, 0.19, 0.23] },
-  garopaba: { nome: 'Garopaba', A: 0.125, bancos: [[38, 0.18, 12]], cav: [0.25, 0.75], pico: [70, 130], corre: [3.2, 5.0], curva: [29.38, -263.26, -173.11, -114.78, -0.9, 0.7] , frente: 37, vento: [0.24, 0.37, 0.34] },
-  ferrugem: { nome: 'Ferrugem', A: 0.120, bancos: [[78, 0.5, 18]], cav: [0.55, 1.2], pico: [65, 115], corre: [3.6, 5.6], curva: [187.98, -232.41, -207.53, -1003.72, -0.5, 0.4] , frente: 103, vento: [0.13, 0.15, 0.34] },
-  rosa: { nome: 'Praia do Rosa', A: 0.112, bancos: [[70, 0.35, 16], [140, 0.45, 22]], cav: [0.4, 1.0], pico: [90, 150], corre: [3.8, 5.8], curva: [46.35, 2.9, -264.3, -360.8, -1.0, 0.75] , frente: 105, vento: [0.11, 0.12, 0.28] },
-  ingleses: { nome: 'Ingleses', A: 0.125, bancos: [[46, 0.2, 12], [95, 0.35, 18]], cav: [0.2, 0.75], pico: [60, 120], corre: [3.2, 5.0], curva: [-3.25, -45.66, 1.38, -47.34, -1.0, 1.0], frente: 66, vento: [0.14, 0.25, 0.16] },
-  joaquina: { nome: 'Joaquina', A: 0.120, bancos: [[90, 0.5, 20]], cav: [0.45, 1.1], pico: [80, 130], corre: [4.0, 6.0], curva: [-17.55, -38.65, 68.91, -49.81, -0.7, 1.3] , frente: 131, vento: [0.33, 0.27, 0.18] },
-  camboriu: { nome: 'Balneário Camboriú', A: 0.130, bancos: [[34, 0.14, 10]], cav: [0.15, 0.55], pico: [60, 110], corre: [3.0, 4.8], curva: [-95.04, 15.8, 6.71, -59.08, -1.5, 1.5] , frente: 64, vento: [0.13, 0.25, 0.27] },
+  capao: { nome: 'Capão da Canoa', A: 0.088, bancos: [[75, 0.35, 16], [160, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [4.2, 6.8], curva: [3.0, 12.57, -5.0, -6.19, -1.5, 1.5] , beira: [[-1341,49],[-702,26],[14,67],[715,63],[1349,30]], frente: 115, vento: [0.11, 0.19, 0.23] },
+  garopaba: { nome: 'Garopaba', A: 0.125, bancos: [[38, 0.18, 12]], cav: [0.25, 0.75], pico: [70, 130], corre: [3.2, 5.0], curva: [29.38, -263.26, -173.11, -114.78, -0.9, 0.7] , beira: [[-2,27]], frente: 37, vento: [0.24, 0.37, 0.34] },
+  ferrugem: { nome: 'Ferrugem', A: 0.120, bancos: [[78, 0.5, 18]], cav: [0.55, 1.2], pico: [65, 115], corre: [3.6, 5.6], curva: [187.98, -232.41, -207.53, -1003.72, -0.5, 0.4] , beira: [[-6,5]], frente: 103, vento: [0.13, 0.15, 0.34] },
+  rosa: { nome: 'Praia do Rosa', A: 0.112, bancos: [[70, 0.35, 16], [140, 0.45, 22]], cav: [0.4, 1.0], pico: [90, 150], corre: [3.8, 5.8], curva: [46.35, 2.9, -264.3, -360.8, -1.0, 0.75] , beira: [[-8,0]], frente: 105, vento: [0.11, 0.12, 0.28] },
+  ingleses: { nome: 'Ingleses', A: 0.125, bancos: [[46, 0.2, 12], [95, 0.35, 18]], cav: [0.2, 0.75], pico: [60, 120], corre: [3.2, 5.0], curva: [-3.25, -45.66, 1.38, -47.34, -1.0, 1.0], beira: [[11,6]], frente: 66, vento: [0.14, 0.25, 0.16] },
+  joaquina: { nome: 'Joaquina', A: 0.120, bancos: [[90, 0.5, 20]], cav: [0.45, 1.1], pico: [80, 130], corre: [4.0, 6.0], curva: [-17.55, -38.65, 68.91, -49.81, -0.7, 1.3] , beira: [[-9,18]], frente: 131, vento: [0.33, 0.27, 0.18] },
+  camboriu: { nome: 'Balneário Camboriú', A: 0.130, bancos: [[34, 0.14, 10]], cav: [0.15, 0.55], pico: [60, 110], corre: [3.0, 4.8], curva: [-95.04, 15.8, 6.71, -59.08, -1.5, 1.5] , beira: [[-1315,-58],[-665,-42],[75,-38],[761,-87],[1403,-46]], frente: 64, vento: [0.13, 0.25, 0.27] },
 };
 
 // frente: para onde a praia olha (graus); vento: fracao real das horas 2023-2025 com terral, maral e quase sem vento (< 2 m/s), dados/brutos.
@@ -36,8 +36,17 @@ export const suave = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); re
 
 // Desenho da linha da praia: tudo (fundo, crista e areia) acompanha esta curva. Nas baias soma o formato real da beira,
 // um polinomio em x (km) preso entre as pontas da praia; a mesma conta esta no GLSL (uCurva, uCurvaL).
-let C = [0, 0, 0, 0, 0, 0];
-export const curva = x => { const q = clamp(x / 1000, C[4], C[5]); return 5 * Math.sin(x / 140) + 2 * Math.sin(x / 53 + 1) + q * (C[0] + q * (C[1] + q * (C[2] + q * C[3]))); };
+// beira: onde a agua real foi medida no satelite (Google Maps, dez/2026), em metros para terra da curva do contorno; entre os
+// pontos a correcao passa suave, fora deles fica a do ultimo. A mesma conta esta no GLSL (uBeira).
+export const beiraDe = (k, x) => {
+  if (!k || !k.length) return 0; if (x <= k[0][0]) return k[0][1];
+  for (let i = 0; i < k.length - 1; i++) if (x < k[i + 1][0]) { const t = clamp((x - k[i][0]) / (k[i + 1][0] - k[i][0]), 0, 1); return k[i][1] + (k[i + 1][1] - k[i][1]) * t * t * (3 - 2 * t); }
+  return k[k.length - 1][1];
+};
+// seis pontos para o shader: os que faltam repetem o ultimo bem longe
+export const nosDaBeira = k => { const n = k && k.length ? k : [[0, 0]], r = []; for (let i = 0; i < 6; i++) { const q = n[Math.min(i, n.length - 1)]; r.push(i < n.length ? q[0] : q[0] + 1e5 * (i - n.length + 1), q[1]); } return r; };
+let C = [0, 0, 0, 0, 0, 0], B = [];
+export const curva = x => { const q = clamp(x / 1000, C[4], C[5]); return 5 * Math.sin(x / 140) + 2 * Math.sin(x / 53 + 1) + q * (C[0] + q * (C[1] + q * (C[2] + q * C[3]))) + beiraDe(B, x); };
 export const formaDaBeira = () => C;
 
 export class Mar {
@@ -47,7 +56,7 @@ export class Mar {
   }
 
   trocar(praia, cenario, povoar) {
-    this.praia = PRAIAS[praia]; this.id = praia; this.cenario = cenario; C = this.praia.curva || [0, 0, 0, 0, 0, 0];
+    this.praia = PRAIAS[praia]; this.id = praia; this.cenario = cenario; C = this.praia.curva || [0, 0, 0, 0, 0, 0]; B = this.praia.beira || [];
     let zm = -600; while (zm < -12 && this.agua(zm) > cenario.altura_quebra_estimada_m * 1.2 / 0.78) zm++;
     this.ini = Math.min(-320, zm - 110); // na ressaca a arrebentacao vai longe, entao a onda nasce mais longe
     if (povoar) {

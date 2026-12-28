@@ -49,8 +49,9 @@ float frenteMax(float x){float f=.5;for(int i=0;i<${MAX_ESPR};i++){vec4 e=uEspr[
 export const ONDA = FUNDO + `
 uniform vec4 uO1[${MAX_ONDAS}], uO2[${MAX_ONDAS}]; uniform int uNO; uniform vec4 uM1[7]; uniform float uM2[7];
 uniform float uIni;
-uniform vec4 uCurva;uniform vec2 uCurvaL;
-float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)));}
+uniform vec4 uCurva;uniform vec2 uCurvaL;uniform vec2 uBeira[6];
+float beira(float x){if(x<=uBeira[0].x)return uBeira[0].y;for(int i=0;i<5;i++){vec2 a=uBeira[i],b=uBeira[i+1];if(x<b.x)return mix(a.y,b.y,smoothstep(a.x,b.x,x));}return uBeira[5].y;}
+float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)))+beira(x);}
 struct Pt{vec3 p;float espuma,crista,sombra,branco,lam;};
 Pt ponto(float x,float q){
   Pt r;float y=0.,dz=0.;r.espuma=0.;r.crista=0.;r.sombra=0.;r.branco=0.;r.lam=0.;
@@ -109,8 +110,9 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);float x=texelFetch(uGrade,ivec2(i.x,0
 export const MAR_V = CAB + `
 uniform sampler2D uGrade,uForma,uTinta; uniform int uNX,uNZ;
 out vec3 vP,vN;out vec2 vQ;out vec4 vE;out float vDz,vLam;
-uniform vec4 uCurva;uniform vec2 uCurvaL;
-float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)));}
+uniform vec4 uCurva;uniform vec2 uCurvaL;uniform vec2 uBeira[6];
+float beira(float x){if(x<=uBeira[0].x)return uBeira[0].y;for(int i=0;i<5;i++){vec2 a=uBeira[i],b=uBeira[i+1];if(x<b.x)return mix(a.y,b.y,smoothstep(a.x,b.x,x));}return uBeira[5].y;}
+float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)))+beira(x);}
 vec2 g;vec3 pt(int i,int j){i=clamp(i,0,uNX-1);j=clamp(j,0,uNZ-1);
   float x=texelFetch(uGrade,ivec2(i,0),0).r,q=texelFetch(uGrade,ivec2(j,1),0).r;vec2 f=texelFetch(uForma,ivec2(i,j),0).rg;g=vec2(x,q);return vec3(x,f.x,q+f.y+curva(x));}
 void main(){
@@ -308,8 +310,9 @@ void main(){vec4 p=uM*vec4(aP,1.);vP=p.xyz;vL=aP;mat3 m=mat3(uM);vN=m*(aN/vec3(d
 
 // aC.a diz o material: 0 liso, 1 predio, 2 rocha, 3 areia, 4 mato, 5 luz acesa a noite
 export const COISA_F = CAB + ESPRAIA + `
-uniform vec4 uCurva;uniform vec2 uCurvaL;
-float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)));}
+uniform vec4 uCurva;uniform vec2 uCurvaL;uniform vec2 uBeira[6];
+float beira(float x){if(x<=uBeira[0].x)return uBeira[0].y;for(int i=0;i<5;i++){vec2 a=uBeira[i],b=uBeira[i+1];if(x<b.x)return mix(a.y,b.y,smoothstep(a.x,b.x,x));}return uBeira[5].y;}
+float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)))+beira(x);}
 // areia molhada pelo espraiado: wet escurece e seca devagar; film e a agua que acabou de escorrer e ainda espelha o ceu
 void molhado(float x,float s,float r,out float wet,out float film){wet=smoothstep(.6,-.6,s);film=wet;float xm=0.;
   for(int i=0;i<${MAX_ESPR};i++){vec4 e=uEspr[i];if(e.y<.01)continue;float U=forca(e,x),tm=U/.62,Xm=U*U/1.24;xm=max(xm,Xm);Xm+=recorte(e,x,Xm);if(s>Xm+.3)continue;
