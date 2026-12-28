@@ -65,9 +65,11 @@ const TONS = [[0, 1, 1, 0, 2, 3], [1, 2, 2, 3, 4, 3], [4, 5, 5, 6, 4]];
 // tenda e iglu sao as fracoes de tendas sanfonadas e barracas de praia, aluguel sao as fileiras de guarda-sol alugado
 const AZUL = [0.04, 0.16, 0.48], AMAR = [0.72, 0.50, 0.04], VERM = [0.62, 0.06, 0.04];
 export const LOTA = {
+  praiagrande: { conc: 1.5, cheio: 1.35, tenda: 0.14, iglu: 0.10, volei: 2, bocha: 2, churi: 1.8, aluguel: [AMAR, VERM] }, // a praia mais cheia de Torres
   torres: { conc: 1.2, cheio: 1, tenda: 0.06, iglu: 0.10, bocha: 2, churi: 1.6 }, cidreira: { conc: 1.1, cheio: 1, tenda: 0.05, iglu: 0.16, bocha: 2, churi: 1.8 },
   capao: { conc: 1.0, cheio: 1.25, tenda: 0.20, iglu: 0.08, volei: 2, bocha: 2, churi: 1.6, aluguel: [VERM, AMAR] }, garopaba: { conc: 1.3, cheio: 1.1, tenda: 0.12, iglu: 0.05 },
   ferrugem: { conc: 2.0, cheio: 1.15, tenda: 0.08, iglu: 0.04 }, rosa: { conc: 1.7, cheio: 0.7, tenda: 0.10, iglu: 0.04 },
+  ingleses: { conc: 1.2, cheio: 1.45, tenda: 0.16, iglu: 0.06, volei: 2, bocha: 1, churi: 1.3, aluguel: [AZUL, AMAR] }, // lotada de familias e argentinos
   joaquina: { conc: 1.5, cheio: 1.2, tenda: 0.12, iglu: 0.03, volei: 3, aluguel: [AZUL, AMAR, VERM] }, camboriu: { conc: 1.0, cheio: 1.35, tenda: 0.06, iglu: 0.02, volei: 2, aluguel: [AZUL] },
 };
 const IGLUS = [[0.05, 0.22, 0.45], [0.08, 0.32, 0.12], [0.62, 0.30, 0.04], [0.40, 0.40, 0.42], [0.50, 0.08, 0.10]], BOIAS = [[0.80, 0.30, 0.02], [0.80, 0.18, 0.40], [0.80, 0.66, 0.05], [0.05, 0.35, 0.70]];

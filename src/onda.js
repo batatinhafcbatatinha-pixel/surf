@@ -8,12 +8,14 @@ export const MAX_ONDAS = 10;
 // curva: formato da beira (ferramentas/praias.py, contorno do OpenStreetMap); nas praias novas os valores de A, bancos,
 // cav, pico e corre sao estimativas pelo tipo de praia: baia abrigada, praia de tombo ou praia aberta de banco de areia.
 export const PRAIAS = {
+  praiagrande: { nome: 'Torres', A: 0.100, bancos: [[95, 0.45, 20], [190, 0.5, 26]], cav: [0.3, 0.95], pico: [95, 160], corre: [3.8, 6.2], curva: [7.92, -138.03, -100.17, 133.56, -0.8, 0.8], frente: 128, vento: [0.13, 0.25, 0.11] },
   torres: { nome: 'Torres', A: 0.100, bancos: [[92, 0.45, 20]], cav: [0.35, 1.05], pico: [105, 165], corre: [3.8, 6.0] , frente: 108, vento: [0.13, 0.25, 0.11] },
   cidreira: { nome: 'Cidreira', A: 0.086, bancos: [[70, 0.35, 16], [150, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [4.2, 6.8] , frente: 112, vento: [0.15, 0.32, 0.04] },
   capao: { nome: 'Capão da Canoa', A: 0.088, bancos: [[75, 0.35, 16], [160, 0.5, 24]], cav: [0.12, 0.6], pico: [75, 125], corre: [4.2, 6.8], curva: [3.0, 12.57, -5.0, -6.19, -1.5, 1.5] , frente: 115, vento: [0.11, 0.19, 0.23] },
   garopaba: { nome: 'Garopaba', A: 0.125, bancos: [[38, 0.18, 12]], cav: [0.25, 0.75], pico: [70, 130], corre: [3.2, 5.0], curva: [29.38, -263.26, -173.11, -114.78, -0.9, 0.7] , frente: 37, vento: [0.24, 0.37, 0.34] },
   ferrugem: { nome: 'Ferrugem', A: 0.120, bancos: [[78, 0.5, 18]], cav: [0.55, 1.2], pico: [65, 115], corre: [3.6, 5.6], curva: [187.98, -232.41, -207.53, -1003.72, -0.5, 0.4] , frente: 103, vento: [0.13, 0.15, 0.34] },
   rosa: { nome: 'Praia do Rosa', A: 0.112, bancos: [[70, 0.35, 16], [140, 0.45, 22]], cav: [0.4, 1.0], pico: [90, 150], corre: [3.8, 5.8], curva: [46.35, 2.9, -264.3, -360.8, -1.0, 0.75] , frente: 105, vento: [0.11, 0.12, 0.28] },
+  ingleses: { nome: 'Ingleses', A: 0.125, bancos: [[46, 0.2, 12], [95, 0.35, 18]], cav: [0.2, 0.75], pico: [60, 120], corre: [3.2, 5.0], curva: [-3.25, -45.66, 1.38, -47.34, -1.0, 1.0], frente: 66, vento: [0.14, 0.25, 0.16] },
   joaquina: { nome: 'Joaquina', A: 0.120, bancos: [[90, 0.5, 20]], cav: [0.45, 1.1], pico: [80, 130], corre: [4.0, 6.0], curva: [-17.55, -38.65, 68.91, -49.81, -0.7, 1.3] , frente: 131, vento: [0.33, 0.27, 0.18] },
   camboriu: { nome: 'Balneário Camboriú', A: 0.130, bancos: [[34, 0.14, 10]], cav: [0.15, 0.55], pico: [60, 110], corre: [3.0, 4.8], curva: [-95.04, 15.8, 6.71, -59.08, -1.5, 1.5] , frente: 64, vento: [0.13, 0.25, 0.27] },
 };

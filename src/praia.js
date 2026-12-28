@@ -8,6 +8,9 @@ export const FEITOS = {
   torres: [
     { t: 'guarita', x: -60, l: 45, r: 2.7, n: '9', teto: 'escuro', toras: true }, { t: 'quiosque', x: 20, l: 55, r: 3.4, letra: 'LANCHES', cor: VER },
     { t: 'aluguel', x: -34, l: 54, r: 2.7, cor: [0.74, 0.70, 0.52] }, { t: 'aluguel', x: -6, l: 57, r: 2.7, cor: AMA, espanhol: true }, { t: 'quiosque', x: -82, l: 56, r: 3.4, letra: 'BEBIDAS', cor: VER }, { t: 'aluguel', x: 47, l: 53, r: 2.7, cor: VER }],
+  // Praia Grande: guaritas nos lugares do OpenStreetMap (LN 004 a 007), quiosques e aluguel de cadeiras perto da calcada
+  praiagrande: [{ t: 'guarita', x: -248, l: 42, r: 2.7, n: '4', teto: 'escuro', toras: true }, { t: 'guarita', x: 20, l: 42, r: 2.7, n: '5', teto: 'escuro', toras: true }, { t: 'guarita', x: 226, l: 42, r: 2.7, n: '6', teto: 'escuro', toras: true }, { t: 'guarita', x: 431, l: 42, r: 2.7, n: '7', teto: 'escuro', toras: true },
+    { t: 'quiosque', x: -120, l: 64, r: 3.4, letra: 'LANCHES', cor: VER }, { t: 'quiosque', x: 140, l: 64, r: 3.4, letra: 'BEBIDAS', cor: VER }, { t: 'aluguel', x: -40, l: 58, r: 2.7, cor: AMA, espanhol: true }, { t: 'aluguel', x: 70, l: 60, r: 2.7, cor: [0.74, 0.70, 0.52] }, { t: 'aluguel', x: 300, l: 58, r: 2.7, cor: VER }],
   cidreira: [
     { t: 'guarita', x: 44, l: 42, r: 2.7, n: '167', teto: 'amarelo' }, { t: 'guarita', x: -200, l: 42, r: 2.7, n: '166', teto: 'amarelo' }, { t: 'guarita', x: 300, l: 42, r: 2.7, n: '168', teto: 'amarelo' },
     { t: 'quiosque', x: 6, l: 69, r: 3.4, letra: 'LANCHES', cor: VER }, { t: 'aluguel', x: -28, l: 64, r: 2.7, cor: [0.74, 0.70, 0.52] }, { t: 'aluguel', x: 74, l: 66, r: 2.7, cor: AMA }, { t: 'quiosque', x: 112, l: 70, r: 3.4, letra: 'BEBIDAS', cor: VER }],
@@ -17,6 +20,9 @@ export const FEITOS = {
   garopaba: [{ t: 'guarita', x: 40, l: 24, r: 2.7, n: '', teto: 'amarelo' }, { t: 'quiosque', x: -60, l: 32, r: 3.4, letra: 'LANCHES', cor: AZU }, { t: 'aluguel', x: 10, l: 30, r: 2.7, cor: AMA }],
   ferrugem: [{ t: 'guarita', x: -20, l: 34, r: 2.7, n: '', teto: 'amarelo' }, { t: 'quiosque', x: 60, l: 46, r: 3.4, letra: 'BAR', cor: VDE }, { t: 'aluguel', x: 20, l: 42, r: 2.7, cor: AMA }],
   rosa: [{ t: 'guarita', x: 10, l: 32, r: 2.7, n: '', teto: 'amarelo' }, { t: 'quiosque', x: -70, l: 40, r: 3.4, letra: 'LANCHES', cor: VDE }, { t: 'aluguel', x: 50, l: 38, r: 2.7, cor: [0.74, 0.70, 0.52] }],
+  // Ingleses: guaritas nos lugares do OpenStreetMap; quiosques e cadeiras aproximados
+  ingleses: [...[-721, -549, -300, -150, 47, 255, 573].map(x => ({ t: 'guarita', x, l: 30, r: 2.7, n: '', teto: 'amarelo' })), { t: 'quiosque', x: -60, l: 40, r: 3.4, letra: 'LANCHES', cor: AZU }, { t: 'quiosque', x: 150, l: 40, r: 3.4, letra: 'BEBIDAS', cor: VER },
+    { t: 'aluguel', x: 0, l: 36, r: 2.7, cor: AMA, espanhol: true }, { t: 'aluguel', x: 100, l: 37, r: 2.7, cor: AZU, espanhol: true }],
   joaquina: [{ t: 'guarita', x: -60, l: 40, r: 2.7, n: '', teto: 'amarelo' }, { t: 'guarita', x: 260, l: 40, r: 2.7, n: '', teto: 'amarelo' }, { t: 'quiosque', x: -150, l: 52, r: 3.4, letra: 'LANCHES', cor: VER }, { t: 'aluguel', x: 0, l: 48, r: 2.7, cor: AMA }],
   camboriu: [...[-900, -450, 0, 450, 900].map(x => ({ t: 'guarita', x, l: 36, r: 2.7, n: '', teto: 'amarelo' })), { t: 'quiosque', x: 60, l: 56, r: 3.4, letra: 'LANCHES', cor: AZU },
     { t: 'aluguel', x: -40, l: 50, r: 2.7, cor: AMA }, { t: 'aluguel', x: 140, l: 52, r: 2.7, cor: VER }],

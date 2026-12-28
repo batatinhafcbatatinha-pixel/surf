@@ -1,6 +1,6 @@
 // Fisica do surfista. Sem desenho aqui: da para testar com node.
 import { LUGAR, morro } from './lugares.js';
-import { chaoIlha, ILHA } from './ilha.js';
+import { chaoIlha, ILHA, temIlha } from './ilha.js';
 import { FEITOS } from './praia.js';
 import { G, clamp, mix, suave, curva } from './onda.js';
 
@@ -24,7 +24,7 @@ export class Prancha {
     this.remada = 0; this.velNado ||= 1; this.folego = 1; this.fundo = 0; this.passada = 0; this.girado = 0; this.jato = 0; this.tubo = 0; this.onda = null; this.s = m.sonda(this.x, this.z);
   }
 
-  get naIlha() { return this.mar.praia.nome === 'Torres' && Math.hypot(this.x - ILHA.x, this.z - ILHA.z) < 400; }
+  get naIlha() { return temIlha(this.mar.id) && Math.hypot(this.x - ILHA.x, this.z - ILHA.z) < 400; }
 
   // Ao lado da Ilha dos Lobos, de frente para ela. No jogo da para subir nas pedras; na vida real o desembarque e proibido
   irParaIlha() {
@@ -55,20 +55,20 @@ export class Prancha {
   cair() { if (this.modo === 'caldo') return; this.fim('caldo'); this.modo = 'caldo'; this.tempo = 0; this.avisos.push(['caldo', 0]); }
 
   // Altura do chao: fundo do mar ou areia seca
-  chao(x, z) { if (z < -1000 && this.mar.praia.nome === 'Torres') { const y = chaoIlha(x, z); if (y > -9) return Math.max(y, -this.mar.prof(z)); } const l = z - curva(x); return l > 0 ? l * 0.028 : -this.mar.prof(l); }
+  chao(x, z) { if (z < -1000 && temIlha(this.mar.id)) { const y = chaoIlha(x, z); if (y > -9) return Math.max(y, -this.mar.prof(z)); } const l = z - curva(x); return l > 0 ? l * 0.028 : -this.mar.prof(l); }
 
   // Ate onde da para ir: a areia antes das dunas, o mar aberto e, em Torres, o pe do Morro das Furnas
   cerca() {
-    const torres = this.mar.praia.nome === 'Torres'; if (torres && this.z < -1000) for (const b of this.bichos || []) { // nao atravessa os bichos
+    const ilha = temIlha(this.mar.id), torres = this.mar.id === 'torres'; if (ilha && this.z < -1000) for (const b of this.bichos || []) { // nao atravessa os bichos
       if (b.nada) continue; const dx = this.x - b.x, dz = this.z - b.z, D = Math.hypot(dx, dz), r = 0.95 * b.esc + 0.25; if (D < r) { this.x = b.x + dx / (D || 1) * r; this.z = b.z + dz / (D || 1) * r; }
     }
     // na areia vai ate o pe das dunas; em Torres, so entre os dois morros
-    const id = this.mar.id, l = this.z - curva(this.x), mi = torres ? -2100 : this.mar.ini + 60, x = this.x, ma = torres ? (x > 64 ? 22 : 58) : LUGAR[id].areia - 6;
+    const id = this.mar.id, l = this.z - curva(this.x), mi = ilha ? -2200 : this.mar.ini + 60, x = this.x, ma = torres ? (x > 64 ? 22 : 58) : LUGAR[id].areia - 6;
     if (l > ma) { this.z -= l - ma; this.vz = Math.min(0, this.vz); } else if (l < mi) { this.z += mi - l; this.vz = Math.max(0, this.vz); }
     if (l > 20) for (const f of FEITOS[id]) { // quiosques e guaritas sao solidos; embaixo da guarita da para passar perto
       const r = f.r - 0.4, dx = this.x - f.x, dz = this.z - (f.l + curva(f.x)), D = Math.hypot(dx, dz); if (D < r) { this.x = f.x + dx / (D || 1) * r; this.z += dz / (D || 1) * (r - D); }
     }
-    this.x = clamp(this.x, torres ? (l > -60 ? -108 : -2950) : -1200, 1200); if (this.x !== x) this.vx = 0;
+    this.x = clamp(this.x, torres ? (l > -60 ? -108 : -2950) : ilha ? -1500 : -1200, ilha && !torres ? 1900 : 1200); // na Praia Grande se nada ate a ilha e, contornando o Farol, ate a Guarita if (this.x !== x) this.vx = 0;
     if (morro(id, this.x, this.z) > 1 && this.ok) { this.x = this.ok[0]; this.z = this.ok[1]; this.vx = this.vz = 0; } else this.ok = [this.x, this.z]; // costao dos morros reais
   }
 

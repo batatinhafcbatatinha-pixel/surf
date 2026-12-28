@@ -5,7 +5,20 @@ import { V } from './gl.js';
 import { clamp, mix } from './onda.js';
 
 export const ILHA = { x: -2530, z: -1800, rx: 135, rz: 62, giro: -0.90 };
-const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, C = Math.cos(ILHA.giro), S = Math.sin(ILHA.giro);
+// A mesma ilha vista de cada praia de Torres: lugar e giro no sistema daquela praia (OpenStreetMap). frente: para onde a praia olha (graus)
+// Na Guarita o sistema foi feito a mao e a frente (124) saiu de casar o rumo real da ilha (69 graus, 3,1 km); na Praia Grande, do contorno real.
+const ILHAS = { torres: { x: -2530, z: -1800, giro: -0.90, frente: 124 }, praiagrande: { x: 38, z: -1935, giro: -0.77, frente: 127.6 } };
+export const temIlha = p => !!ILHAS[p];
+const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; let C = Math.cos(ILHA.giro), S = Math.sin(ILHA.giro);
+export function ilhaPara(p) { const q = ILHAS[p]; if (!q || (q.x === ILHA.x && q.z === ILHA.z)) return; Object.assign(ILHA, q); C = Math.cos(q.giro); S = Math.sin(q.giro); X0 = ILHA.x - 129; Z0 = ILHA.z - 141; grade = null; }
+// Ponto do sistema de uma praia para o de outra, passando pelo mundo real (leste, norte) a partir da ilha
+const eixos = f => { const a = f * Math.PI / 180, n = [Math.sin(a), Math.cos(a)]; return { n, xd: [n[1], -n[0]] }; };
+export function entrePraias(de, para, x, z) {
+  const A = ILHAS[de], B = ILHAS[para], ea = eixos(A.frente), eb = eixos(B.frente), u = x - A.x, w = z - A.z;
+  const e = ea.xd[0] * u - ea.n[0] * w, no = ea.xd[1] * u - ea.n[1] * w; // sistema da praia -> leste, norte
+  return [B.x + e * eb.xd[0] + no * eb.xd[1], B.z - (e * eb.n[0] + no * eb.n[1])];
+}
+export const outrasPraiasDaIlha = p => Object.keys(ILHAS).filter(q => q !== p);
 const sor = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 const ruido = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = suave(0, 1, x - i), v = suave(0, 1, z - j); return mix(mix(sor(i, j), sor(i + 1, j), u), mix(sor(i, j + 1), sor(i + 1, j + 1), u), v); };
 export const dentroIlha = (x, z) => { const a = x - ILHA.x, b = z - ILHA.z; return Math.hypot((a * C + b * S) / ILHA.rx, (-a * S + b * C) / ILHA.rz); };
@@ -30,7 +43,7 @@ export function alturaIlha(x, z) {
   return h + (ruido(x * 0.7, z * 0.7) - 0.5) * 0.1;
 }
 // O chao desenhado, o que se pisa e a linha da agua saem da mesma grade: pe e pedra sempre combinam
-const P = 1.0, X0 = ILHA.x - 129, Z0 = ILHA.z - 141, NX = 259, NZ = 283; let grade = null;
+const P = 1.0, NX = 259, NZ = 283; let X0 = ILHA.x - 129, Z0 = ILHA.z - 141, grade = null;
 function pronta() {
   if (grade) return grade; const y = new Float32Array(NX * NZ), d = new Float32Array(NX * NZ), k = (i, j) => i * NZ + j;
   for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) y[k(i, j)] = alturaIlha(X0 + i * P, Z0 + j * P);

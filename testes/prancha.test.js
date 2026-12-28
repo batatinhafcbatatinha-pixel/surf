@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Mar } from '../src/onda.js';
 import { Prancha, piloto } from '../src/prancha.js';
-import { ILHA, chaoIlha } from '../src/ilha.js';
+import { ILHA, chaoIlha, ilhaPara, entrePraias } from '../src/ilha.js';
 import { FEITOS } from '../src/praia.js';
 import { curva } from '../src/onda.js';
 const C = JSON.parse(readFileSync(new URL('../dados/cenarios.json', import.meta.url)));
 const sorte = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
-for (const [p, c] of [['torres', 'tipico'], ['torres', 'grande'], ['cidreira', 'tipico'], ['cidreira', 'pequeno'], ['capao', 'tipico'], ['ferrugem', 'tipico'], ['rosa', 'grande'], ['joaquina', 'grande'], ['garopaba', 'grande'], ['camboriu', 'grande']])
+for (const [p, c] of [['praiagrande', 'tipico'], ['praiagrande', 'grande'], ['torres', 'tipico'], ['torres', 'grande'], ['cidreira', 'tipico'], ['cidreira', 'pequeno'], ['capao', 'tipico'], ['ferrugem', 'tipico'], ['rosa', 'grande'], ['joaquina', 'grande'], ['garopaba', 'grande'], ['camboriu', 'grande'], ['ingleses', 'grande']])
   test(`piloto surfa em ${p} ${c}`, () => {
     const r = sorte(11), m = new Mar(p, C[p][c], r), s = new Prancha(m, r), voltas = [], dt = 1 / 60; let espera = 0;
     for (let i = 0; i < 60 * 150; i++) {
@@ -39,8 +39,8 @@ test('a pe, um toque curto vira pouco e segurar vira bastante', () => {
   const toque = gira(0.1), segura = gira(1); assert.ok(toque < 0.12, `toque virou ${toque}`); assert.ok(segura > 1 && segura < 2, `segurar virou ${segura}`);
 });
 
-test('da para subir remando na Ilha dos Lobos, andar nas pedras e voltar para a agua', () => {
-  const r = sorte(5), m = new Mar('torres', C.torres.tipico, r), s = new Prancha(m, r), dt = 1 / 60; s.irParaIlha(); assert.equal(s.modo, 'remando');
+for (const praia of ['torres', 'praiagrande']) test(`da para subir remando na Ilha dos Lobos (${praia}), andar nas pedras e voltar para a agua`, () => {
+  ilhaPara(praia); const r = sorte(5), m = new Mar(praia, C[praia].tipico, r), s = new Prancha(m, r), dt = 1 / 60; s.irParaIlha(); assert.equal(s.modo, 'remando');
   const vai = (seg, ir, fim) => { for (let t = 0; t < seg && !fim(); t += dt) { const a = ir(); m.passo(dt); s.passo(dt, { vira: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(a - s.rumo), Math.cos(a - s.rumo)) * 3)), frente: 1, ir: a }); } };
   const meio = () => Math.atan2(ILHA.x - s.x, ILHA.z - s.z), D = () => Math.hypot(ILHA.x - s.x, ILHA.z - s.z);
   vai(200, meio, () => D() < 3); assert.equal(s.modo, 'andando'); assert.ok(D() < 3, `parou a ${D()} m do meio`); assert.ok(Math.abs(s.y - chaoIlha(s.x, s.z)) < 0.4, 'pe na pedra');
@@ -57,4 +57,12 @@ test('na areia, ninguem atravessa quiosque nem guarita', () => {
     for (let i = 0; i < 60 * 6; i++) { m.passo(1 / 60); s.passo(1 / 60, { vira: 0, frente: 1, pulo: false, ir: 0 }); perto = Math.min(perto, Math.hypot(s.x - f.x, s.z - f.l - curva(f.x))); }
     assert.ok(perto > f.r - 0.6, `${p} ${f.t} ${f.x}: chegou a ${perto}`);
   }
+});
+
+test('a Ilha dos Lobos fica onde o mapa diz, vista da Praia Grande e da Guarita', () => {
+  ilhaPara('praiagrande'); assert.ok(Math.abs(Math.hypot(ILHA.x, ILHA.z) - 1935) < 30, 'Praia Grande: 1,9 km bem na frente');
+  const g = entrePraias('praiagrande', 'torres', ILHA.x, ILHA.z); assert.ok(Math.hypot(g[0] + 2530, g[1] + 1800) < 1, 'a mesma ilha nos dois sistemas');
+  const v = entrePraias('torres', 'praiagrande', ...entrePraias('praiagrande', 'torres', 700, -300)); assert.ok(Math.hypot(v[0] - 700, v[1] + 300) < 0.01, 'ida e volta');
+  const praia = entrePraias('torres', 'praiagrande', 0, 0); assert.ok(Math.abs(Math.hypot(...praia) - 2690) < 150, `Guarita a ${Math.hypot(...praia)} m da Praia Grande`);
+  ilhaPara('torres');
 });

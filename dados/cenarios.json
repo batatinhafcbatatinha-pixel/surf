@@ -302,5 +302,81 @@
       "vento_ms": 4.1,
       "vento_vem_de_graus": 27
     }
+  },
+  "praiagrande": {
+    "pequeno": {
+      "hs_mar_aberto_m": 0.87,
+      "periodo_s": 7.7,
+      "onda_vem_de_graus": 116,
+      "altura_quebra_estimada_m": 1.2,
+      "ondas_por_minuto": 7.8,
+      "vento_ms": 3.5,
+      "vento_vem_de_graus": 37
+    },
+    "tipico": {
+      "hs_mar_aberto_m": 1.31,
+      "periodo_s": 8.0,
+      "onda_vem_de_graus": 126,
+      "altura_quebra_estimada_m": 1.8,
+      "ondas_por_minuto": 7.5,
+      "vento_ms": 4.8,
+      "vento_vem_de_graus": 51
+    },
+    "grande": {
+      "hs_mar_aberto_m": 1.92,
+      "periodo_s": 8.95,
+      "onda_vem_de_graus": 136,
+      "altura_quebra_estimada_m": 2.5,
+      "ondas_por_minuto": 6.7,
+      "vento_ms": 6.1,
+      "vento_vem_de_graus": 76
+    },
+    "ressaca": {
+      "hs_mar_aberto_m": 3.07,
+      "periodo_s": 10.4,
+      "onda_vem_de_graus": 145,
+      "altura_quebra_estimada_m": 3.9,
+      "ondas_por_minuto": 5.8,
+      "vento_ms": 7.7,
+      "vento_vem_de_graus": 211
+    }
+  },
+  "ingleses": {
+    "pequeno": {
+      "hs_mar_aberto_m": 0.09,
+      "periodo_s": 8.2,
+      "onda_vem_de_graus": 144,
+      "altura_quebra_estimada_m": 0.2,
+      "ondas_por_minuto": 7.3,
+      "vento_ms": 3.3,
+      "vento_vem_de_graus": 234
+    },
+    "tipico": {
+      "hs_mar_aberto_m": 0.19,
+      "periodo_s": 7.85,
+      "onda_vem_de_graus": 134,
+      "altura_quebra_estimada_m": 0.4,
+      "ondas_por_minuto": 7.6,
+      "vento_ms": 4.4,
+      "vento_vem_de_graus": 176
+    },
+    "grande": {
+      "hs_mar_aberto_m": 1.28,
+      "periodo_s": 7.4,
+      "onda_vem_de_graus": 85,
+      "altura_quebra_estimada_m": 1.7,
+      "ondas_por_minuto": 8.1,
+      "vento_ms": 4.6,
+      "vento_vem_de_graus": 9
+    },
+    "ressaca": {
+      "hs_mar_aberto_m": 2.1,
+      "periodo_s": 8.2,
+      "onda_vem_de_graus": 84,
+      "altura_quebra_estimada_m": 2.6,
+      "ondas_por_minuto": 7.3,
+      "vento_ms": 5.9,
+      "vento_vem_de_graus": 24
+    }
   }
 }

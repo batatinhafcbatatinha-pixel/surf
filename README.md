@@ -1,6 +1,6 @@
 # Surf Gaúcho
 
-Jogo de surfe no navegador com oito praias: **Torres** (Praia da Guarita), **Cidreira** (plataforma de pesca) e **Capão da Canoa**, no Rio Grande do Sul; **Garopaba**, **Ferrugem**, **Praia do Rosa**, **Joaquina** (Florianópolis) e **Balneário Camboriú**, em Santa Catarina. Ondas, vento, cor da água e cenário partem de dados reais de cada lugar.
+Jogo de surfe no navegador com dez praias, a principal de cada cidade e algumas a mais: **Torres** (Praia Grande e Guarita), **Cidreira** (plataforma de pesca) e **Capão da Canoa**, no Rio Grande do Sul; **Garopaba** (Praia Central e Ferrugem), **Imbituba** (Praia do Rosa), **Florianópolis** (Ingleses e Joaquina) e **Balneário Camboriú**, em Santa Catarina. No menu, cada cidade é um cartão: as setas, ou arrastar o dedo, trocam a praia, e o recorde dela aparece no meio. Ondas, vento, cor da água e cenário partem de dados reais de cada lugar.
 
 ![Cidreira](docs/imagens/cidreira.jpg)
 
@@ -42,7 +42,7 @@ As **guaritas de salva-vidas**, os quiosques e o aluguel de cadeiras seguem foto
 
 **Gente na praia** vai de Ninguém a Carnaval. Quanto mais cheia, mais pesa. A quantidade também acompanha a Imagem: na Leve aparece cerca de um sexto das pessoas e na Média pouco menos da metade, e a Automática tira gente sozinha se o jogo ficar lento. Cada praia lota do seu jeito, a partir de fotos de Carnaval e Ano-Novo: fileiras de guarda-sol alugado em Camboriú, Joaquina e Capão, tendas sanfonadas em Capão, barracas de praia no RS, gente concentrada perto do centro na Ferrugem e no Rosa. Tem vôlei, frescobol, altinha, bocha, crianças de boia e de pranchinha, e ambulantes de picolé, sorvete, churipan, queijo coalho, castanha, canga e chapéu. O som da praia muda com o que está perto: conversa, pagode numa caixinha de som e a batida da bola.
 
-Em Torres, a **Ilha dos Lobos** fica no lugar e no tamanho reais (OpenStreetMap), a cerca de 3 km da Guarita. Dá para ir remando (uns 27 minutos na velocidade Normal, uns 22 na Rápida), ir pela pausa, ou escolher "Começar em" na tela inicial. Os lobos-marinhos variam de quantidade a cada partida. No jogo dá para subir nas pedras e chegar perto deles; na vida real, o desembarque é proibido.
+Em Torres, a **Ilha dos Lobos** fica no lugar e no tamanho reais (OpenStreetMap): a 1,9 km bem em frente à Praia Grande e a cerca de 3 km da Guarita. Praia Grande e Guarita são o mesmo mar: nadando, dá para ir de uma à outra contornando o Morro do Farol, ou ir até a ilha e voltar para qualquer uma das duas; o jogo troca de praia sozinho no meio do caminho. Na Praia Grande também estão, nos lugares do mapa, as lajes de basalto do canto sul, o Farol de Torres e os Molhes do Mampituba. Dá para ir remando (uns 27 minutos na velocidade Normal, uns 22 na Rápida), ir pela pausa, ou escolher "Começar em" na tela inicial. Os lobos-marinhos variam de quantidade a cada partida. No jogo dá para subir nas pedras e chegar perto deles; na vida real, o desembarque é proibido.
 
 Também aceita controle. Mar, tempo e hora são sorteados, ou escolhidos na tela inicial; uma hora do jogo passa em 3 minutos. A Imagem também troca na pausa. Em **Imagem**, "Automática" escolhe pela placa de vídeo.
 

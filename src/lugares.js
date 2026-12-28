@@ -3,15 +3,19 @@
 // (ferramentas/praias.py, a partir do OpenStreetMap e do relevo SRTM). Larguras de areia e cidades sao estimativas.
 import { curva } from './onda.js';
 
-export const ORDEM = ['torres', 'cidreira', 'capao', 'garopaba', 'ferrugem', 'rosa', 'joaquina', 'camboriu'];
+export const ORDEM = ['praiagrande', 'torres', 'cidreira', 'capao', 'garopaba', 'ferrugem', 'rosa', 'ingleses', 'joaquina', 'camboriu'];
 // areia: metros da beira ate a duna ou a calcada; espera: onde os surfistas esperam a serie, metros mar adentro
 export const LUGAR = {
+  // Praia Grande: areia larga e plana entre os Molhes do Mampituba e o Morro do Farol, predios na beira-mar (OpenStreetMap)
+  praiagrande: { centro: 0, larg: 170, fundo: 66, areia: 74, duna: 1.0, espera: 115, semente: 367, cor: [0.42, 0.345, 0.24], cidade: 'predios' },
   torres: { centro: -22, larg: 82, fundo: 54, areia: 62, duna: 2.6, espera: 118, semente: 51, cor: [0.40, 0.325, 0.225] },
   cidreira: { centro: 20, larg: 150, fundo: 72, areia: 88, duna: 3.0, espera: 92, semente: 97, cor: [0.38, 0.335, 0.26] },
   capao: { centro: 0, larg: 160, fundo: 70, areia: 80, duna: 1.6, espera: 100, semente: 131, cor: [0.39, 0.34, 0.265], cidade: 'predios' },
   garopaba: { centro: 0, larg: 110, fundo: 38, areia: 42, duna: 0.8, espera: 45, semente: 173, cor: [0.47, 0.42, 0.32], cidade: 'vila' },
   ferrugem: { centro: 0, larg: 110, fundo: 52, areia: 58, duna: 4.5, espera: 95, semente: 211, cor: [0.48, 0.43, 0.335], cidade: 'pouca' },
   rosa: { centro: 0, larg: 120, fundo: 48, areia: 52, duna: 3.2, espera: 100, semente: 257, cor: [0.49, 0.44, 0.345], cidade: 'pousadas' },
+  // Ingleses: a praia mais cheia de Florianopolis, areia media, bairro de predios baixos colado na areia
+  ingleses: { centro: 0, larg: 160, fundo: 44, areia: 48, duna: 1.2, espera: 60, semente: 409, cor: [0.53, 0.49, 0.40], cidade: 'predios' },
   joaquina: { centro: 0, larg: 120, fundo: 58, areia: 66, duna: 6.0, espera: 105, semente: 293, cor: [0.53, 0.49, 0.40], cidade: 'joaquina', dunas: true },
   camboriu: { centro: 0, larg: 180, fundo: 62, areia: 72, duna: 0.5, espera: 50, semente: 331, cor: [0.47, 0.43, 0.34], cidade: 'arranha' },
 };

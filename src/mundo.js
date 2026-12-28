@@ -174,6 +174,7 @@ export function construir(praia, leve = false) {
   const cid = LUGAR[praia].cidade, urb = cid === 'arranha' || cid === 'predios', RESTINGA = [0.062, 0.084, 0.036];
   const fundoCor = (x, z, l) => { // o que fica atras da areia, como nas fotos de cada praia
     const o = ond(x * 3, z * 2);
+    if (praia === 'praiagrande' && x > 230 && l < larg + 34) return [...[0.10, 0.16, 0.05].map(c => c * (0.85 + 0.3 * o)), MAT.mato]; // gramado do parque, perto do morro
     if (urb) { if (l < larg + 12) return [0.52, 0.50, 0.46, MAT.laje]; if (l < larg + 26) return [0.13, 0.13, 0.135, MAT.laje]; return [...[0.36, 0.345, 0.32].map(c => c * (0.82 + 0.3 * o)), MAT.laje]; } // calcadao, avenida e quadras
     if (cid === 'vila') { const v = 0.35 + 0.3 * suave(-0.3, 0.6, ond(x * 0.6, z * 0.6)); return [...[0.40, 0.38, 0.34].map((c, i) => mix(RESTINGA[i] * 1.2, c * (0.85 + 0.2 * o), v)), MAT.laje]; } // ruas e quintais
     if (LUGAR[praia].dunas && l < larg + 520) return [...AREIA.map(c => c * (1.04 + 0.05 * o)), MAT.areia]; // dunas da Joaquina
@@ -203,7 +204,7 @@ export function construir(praia, leve = false) {
     for (let i = 0; i < 90; i++) { const x = (r() - 0.5) * 900, z = 118 + r() * 130; m.arvore(x, solo(x, z) - 0.2, z, 7 + r() * 7, r, [0.045, 0.080, 0.030]); }
     for (let i = 0; i < 64; i++) { const x = -110 + i * 5.2 + r() * 3, z = 172 + 10 * Math.sin(x * 0.02) + r() * 5; m.arvore(x, solo(x, z) - 0.2, z, 9 + r() * 6, r, [0.042, 0.075, 0.030]); } // renque de casuarinas do parque
     malhaIlha(m, MAT); for (let i = 0; i < 24 * 6; i++) r();
-  } else if (praia !== 'cidreira') novas(m, praia, r, solo, leve);
+  } else if (praia !== 'cidreira') { novas(m, praia, r, solo, leve); if (praia === 'praiagrande') praiaGrande(m, r, solo, leve); }
   else {
     plataforma(m, -118, r, solo);
     const fx = 330, fz = 250, fy = solo(fx, fz); // farol em espiral vermelha e branca
@@ -262,6 +263,31 @@ function novas(m, n, r, solo, leve) {
     const x = ini + 90, z = frente(x) + 20, y = chao(x, z); m.caixa(x, y - 0.3, z, 34, 4.2, 16, [0.70, 0.66, 0.58], MAT.predio); m.telhado(x, y + 3.9, z, 36, 2.2, 18, [0.36, 0.11, 0.055]);
     for (let i = 0; i < 24 / k; i++) { const cx = x + 40 + (i % 8) * 6, cz = z + Math.floor(i / 8) * 9 - 4; m.carro(cx, chao(cx, cz), cz, r, 1.57 + (r() - 0.5) * 0.2); }
   }
+}
+
+// Praia Grande de Torres, tudo do OpenStreetMap: as lajes de basalto no canto sul (entre a Praia Grande e a Prainha,
+// no pe do Morro do Farol), o costao do farol, o Farol de Torres no alto e os Molhes do Mampituba no canto norte.
+const LAJES_PG = [
+  [[845, 7], [831, -30], [747, -77], [694, -75], [661, -72], [616, -69], [575, -61], [541, -52], [609, -23], [635, -25], [656, -15], [724, -9], [805, -10]],
+  [[1499, -33], [1499, -88], [1457, -90], [1441, -101], [1403, -86], [1319, -83], [1206, -28], [1194, -7], [1231, -17], [1265, -26], [1311, -34], [1357, -34], [1430, -44], [1492, -38]]];
+const dentroPoli = (P, x, z) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, e] = P[j]; if ((b > z) !== (e > z) && x < (c - a) * (z - b) / (e - b) + a) d = !d; } return d; };
+function praiaGrande(m, r, solo, leve) {
+  for (const P of LAJES_PG) { // lajes baixas e pretas, quebradas em blocos, que a mare cobre e descobre
+    const xs = P.map(p => p[0]), zs = P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), n = Math.round((x1 - x0) * (z1 - z0) / (leve ? 60 : 28));
+    for (let i = 0, f = 0; i < n && f < n * 6; f++) { const x = mix(x0, x1, r()), z = mix(z0, z1, r()); if (!dentroPoli(P, x, z)) continue; i++; const s = 2.5 + r() * r() * 6, alto = Math.max(0, (z - z0) / (z1 - z0)), cor = r() < 0.12 + 0.18 * (1 - alto) ? [0.085, 0.10, 0.05] : r() < 0.55 * alto + 0.15 ? [0.34, 0.32, 0.29] : [0.10, 0.09, 0.08]; // basalto: preto molhado, cinza seco por cima, pouco limo
+      m.bloco(x, Math.max(solo(x, z), -0.9) - 0.1, z, s * (1.2 + r() * 0.8), 0.35 + r() * 0.45, s * (0.6 + r() * 0.5), cor.map(v => v * (0.8 + r() * 0.4)), MAT.liso, r); }
+  }
+  const fx = 1331, fz = 58, fy = Math.max(solo(fx, fz), morro('praiagrande', fx, fz)); // Farol de Torres: torre branca de 13 m no alto do morro
+  m.cilindro(fx, fy - 0.5, fz, 2.0, 1.5, 13.5, [0.80, 0.79, 0.75], 0, 14); m.cilindro(fx, fy + 13, fz, 2.2, 2.2, 0.5, [0.62, 0.06, 0.05]); m.caixa(fx, fy + 13.5, fz, 1.5, 1.6, 1.5, [1, 0.9, 0.7], MAT.luz); m.cilindro(fx, fy + 15.1, fz, 1.6, 0.2, 1.2, [0.62, 0.06, 0.05]);
+  m.caixa(fx - 7, fy - 0.5, fz + 4, 8, 3.2, 6, [0.78, 0.76, 0.70], MAT.predio); m.telhado(fx - 7, fy + 2.7, fz + 4, 9, 1.6, 7, [0.40, 0.12, 0.06]);
+  const molhe = pts => { for (let i = 0; i < pts.length - 1; i++) { const [a, b] = pts[i], [c, d] = pts[i + 1], L = Math.hypot(c - a, d - b), g = Math.atan2(c - a, d - b);
+    m.caixa((a + c) / 2, -4, (b + d) / 2, 7, 7.0, L + 2, [0.30, 0.29, 0.27], MAT.rocha, g); m.pedras(a, b, c, d, Math.round(L / (leve ? 6 : 3)), 8, r, 3.2); } };
+  // Molhes do Mampituba: na vida real a costa entra junto da barra do rio; no jogo a beira e reta, entao os molhes vem para ela,
+  // com o mesmo comprimento e o mesmo angulo (uns 300 m mar adentro)
+  const dz = curva(-800) + 25 - 292, mv = q => q.map(([x, z]) => [x, z + dz]);
+  molhe(mv([[-1454, -13], [-1300, 183], [-1209, 279], [-1189, 292]])); molhe(mv([[-1460, 155], [-1385, 245]]));
+  for (const [x, z] of mv([[-1457, -22], [-1455, 159]])) { m.cilindro(x, 2, z, 0.9, 0.8, 6, [0.78, 0.76, 0.72]); m.caixa(x, 8, z, 0.8, 0.8, 0.8, [1, 0.9, 0.7], MAT.luz); } // faroletes da barra
+  malhaIlha(m, MAT);
 }
 
 // Comprimento estimado pelas imagens; a medida oficial nao foi encontrada.
