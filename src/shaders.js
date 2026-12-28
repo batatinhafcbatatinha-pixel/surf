@@ -72,7 +72,7 @@ Pt ponto(float x,float q){
     float e3=e*e*e,e6=e3*e3;dz+=H*(.9*joga*(e6+(.5874-e6)*ponta*.25)+ponta*cai*.45*cav); // dentro da ponta as duas peles recebem quase o mesmo arremesso: a lamina afina ate a borda
     r.lam=max(r.lam,ponta*cai);
     float idade=max(-d,0.)/6.5;
-    float rastro=smoothstep(.9,1.3,b-idade/k2.w)*exp(-idade/4.0)*smoothstep(1.4*H+.5,.4*H,d);
+    float rastro=smoothstep(.9,1.3,b-idade/k2.w)*exp(-idade/mix(.5,4.,smoothstep(.8,2.5,H)))*smoothstep(1.4*H+.5,.4*H,d);
     float frente=post*smoothstep(-2.6*H-1.,-.15*H,d)*smoothstep(2.2*H+.5,.7*H,d); // topo arredondado, sem prateleira reta
     r.branco=max(r.branco,frente);
     float nasce=e*smoothstep(.95,1.35,b)*(1.-post)*smoothstep(-.6*wf,.15*wf,d); // a crista so espuma quando o labio ja bateu embaixo; antes e lamina de agua // a crista ja espuma quando comeca a quebrar
@@ -232,7 +232,7 @@ void main(){
   float ab=max(1.-exp(-max(dw,0.)/(uClara>0.?mix(.12,.30,uClara):uClara<0.?.15:.10)),smoothstep(-30.,-45.,vQ.y)); // barrenta some em palmos; a de SC deixa ver o fundo
   esp*=mix(1.,smoothstep(.04,.30,max(vE.x,vE.w)),smoothstep(-10.,-1.,dl))*smoothstep(1.2,-.4,dl); // no raso so fica a espuma que a onda traz (a mancha esticada virava estria reta); na areia, so a do espraiado
   if(dl>-8.){float sobe=smoothstep(-.3,.8,vfr),te=texture(uRuido,vec2(vQ.x*.31,(dl-x0*.7)*.42)).g,te2=texture(uRuido,vec2(vQ.x*.83+.4,(dl-x0*.9)*1.1)).g;
-    float bd=smoothstep(.45+1.1*sobe,.0,atras)*smoothstep(.20,.55,bo*.65+te*.55)*mix(.5,1.,sobe); // a lingua que sobe empurra uma faixa de espuma; na volta ela se desfaz
+    float bd=smoothstep(.25+.6*sobe,.0,atras)*smoothstep(.30,.65,bo*.65+te*.55)*mix(.3,.75,sobe); // a lingua e agua lisa com um cordao de bolhas na frente, nao um tapete branco // a lingua que sobe empurra uma faixa de espuma; na volta ela se desfaz
     float fio=smoothstep(.13,.0,atras)*(.45+.4*bo); // filete branco bem na ponta
     float renda=smoothstep(.78,.97,te*.75+te2*.35+bo*.15)*exp(-atras*.55)*mix(.25,.6,sobe)*smoothstep(-3.,.5,dl); // renda que fica boiando na lamina
     esp=max(esp,max(max(bd,fio),renda)*smoothstep(-6.,-1.,dl));}

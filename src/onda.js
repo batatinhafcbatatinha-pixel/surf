@@ -72,7 +72,7 @@ export class Mar {
     let zq = -600; while (zq < -12 && this.agua(zq) > H / 0.78) zq += 1;
     const o = {
       z: this.ini, H, zq, cq: this.vel(zq, H), S: mix(...p.pico, s()), x0: (this.foco || 0) + (s() - 0.5) * 44,
-      cp: mix(...p.corre, s()) * Math.sqrt(clamp(H / 1.7, 0.6, 1.7)), cav: mix(...p.cav, s()) * this.fatorVento(),
+      cp: mix(...p.corre, s()) * Math.sqrt(clamp(H / 1.7, 0.6, 1.7)), cav: mix(...p.cav, s()) * this.fatorVento() * (0.45 + 0.55 * suave(0.5, 1.6, H)), // onda pequena de vento derrama, quase nao faz tubo (video de Torres, dez/2026)
       tb: 0.95 * Math.sqrt(H / 1.8), tq: -99, c: 6, sem: s() * 100,
     };
     this.ondas.push(o);
