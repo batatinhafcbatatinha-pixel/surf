@@ -49,8 +49,8 @@ float frenteMax(float x){float f=.5;for(int i=0;i<${MAX_ESPR};i++){vec4 e=uEspr[
 export const ONDA = FUNDO + `
 uniform vec4 uO1[${MAX_ONDAS}], uO2[${MAX_ONDAS}]; uniform int uNO; uniform vec4 uM1[7]; uniform float uM2[7];
 uniform float uIni;
-uniform vec4 uCurva;uniform vec2 uCurvaL;uniform vec2 uBeira[6];
-float beira(float x){if(x<=uBeira[0].x)return uBeira[0].y;for(int i=0;i<5;i++){vec2 a=uBeira[i],b=uBeira[i+1];if(x<b.x)return mix(a.y,b.y,smoothstep(a.x,b.x,x));}return uBeira[5].y;}
+uniform vec4 uCurva;uniform vec2 uCurvaL;uniform vec2 uBeira[10];
+float beira(float x){if(x<=uBeira[0].x)return uBeira[0].y;for(int i=0;i<9;i++){vec2 a=uBeira[i],b=uBeira[i+1];if(x<b.x)return mix(a.y,b.y,smoothstep(a.x,b.x,x));}return uBeira[9].y;}
 float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)))+beira(x);}
 struct Pt{vec3 p;float espuma,crista,sombra,branco,lam;};
 Pt ponto(float x,float q){
@@ -110,8 +110,8 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);float x=texelFetch(uGrade,ivec2(i.x,0
 export const MAR_V = CAB + `
 uniform sampler2D uGrade,uForma,uTinta; uniform int uNX,uNZ;
 out vec3 vP,vN;out vec2 vQ;out vec4 vE;out float vDz,vLam;
-uniform vec4 uCurva;uniform vec2 uCurvaL;uniform vec2 uBeira[6];
-float beira(float x){if(x<=uBeira[0].x)return uBeira[0].y;for(int i=0;i<5;i++){vec2 a=uBeira[i],b=uBeira[i+1];if(x<b.x)return mix(a.y,b.y,smoothstep(a.x,b.x,x));}return uBeira[5].y;}
+uniform vec4 uCurva;uniform vec2 uCurvaL;uniform vec2 uBeira[10];
+float beira(float x){if(x<=uBeira[0].x)return uBeira[0].y;for(int i=0;i<9;i++){vec2 a=uBeira[i],b=uBeira[i+1];if(x<b.x)return mix(a.y,b.y,smoothstep(a.x,b.x,x));}return uBeira[9].y;}
 float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)))+beira(x);}
 vec2 g;vec3 pt(int i,int j){i=clamp(i,0,uNX-1);j=clamp(j,0,uNZ-1);
   float x=texelFetch(uGrade,ivec2(i,0),0).r,q=texelFetch(uGrade,ivec2(j,1),0).r;vec2 f=texelFetch(uForma,ivec2(i,j),0).rg;g=vec2(x,q);return vec3(x,f.x,q+f.y+curva(x));}
@@ -308,10 +308,10 @@ layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in v
 uniform mat4 uM;out vec3 vP,vN,vL;out vec4 vC;
 void main(){vec4 p=uM*vec4(aP,1.);vP=p.xyz;vL=aP;mat3 m=mat3(uM);vN=m*(aN/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])));vC=aC;gl_Position=uVP*p;}`;
 
-// aC.a diz o material: 0 liso, 1 predio, 2 rocha, 3 areia, 4 mato, 5 luz acesa a noite
+// aC.a diz o material: 0 liso, 1 predio, 2 rocha, 3 areia, 4 mato, 5 luz acesa a noite, 6 basalto, 7 calcada, 8 mosaico
 export const COISA_F = CAB + ESPRAIA + `
-uniform vec4 uCurva;uniform vec2 uCurvaL;uniform vec2 uBeira[6];
-float beira(float x){if(x<=uBeira[0].x)return uBeira[0].y;for(int i=0;i<5;i++){vec2 a=uBeira[i],b=uBeira[i+1];if(x<b.x)return mix(a.y,b.y,smoothstep(a.x,b.x,x));}return uBeira[5].y;}
+uniform vec4 uCurva;uniform vec2 uCurvaL;uniform vec2 uBeira[10];
+float beira(float x){if(x<=uBeira[0].x)return uBeira[0].y;for(int i=0;i<9;i++){vec2 a=uBeira[i],b=uBeira[i+1];if(x<b.x)return mix(a.y,b.y,smoothstep(a.x,b.x,x));}return uBeira[9].y;}
 float curva(float x){float q=clamp(x/1000.,uCurvaL.x,uCurvaL.y);return 5.*sin(x/140.)+2.*sin(x/53.+1.)+q*(uCurva.x+q*(uCurva.y+q*(uCurva.z+q*uCurva.w)))+beira(x);}
 // areia molhada pelo espraiado: wet escurece e seca devagar; film e a agua que acabou de escorrer e ainda espelha o ceu
 void molhado(float x,float s,float r,out float wet,out float film){wet=smoothstep(.6,-.6,s);film=wet;float xm=0.;
@@ -324,7 +324,7 @@ in vec3 vP,vN,vL;in vec4 vC;out vec4 cor;uniform float uMolhado;uniform vec4 uLg
 void main(){
   vec3 N=normalize(vN),b=vC.rgb;float t=vC.a*10.;vec3 luzNoite=vec3(0.);
   if(!gl_FrontFacing)N=-N;
-  if(t>5.5){float r=texture(uRuido,vP.xz*.021).r,f=texture(uRuido,vP.xz*.083).b,q=texture(uRuido,vP.xz*.31).r,fi=texture(uRuido,vP.xz*1.7+vP.y).b;
+  if(t>5.5&&t<6.5){float r=texture(uRuido,vP.xz*.021).r,f=texture(uRuido,vP.xz*.083).b,q=texture(uRuido,vP.xz*.31).r,fi=texture(uRuido,vP.xz*1.7+vP.y).b;
    vec3 Nf=normalize(cross(dFdx(vP),dFdy(vP)));Nf*=sign(Nf.y+1e-4);N=normalize(mix(N,Nf,.85)); // basalto quebra em faces
    vec2 a=vec2(1./256.,0.),ga=vec2(texture(uRuido,vP.xz*.31+a).r-q,texture(uRuido,vP.xz*.31+a.yx).r-q)*2.6+vec2(texture(uRuido,vP.xz*1.7+vP.y+a).b-fi,texture(uRuido,vP.xz*1.7+vP.y+a.yx).b-fi)*1.5;N=normalize(N-vec3(ga.x,0.,ga.y));
    float d1=9.,d2=9.,qual=0.;vec2 u=(vP.xz+(vec2(f,q)-.5)*.5)*vec2(.62,.95),g=floor(u);for(int i=-1;i<2;i++)for(int k=-1;k<2;k++){vec2 o=g+vec2(i,k),w=o+vec2(h21(o),h21(o+7.3))-u;float d=dot(w,w);if(d<d1){d2=d1;d1=d;qual=h21(o+3.1);}else d2=min(d2,d);}
@@ -360,7 +360,9 @@ void main(){
     vec3 V=normalize(uCam-vP),Nm=normalize(vec3((q-.5)*.06*film,1.,(texture(uRuido,vP.xz*.37).r-.5)*.06*film)),R=reflect(-V,Nm);float fr=pow(1.-max(dot(V,Nm),0.),4.);
     luzNoite+=ceuBase(R)*(mo*.12+film*.8)*mix(fr,1.,.08*film)+uSolCor*pow(max(dot(R,uSol),0.),mix(40.,400.,film))*(film*2.5+mo*.15)*step(0.,uSol.y);
   }else if(t>3.5&&t<4.5){b*=.45+.45*texture(uRuido,vP.xz*.23+vP.y*.2).r+.6*texture(uRuido,vP.xz*.017).r;}
-  else if(t>4.5)luzNoite=vC.rgb*uNoite*4.;
+  else if(t>6.5&&t<7.5){b*=.72+.34*texture(uRuido,vP.xz*.018).r+.14*texture(uRuido,vP.xz*.35).r+.08*texture(uRuido,vP.xz*2.3).b;luzNoite=b*uNoite*.6;} // calcada, asfalto e ciclovia: liso, com pouca mancha; iluminado pelos postes
+  else if(t>7.5){float o=sin((vP.z-curva(vP.x))*2.1+1.7*sin(vP.x*.62));b=mix(vec3(.07,.07,.075),vec3(.80,.78,.74),smoothstep(-.12,.12,o))*(.92+.16*texture(uRuido,vP.xz*.6).r);luzNoite=b*uNoite*.6;} // calcadao de Camboriu: ondas pretas e brancas paralelas a praia
+  else if(abs(t-5.)<.06)luzNoite=vC.rgb*uNoite*4.; // so a luz de verdade: a mistura da areia com a calcada passa por 5 sem acender
   float w=max(dot(N,uSol),0.);
   vec3 am=mix(vec3(dot(uAmb,vec3(.3,.5,.2)))*vec3(1.04,1.,.92),uAmb,.45);
   vec3 c=b*(am*(.66+.34*N.y)+uSolCor*(w*.95+.09*(1.-abs(N.y)))); // a areia clara devolve luz para a pedra

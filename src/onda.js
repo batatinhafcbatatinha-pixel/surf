@@ -17,7 +17,8 @@ export const PRAIAS = {
   rosa: { nome: 'Praia do Rosa', A: 0.112, bancos: [[70, 0.35, 16], [140, 0.45, 22]], cav: [0.4, 1.0], pico: [90, 150], corre: [3.8, 5.8], curva: [46.35, 2.9, -264.3, -360.8, -1.0, 0.75] , beira: [[-8,0]], frente: 105, vento: [0.11, 0.12, 0.28] },
   ingleses: { nome: 'Ingleses', A: 0.125, bancos: [[46, 0.2, 12], [95, 0.35, 18]], cav: [0.2, 0.75], pico: [60, 120], corre: [3.2, 5.0], curva: [-3.25, -45.66, 1.38, -47.34, -1.0, 1.0], beira: [[11,6]], frente: 66, vento: [0.14, 0.25, 0.16] },
   joaquina: { nome: 'Joaquina', A: 0.120, bancos: [[90, 0.5, 20]], cav: [0.45, 1.1], pico: [80, 130], corre: [4.0, 6.0], curva: [-17.55, -38.65, 68.91, -49.81, -0.7, 1.3] , beira: [[-9,18]], frente: 131, vento: [0.33, 0.27, 0.18] },
-  camboriu: { nome: 'Balneário Camboriú', A: 0.130, bancos: [[34, 0.14, 10]], cav: [0.15, 0.55], pico: [60, 110], corre: [3.0, 4.8], curva: [-95.04, 15.8, 6.71, -59.08, -1.5, 1.5] , beira: [[-1315,-58],[-665,-42],[75,-38],[761,-87],[1403,-46]], frente: 64, vento: [0.13, 0.25, 0.27] },
+  // Camboriu: de -1315 a 1403 medido no satelite; nas pontas, o contorno do OpenStreetMap (costao do Pontal Norte e da Barra Sul) menos o alargamento de 2021, estimado sumindo ate o costao
+  camboriu: { nome: 'Balneário Camboriú', A: 0.130, bancos: [[34, 0.14, 10]], cav: [0.15, 0.55], pico: [60, 110], corre: [3.0, 4.8], curva: [-95.04, 15.8, 6.71, -59.08, -1.5, 1.5] , beira: [[-2080,-552],[-1900,-181],[-1700,-105],[-1315,-58],[-665,-42],[75,-38],[761,-87],[1403,-46],[1700,-119],[2100,-392]], frente: 64, vento: [0.13, 0.25, 0.27] },
 };
 
 // frente: para onde a praia olha (graus); vento: fracao real das horas 2023-2025 com terral, maral e quase sem vento (< 2 m/s), dados/brutos.
@@ -43,8 +44,8 @@ export const beiraDe = (k, x) => {
   for (let i = 0; i < k.length - 1; i++) if (x < k[i + 1][0]) { const t = clamp((x - k[i][0]) / (k[i + 1][0] - k[i][0]), 0, 1); return k[i][1] + (k[i + 1][1] - k[i][1]) * t * t * (3 - 2 * t); }
   return k[k.length - 1][1];
 };
-// seis pontos para o shader: os que faltam repetem o ultimo bem longe
-export const nosDaBeira = k => { const n = k && k.length ? k : [[0, 0]], r = []; for (let i = 0; i < 6; i++) { const q = n[Math.min(i, n.length - 1)]; r.push(i < n.length ? q[0] : q[0] + 1e5 * (i - n.length + 1), q[1]); } return r; };
+// dez pontos para o shader: os que faltam repetem o ultimo bem longe
+export const nosDaBeira = k => { const n = k && k.length ? k : [[0, 0]], r = []; for (let i = 0; i < 10; i++) { const q = n[Math.min(i, n.length - 1)]; r.push(i < n.length ? q[0] : q[0] + 1e5 * (i - n.length + 1), q[1]); } return r; };
 let C = [0, 0, 0, 0, 0, 0], B = [];
 export const curva = x => { const q = clamp(x / 1000, C[4], C[5]); return 5 * Math.sin(x / 140) + 2 * Math.sin(x / 53 + 1) + q * (C[0] + q * (C[1] + q * (C[2] + q * C[3]))) + beiraDe(B, x); };
 export const formaDaBeira = () => C;
