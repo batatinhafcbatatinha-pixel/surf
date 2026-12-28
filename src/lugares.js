@@ -29,9 +29,16 @@ export async function carregarLugares() {
     const d = g.getImageData(0, 0, im.width, im.height).data, a = new Float32Array(im.width * im.height);
     for (let i = 0; i < a.length; i++) a[i] = d[i * 4] * 2;
     RELEVO[n] = { a, w: im.width, h: im.height };
+    const rc = await fetch(`dados/cobertura_${n}.png`); if (!rc.ok) return; // mata, campo, restinga, pedra, areia e banhado do OpenStreetMap
+    const ic = await createImageBitmap(await rc.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); g.clearRect(0, 0, c.width, c.height); g.drawImage(ic, 0, 0);
+    const dc = g.getImageData(0, 0, ic.width, ic.height).data, b = new Uint8Array(ic.width * ic.height); for (let i = 0; i < b.length; i++) b[i] = Math.round(dc[i * 4] / 30);
+    COBERTURA[n] = { b, w: ic.width, h: ic.height };
   }));
 }
 export const dadosDe = n => DADOS[n] || {};
+const COBERTURA = {};
+// o que cobre o chao naquele ponto, pelo OpenStreetMap: 0 sem dado, 1 mata, 2 campo, 3 restinga, 4 pedra, 5 areia, 6 banhado
+export function cobertura(n, x, z) { const C = COBERTURA[n]; if (!C) return 0; const i = Math.round((x + 3000) / 20), j = Math.round((z + 2500) / 20); return i < 0 || j < 0 || i >= C.w || j >= C.h ? 0 : C.b[j * C.w + i]; }
 
 // altura dos morros reais, 0 fora deles; grade de 20 m, x de -3000 a 3000, z de -2500 a 2500. Na faixa da praia, nada.
 export function morro(n, x, z) {
