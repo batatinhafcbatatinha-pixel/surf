@@ -26,7 +26,9 @@ export const MEDIDO = {
   camboriu: { areia: [[-1374, 152], [-738, 155], [22, 111], [670, 173], [1308, 139]] }, // ja com a areia alargada em 2021
   praiagrande: { areia: [[-766, 57], [-472, 60], [13, 74], [464, 80]], faixa: [[-621, 160], [64, 46]] },
   capao: { areia: [[-1312, 49], [-650, 99], [65, 96], [764, 95], [1399, 98]] },
-  garopaba: { areia: [[15, 21]] }, ferrugem: { areia: [[4, 41]] }, rosa: { areia: [[12, 69]] }, ingleses: { areia: [[-3, 31]] }, joaquina: { areia: [[19, 33]] },
+  // nas praias de Santa Catarina, o meio e as duas pontas
+  garopaba: { areia: [[-764, 67], [15, 21], [539, 16]] }, ferrugem: { areia: [[-382, 36], [4, 41], [250, 55]] }, rosa: { areia: [[-778, 47], [12, 69], [549, 97]] },
+  ingleses: { areia: [[-773, 44], [-3, 31], [752, 23]] }, joaquina: { areia: [[-412, 57], [19, 33], [1079, 31]] },
 };
 const linha = (k, x, d) => { if (!k) return d; if (x <= k[0][0]) return k[0][1]; for (let i = 0; i < k.length - 1; i++) if (x < k[i + 1][0]) return k[i][1] + (k[i + 1][1] - k[i][1]) * (x - k[i][0]) / (k[i + 1][0] - k[i][0]); return k[k.length - 1][1]; };
 export const areiaEm = (n, x) => linha(MEDIDO[n]?.areia, x, LUGAR[n].areia);
