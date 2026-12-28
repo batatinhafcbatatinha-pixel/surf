@@ -27,6 +27,18 @@ export const FEITOS = {
   camboriu: [...[-900, -450, 0, 450, 900].map(x => ({ t: 'guarita', x, l: 36, r: 2.7, n: '', teto: 'amarelo' })), { t: 'quiosque', x: 60, l: 56, r: 3.4, letra: 'LANCHES', cor: AZU },
     { t: 'aluguel', x: -40, l: 50, r: 2.7, cor: AMA }, { t: 'aluguel', x: 140, l: 52, r: 2.7, cor: VER }],
 };
+// Pontos de venda na areia nos lugares do OpenStreetMap; onde ha um real a menos de 300 m, o quiosque aproximado sai
+const VENDA_REAL = {
+  rosa: [{ x: 559, l: 43, letra: 'LANCHES' }],
+  capao: [{ x: -961, l: 74, letra: 'QUIOSQUE' }, { x: -1415, l: 74, letra: 'QUIOSQUE' }, { x: -1160, l: 74, letra: 'QUIOSQUE' }, { x: -1292, l: 74, letra: 'QUIOSQUE' }, { x: -1470, l: 74, letra: 'QUIOSQUE' }],
+  camboriu: [{ x: -277, l: 66, letra: 'LANCHES' }, { x: -86, l: 52, letra: 'LANCHES' }, { x: -349, l: 66, letra: 'LANCHES' }],
+  ingleses: [{ x: 748, l: 40, letra: 'LANCHES' }],
+};
+for (const [p, l] of Object.entries(VENDA_REAL)) {
+  const cor = FEITOS[p].find(f => f.t === 'quiosque')?.cor || VER;
+  FEITOS[p] = FEITOS[p].filter(f => f.t !== 'quiosque' || l.every(v => Math.abs(v.x - f.x) > 300));
+  for (const v of l) if (!FEITOS[p].some(f => Math.hypot(f.x - v.x, f.l - v.l) < 9)) FEITOS[p].push({ t: 'quiosque', r: 3.4, cor, ...v });
+}
 export const ALTO_GUARITA = 2.55;
 export const ocupado = (praia, x, l, folga = 1.2) => FEITOS[praia].some(f => Math.hypot(f.x - x, f.l - l) < f.r + folga);
 

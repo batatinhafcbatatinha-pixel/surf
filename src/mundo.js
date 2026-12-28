@@ -3,7 +3,7 @@ import { malhaIlha } from './ilha.js';
 import { C3, posto } from './coisas3d.js';
 import { construcoes } from './praia.js';
 import { curva, suave, mix } from './onda.js';
-import { LUGAR, morro, dadosDe } from './lugares.js';
+import { LUGAR, morro, dadosDe, cobertura } from './lugares.js';
 
 const MAT = { liso: 0, predio: 0.1, rocha: 0.2, areia: 0.3, mato: 0.4, luz: 0.5, laje: 0.6 };
 export function gerador(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -219,34 +219,67 @@ export function construir(praia, leve = false) {
   return m;
 }
 
+// Predios variados, pelas fotos de cada lugar: Torres e Capao com sacadas, base larga, ultimo andar recuado e caixa d'agua;
+// Camboriu com torres altas e finas de vidro, algumas redondas, com coroa ou antena; Ingleses baixos, claros e de telhado de barro
+const PALETAS = {
+  predios: [[0.86, 0.85, 0.81], [0.84, 0.79, 0.66], [0.74, 0.67, 0.55], [0.80, 0.58, 0.47], [0.68, 0.44, 0.34], [0.63, 0.72, 0.78], [0.86, 0.79, 0.55], [0.60, 0.60, 0.58], [0.82, 0.83, 0.84], [0.33, 0.45, 0.48]],
+  arranha: [[0.27, 0.39, 0.52], [0.29, 0.45, 0.44], [0.18, 0.22, 0.28], [0.86, 0.85, 0.82], [0.76, 0.69, 0.57], [0.70, 0.64, 0.52], [0.40, 0.52, 0.62], [0.88, 0.86, 0.80]],
+  baixa: [[0.86, 0.85, 0.80], [0.82, 0.78, 0.70], [0.88, 0.84, 0.74], [0.76, 0.80, 0.82], [0.84, 0.74, 0.60], [0.80, 0.64, 0.52]],
+};
+const TELHAS = [[0.55, 0.20, 0.09], [0.62, 0.27, 0.11], [0.48, 0.15, 0.08]];
+function predio(m, r, estilo, x, y, z, lx, h, lz, g = 0, leve = false, real = null) { // real: cor da fachada, telhado e cor do telhado do OpenStreetMap
+  const P = PALETAS[estilo] || PALETAS.predios, sorteio = P[Math.floor(r() * P.length)].map(v => v * (0.92 + r() * 0.12)), cor = real?.cor || sorteio, claro = [0.88, 0.87, 0.84];
+  if (real?.telha && estilo !== 'baixa' && h < 20) { m.caixa(x, y, z, lx, h, lz, cor, MAT.predio, g); m.telhado(x, y + h, z, lx + 0.8, 1.2 + Math.min(lx, lz) * 0.12, lz + 0.8, real.corTelha || TELHAS[Math.floor(r() * 3)], g); return; }
+  const varanda = (y0, y1, ax, az, c) => { if (leve) return; for (let yy = y0 + 2.9; yy < y1 - 1; yy += 3) m.caixa(x, yy, z, ax + 1.5, 0.22, az + 1.5, c, MAT.liso, g); };
+  if (estilo === 'baixa') {
+    m.caixa(x, y, z, lx, h, lz, cor, MAT.predio, g); if (h > 6 && r() < 0.45) varanda(y, y + h, lx, lz, claro);
+    if (real?.telha || r() < 0.7) m.telhado(x, y + h, z, lx + 0.8, 1.2 + lx * 0.06, lz + 0.8, real?.corTelha || TELHAS[Math.floor(r() * 3)], g); else m.caixa(x, y + h, z, lx * 0.3, 2.4, lz * 0.3, cor, MAT.liso, g);
+    return;
+  }
+  let base = 0;
+  if (h > 20 && r() < (estilo === 'arranha' ? 0.65 : 0.4)) { base = 6.5; m.caixa(x, y, z, lx * 1.3 + 2, base, lz * 1.3 + 2, r() < 0.5 ? [0.20, 0.25, 0.29] : [0.66, 0.64, 0.60], MAT.predio, g); } // embasamento de lojas e garagem
+  if (estilo === 'arranha' && r() < 0.22) { // torre redonda
+    const R = Math.min(lx, lz) / 2 + 1; m.cilindro(x, y + base, z, R, R, h - base, cor, MAT.predio, leve ? 10 : 18);
+    if (!leve && r() < 0.5) for (let yy = y + base + 2.9; yy < y + h - 1; yy += 3) m.cilindro(x, yy, z, R + 0.9, R + 0.9, 0.22, claro, MAT.liso, 18);
+    m.cilindro(x, y + h, z, R * 0.6, R * 0.25, 6 + r() * 10, cor, MAT.liso, 12); return;
+  }
+  const recuo = h > 15 && r() < 0.4 ? 6 : 0; // os dois ultimos andares mais estreitos
+  m.caixa(x, y + base, z, lx, h - base - recuo, lz, cor, MAT.predio, g);
+  if (r() < (estilo === 'arranha' ? 0.45 : 0.6)) varanda(y + base, y + h - recuo, lx, lz, r() < 0.7 ? claro : cor.map(v => v * 0.8));
+  if (!leve && r() < 0.35) m.caixa(x, y + base, z, lx + 0.3, h - base - recuo, Math.max(2, lz * 0.22), P[Math.floor(r() * P.length)], MAT.predio, g); // faixa de outra cor na fachada
+  if (recuo) m.caixa(x, y + h - recuo, z, lx * 0.72, recuo, lz * 0.72, cor, MAT.predio, g);
+  if (estilo === 'arranha' && h > 90 && r() < 0.6) { // coroa: andares que afinam e antena
+    m.caixa(x, y + h, z, lx * 0.55, 8 + r() * 10, lz * 0.55, cor, MAT.liso, g, 0, 0); m.cilindro(x, y + h + 8, z, 0.6, 0.15, 14 + r() * 22, [0.7, 0.7, 0.7], MAT.liso, 6);
+  } else if (r() < 0.8) m.caixa(x + (r() - 0.5) * lx * 0.3, y + h, z + (r() - 0.5) * lz * 0.3, Math.max(3, lx * 0.3), 3.2, Math.max(3, lz * 0.25), cor.map(v => v * 0.9), MAT.liso, g); // caixa d'agua e casa de maquinas
+}
+
 // Praias novas: morros do relevo real, predios do OpenStreetMap e uma cidade do tamanho de cada lugar
 function novas(m, n, r, solo, leve) {
   const L = LUGAR[n], D = dadosDe(n), c = D.curva || [0, 0, 0, 0, -1, 1], ini = c[4] * 1000, fim = c[5] * 1000;
   const chao = (x, z) => Math.max(solo(x, z), morro(n, x, z)), frente = x => curva(x) + L.areia;
   const p = leve ? 60 : 40, xs = [], zs = []; for (let x = -3000; x <= 3000; x += p) xs.push(x); for (let z = -2500; z <= 2500; z += p) zs.push(z);
-  const Y = xs.map(x => zs.map(z => morro(n, x, z))), MATA = [0.040, 0.082, 0.027], PEDRA = [0.20, 0.185, 0.165], DUNA = L.cor.map(v => v * 1.1);
+  const Y = xs.map(x => zs.map(z => morro(n, x, z))), MATA = [0.040, 0.082, 0.027], CAMPO = [0.11, 0.15, 0.055], RESTINGA_M = [0.065, 0.09, 0.04], BANHADO = [0.07, 0.095, 0.05], PEDRA = [0.20, 0.185, 0.165], DUNA = L.cor.map(v => v * 1.1);
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
     const h = [Y[i][j], Y[i][j + 1], Y[i + 1][j + 1], Y[i + 1][j]]; if (Math.max(...h) <= 0) continue;
     const pt = (a, b, y) => [xs[a], y > 0 ? y : Math.min(solo(xs[a], zs[b]), 0) - 2.5, zs[b]];
     const A = pt(i, j, h[0]), B = pt(i, j + 1, h[1]), C = pt(i + 1, j + 1, h[2]), E = pt(i + 1, j, h[3]);
     const med = (A[1] + B[1] + C[1] + E[1]) / 4, dec = Math.hypot(A[1] + B[1] - C[1] - E[1], A[1] + E[1] - B[1] - C[1]) / (2 * p), v = 0.85 + 0.25 * ond(xs[i] * 0.05, zs[j] * 0.05);
-    const [cor, mat] = dec > 0.8 || med < 4 ? [PEDRA.map(k => k * v), MAT.rocha] : L.dunas && med < 60 && dec < 0.4 ? [DUNA, MAT.areia] : [MATA.map(k => k * v), MAT.mato];
+    const cb = cobertura(n, xs[i] + p / 2, zs[j] + p / 2); // o que o OpenStreetMap diz que cobre o morro ali; sem dado, vale a inclinacao
+    const [cor, mat] = dec > 0.8 || med < 4 || cb === 4 ? [PEDRA.map(k => k * v), MAT.rocha] : cb === 5 || (!cb && L.dunas && med < 60 && dec < 0.4) ? [DUNA, MAT.areia]
+      : cb === 2 ? [CAMPO.map(k => k * v), MAT.mato] : cb === 3 ? [RESTINGA_M.map(k => k * v), MAT.mato] : cb === 6 ? [BANHADO.map(k => k * v), MAT.mato] : [MATA.map(k => k * v), MAT.mato];
     m.quad(A, B, C, E, cor, mat);
     if (!leve && Math.min(...h) <= 0 && zs[j] - curva(xs[i]) < 30 && r() < 0.5) m.pedras(xs[i], zs[j], xs[i] + p, zs[j] + p, 3, p * 0.6, r, 3.2); // pe do costao
   }
-  const TONS = L.cidade === 'arranha' ? [[0.80, 0.78, 0.74], [0.74, 0.66, 0.54], [0.36, 0.48, 0.56], [0.52, 0.60, 0.64], [0.66, 0.62, 0.56], [0.30, 0.36, 0.42], [0.86, 0.84, 0.80]] // Camboriu: vidro azul, bege e branco
-    : [[0.74, 0.72, 0.66], [0.62, 0.60, 0.56], [0.55, 0.58, 0.60], [0.70, 0.66, 0.58], [0.45, 0.50, 0.55], [0.80, 0.78, 0.74]];
-  const tons = () => TONS[Math.floor(r() * TONS.length)];
-  const pr = D.predios || [], livre = (x, z, d) => morro(n, x, z) < 3 && !pr.some(q => Math.abs(q[0] - x) < d && Math.abs(q[1] - z) < d), k = leve ? 2 : 1;
+  const alto_ = D.predios || [], fr = (D.frente || []).filter(b => !alto_.some(q => Math.abs(q[0] - b[0]) < 8 && Math.abs(q[1] - b[1]) < 8)); // a frente real sem repetir as torres que ja tem altura
+  const pr = [...alto_, ...fr], livre = (x, z, d) => morro(n, x, z) < 3 && !pr.some(q => Math.abs(q[0] - x) < d && Math.abs(q[1] - z) < d), k = leve ? 2 : 1, temFrente = (D.frente || []).length >= 10;
   const cidade = L.cidade, urbana = cidade === 'arranha' || cidade === 'predios' || cidade === 'baixa', baixa = cidade === 'baixa';
-  // Ingleses: predios de 2 a 5 andares, paredes claras e telhado de barro (fotos aereas da praia)
-  const BRANCOS = [[0.86, 0.85, 0.80], [0.82, 0.78, 0.70], [0.88, 0.84, 0.74], [0.76, 0.80, 0.82]], TELHAS = [[0.55, 0.20, 0.09], [0.62, 0.27, 0.11], [0.48, 0.15, 0.08]];
-  const bloco = (x, y, z, lx, h, lz, g = 0) => { if (!baixa) return m.caixa(x, y, z, lx, h, lz, tons(), MAT.predio, g);
-    m.caixa(x, y, z, lx, h, lz, BRANCOS[Math.floor(r() * 4)], MAT.predio, g); if (r() < 0.7) m.telhado(x, y + h, z, lx + 0.8, 1.2 + lx * 0.06, lz + 0.8, TELHAS[Math.floor(r() * 3)], g); };
-  for (const [x, z, lx, lz, h, g] of pr) bloco(x, chao(x, z) - 0.5, z, Math.max(lx, 5), baixa ? Math.min(h, 15) : h, Math.max(lz, 5), g);
+  const est = baixa ? 'baixa' : cidade === 'arranha' ? 'arranha' : 'predios';
+  const bloco = (x, y, z, lx, h, lz, g = 0) => predio(m, r, est, x, y, z, lx, h, lz, g, leve);
+  for (const [x, z, lx, lz, h, g] of alto_) bloco(x, chao(x, z) - 0.5, z, Math.max(lx, 5), baixa ? Math.min(h, 15) : h, Math.max(lz, 5), g);
+  for (const [x, z, lx, lz, h, g, telha, cf, ct] of fr) predio(m, r, est, x, chao(x, z) - 0.5, z, Math.max(lx, 4), h, Math.max(lz, 4), g, leve, { telha, cor: cf || null, corTelha: ct || null });
   if (urbana) { // fileira da beira-mar, mais alta em Camboriu; atras, predios mais baixos
-    const alto = cidade === 'arranha' ? [45, 190] : baixa ? [6, 16] : [12, 45], cheia = cidade === 'arranha' ? 0.97 : 0.85;
-    for (let x = ini - 300; x < fim + 300; x += 24 + r() * 10) { const z = frente(x) + 38 + r() * 6; if (r() > cheia || !livre(x, z, 18)) continue; bloco(x, chao(x, z) - 0.5, z, 16 + r() * 10, mix(...alto, r() ** 1.5), 15 + r() * 9); }
+    const alto = cidade === 'arranha' ? [45, 240] : baixa ? [6, 16] : [12, 45], cheia = cidade === 'arranha' ? 0.97 : 0.85;
+    if (!temFrente) for (let x = ini - 300; x < fim + 300; x += 24 + r() * 10) { const z = frente(x) + 38 + r() * 6; if (r() > cheia || !livre(x, z, 18)) continue; bloco(x, chao(x, z) - 0.5, z, 16 + r() * 10, mix(...alto, r() ** 1.5), 15 + r() * 9); }
     for (let i = 0; i < 170 / k; i++) { const x = mix(ini - 500, fim + 500, r()), z = frente(x) + 60 + r() * 520; if (!livre(x, z, 15)) continue; bloco(x, chao(x, z) - 0.5, z, 13 + r() * 10, cidade === 'arranha' ? 18 + r() * r() * 90 : baixa ? 5 + r() * 9 : 6 + r() * r() * 26, 13 + r() * 8); }
     for (let x = ini - 300; x < fim + 300; x += 32) { const z = frente(x) + 8; m.caixa(x, chao(x, z), z, 0.18, 7, 0.18, [0.3, 0.28, 0.25]); m.caixa(x, chao(x, z) + 7, z, 0.5, 0.2, 0.5, [1, 0.62, 0.28], MAT.luz); }
   }
