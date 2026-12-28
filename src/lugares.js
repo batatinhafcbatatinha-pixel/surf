@@ -9,7 +9,7 @@ export const LUGAR = {
   // Praia Grande: areia larga e plana entre os Molhes do Mampituba e o Morro do Farol, predios na beira-mar (OpenStreetMap)
   praiagrande: { centro: 0, larg: 170, fundo: 66, areia: 74, duna: 1.0, espera: 115, semente: 367, cor: [0.42, 0.345, 0.24], cidade: 'predios' },
   torres: { centro: -22, larg: 82, fundo: 54, areia: 62, duna: 2.6, espera: 118, semente: 51, cor: [0.40, 0.325, 0.225] },
-  cidreira: { centro: 20, larg: 150, fundo: 72, areia: 88, duna: 3.0, espera: 92, semente: 97, cor: [0.38, 0.335, 0.26] },
+  cidreira: { centro: 20, larg: 150, fundo: 60, areia: 73, duna: 3.0, espera: 92, semente: 97, cor: [0.38, 0.335, 0.26] },
   capao: { centro: 0, larg: 160, fundo: 84, areia: 96, duna: 1.6, espera: 100, semente: 131, cor: [0.39, 0.34, 0.265], cidade: 'predios' },
   garopaba: { centro: 0, larg: 110, fundo: 19, areia: 21, duna: 0.8, espera: 45, semente: 173, cor: [0.47, 0.42, 0.32], cidade: 'vila' },
   ferrugem: { centro: 0, larg: 110, fundo: 37, areia: 41, duna: 4.5, espera: 95, semente: 211, cor: [0.48, 0.43, 0.335], cidade: 'pouca' },
@@ -22,6 +22,7 @@ export const LUGAR = {
 // Larguras reais, medidas no satelite do Google Maps (dez/2026), da agua ate o fim da areia: o pe da duna, a calcada ou as arvores
 // do calcadao. Entre os pontos a largura passa reta; fora deles fica a do ultimo. faixa: dunas entre a areia e a avenida.
 export const MEDIDO = {
+  // Cidreira (73 m na plataforma de pesca) e a Praia da Cal, em Torres (55 m; o jogo fica com 62), no mesmo satelite; as duas seguem feitas a mao, sem pontos
   camboriu: { areia: [[-1374, 152], [-738, 155], [22, 111], [670, 173], [1308, 139]] }, // ja com a areia alargada em 2021
   praiagrande: { areia: [[-766, 57], [-472, 60], [13, 74], [464, 80]], faixa: [[-621, 160], [64, 46]] },
   capao: { areia: [[-1312, 49], [-650, 99], [65, 96], [764, 95], [1399, 98]] },

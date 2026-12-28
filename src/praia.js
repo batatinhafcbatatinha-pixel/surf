@@ -36,7 +36,7 @@ const VENDA_REAL = {
   camboriu: [{ x: -277, l: 112, letra: 'LANCHES' }, { x: -86, l: 86, letra: 'LANCHES' }, { x: -349, l: 109, letra: 'LANCHES' }],
   ingleses: [{ x: 748, l: 27, letra: 'LANCHES' }],
 };
-const AREIA_ANTIGA = { praiagrande: 74, capao: 80, garopaba: 42, ferrugem: 58, rosa: 52, ingleses: 48, joaquina: 66, camboriu: 72 };
+const AREIA_ANTIGA = { cidreira: 88, praiagrande: 74, capao: 80, garopaba: 42, ferrugem: 58, rosa: 52, ingleses: 48, joaquina: 66, camboriu: 72 };
 for (const [p, a0] of Object.entries(AREIA_ANTIGA)) for (const f of FEITOS[p]) {
   const a = areiaEm(p, f.x); f.l = f.t === 'guarita' ? Math.min(f.l, a * 0.55) : Math.min(f.l * a / a0, a - 4); // guarita perto da agua, o resto na proporcao
 }
