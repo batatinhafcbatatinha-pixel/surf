@@ -60,10 +60,10 @@ test('na areia, ninguem atravessa quiosque nem guarita', () => {
   }
 });
 
-test('a Ilha dos Lobos fica onde o mapa diz, vista da Praia Grande e da Guarita', () => {
+test('a Ilha dos Lobos fica onde o mapa diz, vista da Praia Grande e da Praia da Cal', () => {
   ilhaPara('praiagrande'); assert.ok(Math.abs(Math.hypot(ILHA.x, ILHA.z) - 1935) < 30, 'Praia Grande: 1,9 km bem na frente');
   const g = entrePraias('praiagrande', 'torres', ILHA.x, ILHA.z); assert.ok(Math.hypot(g[0] + 2530, g[1] + 1800) < 1, 'a mesma ilha nos dois sistemas');
   const v = entrePraias('torres', 'praiagrande', ...entrePraias('praiagrande', 'torres', 700, -300)); assert.ok(Math.hypot(v[0] - 700, v[1] + 300) < 0.01, 'ida e volta');
-  const praia = entrePraias('torres', 'praiagrande', 0, 0); assert.ok(Math.abs(Math.hypot(...praia) - 2690) < 150, `Guarita a ${Math.hypot(...praia)} m da Praia Grande`);
+  const praia = entrePraias('torres', 'praiagrande', 0, 0); assert.ok(Math.abs(Math.hypot(...praia) - 2690) < 150, `Praia da Cal a ${Math.hypot(...praia)} m da Praia Grande`);
   ilhaPara('torres');
 });

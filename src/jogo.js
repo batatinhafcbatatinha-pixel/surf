@@ -683,7 +683,7 @@ function atravessar() {
     fitaP = []; cam.pronta = false; ref = null; avisoT = 4; avisar(`Chegando em ${NOMES[o]}`); return;
   }
 }
-const NOMES = { praiagrande: 'Torres, Praia Grande', torres: 'Torres, Guarita' };
+const NOMES = { praiagrande: 'Torres, Praia Grande', torres: 'Torres, Praia da Cal' };
 
 // Menu: cada cidade e um cartao; as setas (ou arrastar o dedo) trocam a praia mostrada nele, com o recorde dela
 function listaDe(c) { return c.dataset.lista.split(';').map(q => q.split('|')); }
