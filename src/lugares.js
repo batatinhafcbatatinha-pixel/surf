@@ -15,7 +15,7 @@ export const LUGAR = {
   ferrugem: { centro: 0, larg: 110, fundo: 52, areia: 58, duna: 4.5, espera: 95, semente: 211, cor: [0.48, 0.43, 0.335], cidade: 'pouca' },
   rosa: { centro: 0, larg: 120, fundo: 48, areia: 52, duna: 3.2, espera: 100, semente: 257, cor: [0.49, 0.44, 0.345], cidade: 'pousadas' },
   // Ingleses: a praia mais cheia de Florianopolis, areia media, bairro de predios baixos colado na areia
-  ingleses: { centro: 0, larg: 160, fundo: 44, areia: 48, duna: 1.2, espera: 60, semente: 409, cor: [0.53, 0.49, 0.40], cidade: 'predios' },
+  ingleses: { centro: 0, larg: 160, fundo: 44, areia: 48, duna: 1.2, espera: 60, semente: 409, cor: [0.53, 0.49, 0.40], cidade: 'baixa' },
   joaquina: { centro: 0, larg: 120, fundo: 58, areia: 66, duna: 6.0, espera: 105, semente: 293, cor: [0.53, 0.49, 0.40], cidade: 'joaquina', dunas: true },
   camboriu: { centro: 0, larg: 180, fundo: 62, areia: 72, duna: 0.5, espera: 50, semente: 331, cor: [0.47, 0.43, 0.34], cidade: 'arranha' },
 };
@@ -42,6 +42,6 @@ export function morro(n, x, z) {
   const i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j, A = R.a, w = R.w;
   const h = (A[j * w + i] * (1 - a) + A[j * w + i + 1] * a) * (1 - b) + (A[(j + 1) * w + i] * (1 - a) + A[(j + 1) * w + i + 1] * a) * b;
   // nas cidades o relevo de satelite conta os predios como morro: perto da praia, so vale o que for morro de verdade
-  const corte = { arranha: 70, predios: 25 }[LUGAR[n].cidade] || 0;
+  const corte = { arranha: 70, predios: 25, baixa: 25 }[LUGAR[n].cidade] || 0;
   return corte && l < 1800 && x > c[4] * 1000 - 300 && x < c[5] * 1000 + 300 ? Math.max(0, h - corte) * 1.6 : h;
 }
