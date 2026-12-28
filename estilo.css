@@ -129,3 +129,4 @@ body.dedo #recVivo { font-size: 13px; } body.dedo #ranking { padding: 10px 18px 
 .praias .seta:active { transform: scale(.85); }
 @media (max-height: 560px) { .praias .seta { width: 24px; height: 22px; font-size: 19px; bottom: 1px; } .praias .seta.ant { right: 26px; } .praias .cidade:has(.seta) span { padding-right: 52px; }
   .praias .cidade b { font-size: 15px; white-space: nowrap; } .praias .cidade em { font-size: 10px; line-height: 1.1; } .praias .cidade span { font-size: 11px; line-height: 1.1; } .praias .cidade > button[data-praia] { padding-top: 3px; padding-bottom: 2px; gap: 0; } }
+@media (max-height: 800px) { .praias .cidade > button[data-praia] { padding-top: 4px; padding-bottom: 3px; gap: 0; } .praias .cidade em { font-size: 11px; line-height: 1.1; } .praias .cidade span { line-height: 1.15; } .praias .cidade b { font-size: 19px; } }
