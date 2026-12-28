@@ -1,6 +1,6 @@
 // O que muda de uma praia para outra fora do mar: largura da areia, onde fica a gente, a cidade e os morros reais.
 // Os morros, a curva da beira, os predios e as guaritas das praias novas vem de dados/praias.json e dados/relevo_*.png
-// (ferramentas/praias.py, a partir do OpenStreetMap e do relevo SRTM). Larguras de areia e cidades sao estimativas.
+// (ferramentas/praias.py, a partir do OpenStreetMap e do relevo SRTM). As larguras de areia das praias novas foram medidas no satelite (MEDIDO); as cidades sao estimativas.
 import { curva } from './onda.js';
 
 export const ORDEM = ['praiagrande', 'torres', 'cidreira', 'capao', 'garopaba', 'ferrugem', 'rosa', 'ingleses', 'joaquina', 'camboriu'];
@@ -10,15 +10,26 @@ export const LUGAR = {
   praiagrande: { centro: 0, larg: 170, fundo: 66, areia: 74, duna: 1.0, espera: 115, semente: 367, cor: [0.42, 0.345, 0.24], cidade: 'predios' },
   torres: { centro: -22, larg: 82, fundo: 54, areia: 62, duna: 2.6, espera: 118, semente: 51, cor: [0.40, 0.325, 0.225] },
   cidreira: { centro: 20, larg: 150, fundo: 72, areia: 88, duna: 3.0, espera: 92, semente: 97, cor: [0.38, 0.335, 0.26] },
-  capao: { centro: 0, larg: 160, fundo: 70, areia: 80, duna: 1.6, espera: 100, semente: 131, cor: [0.39, 0.34, 0.265], cidade: 'predios' },
-  garopaba: { centro: 0, larg: 110, fundo: 38, areia: 42, duna: 0.8, espera: 45, semente: 173, cor: [0.47, 0.42, 0.32], cidade: 'vila' },
-  ferrugem: { centro: 0, larg: 110, fundo: 52, areia: 58, duna: 4.5, espera: 95, semente: 211, cor: [0.48, 0.43, 0.335], cidade: 'pouca' },
-  rosa: { centro: 0, larg: 120, fundo: 48, areia: 52, duna: 3.2, espera: 100, semente: 257, cor: [0.49, 0.44, 0.345], cidade: 'pousadas' },
+  capao: { centro: 0, larg: 160, fundo: 84, areia: 96, duna: 1.6, espera: 100, semente: 131, cor: [0.39, 0.34, 0.265], cidade: 'predios' },
+  garopaba: { centro: 0, larg: 110, fundo: 19, areia: 21, duna: 0.8, espera: 45, semente: 173, cor: [0.47, 0.42, 0.32], cidade: 'vila' },
+  ferrugem: { centro: 0, larg: 110, fundo: 37, areia: 41, duna: 4.5, espera: 95, semente: 211, cor: [0.48, 0.43, 0.335], cidade: 'pouca' },
+  rosa: { centro: 0, larg: 120, fundo: 64, areia: 69, duna: 3.2, espera: 100, semente: 257, cor: [0.49, 0.44, 0.345], cidade: 'pousadas' },
   // Ingleses: a praia mais cheia de Florianopolis, areia media, bairro de predios baixos colado na areia
-  ingleses: { centro: 0, larg: 160, fundo: 44, areia: 48, duna: 1.2, espera: 60, semente: 409, cor: [0.53, 0.49, 0.40], cidade: 'baixa' },
-  joaquina: { centro: 0, larg: 120, fundo: 58, areia: 66, duna: 6.0, espera: 105, semente: 293, cor: [0.53, 0.49, 0.40], cidade: 'joaquina', dunas: true },
-  camboriu: { centro: 0, larg: 180, fundo: 62, areia: 72, duna: 0.5, espera: 50, semente: 331, cor: [0.47, 0.43, 0.34], cidade: 'arranha' },
+  ingleses: { centro: 0, larg: 160, fundo: 28, areia: 31, duna: 1.2, espera: 60, semente: 409, cor: [0.53, 0.49, 0.40], cidade: 'baixa' },
+  joaquina: { centro: 0, larg: 120, fundo: 29, areia: 33, duna: 6.0, espera: 105, semente: 293, cor: [0.53, 0.49, 0.40], cidade: 'joaquina', dunas: true },
+  camboriu: { centro: 0, larg: 180, fundo: 96, areia: 111, duna: 0.5, espera: 50, semente: 331, cor: [0.47, 0.43, 0.34], cidade: 'arranha' },
 };
+// Larguras reais, medidas no satelite do Google Maps (dez/2026), da agua ate o fim da areia: o pe da duna, a calcada ou as arvores
+// do calcadao. Entre os pontos a largura passa reta; fora deles fica a do ultimo. faixa: dunas entre a areia e a avenida.
+export const MEDIDO = {
+  camboriu: { areia: [[-1374, 152], [-738, 155], [22, 111], [670, 173], [1308, 139]] }, // ja com a areia alargada em 2021
+  praiagrande: { areia: [[-766, 57], [-472, 60], [13, 74], [464, 80]], faixa: [[-621, 160], [64, 46]] },
+  capao: { areia: [[-1312, 49], [-650, 99], [65, 96], [764, 95], [1399, 98]] },
+  garopaba: { areia: [[15, 21]] }, ferrugem: { areia: [[4, 41]] }, rosa: { areia: [[12, 69]] }, ingleses: { areia: [[-3, 31]] }, joaquina: { areia: [[19, 33]] },
+};
+const linha = (k, x, d) => { if (!k) return d; if (x <= k[0][0]) return k[0][1]; for (let i = 0; i < k.length - 1; i++) if (x < k[i + 1][0]) return k[i][1] + (k[i + 1][1] - k[i][1]) * (x - k[i][0]) / (k[i + 1][0] - k[i][0]); return k[k.length - 1][1]; };
+export const areiaEm = (n, x) => linha(MEDIDO[n]?.areia, x, LUGAR[n].areia);
+export const faixaEm = (n, x) => linha(MEDIDO[n]?.faixa, x, 0);
 
 const RELEVO = {}; let DADOS = {};
 export async function carregarLugares() {
@@ -45,7 +56,7 @@ export function morro(n, x, z) {
   const R = RELEVO[n]; if (!R) return 0;
   const fx = (x + 3000) / 20, fz = (z + 2500) / 20; if (fx < 0 || fz < 0 || fx >= R.w - 1 || fz >= R.h - 1) return 0;
   const c = dadosDe(n).curva, l = z - curva(x);
-  if (c && x > c[4] * 1000 - 40 && x < c[5] * 1000 + 40 && l > -60 && l < LUGAR[n].areia + 25) return 0;
+  if (c && x > c[4] * 1000 - 40 && x < c[5] * 1000 + 40 && l > -60 && l < areiaEm(n, x) + faixaEm(n, x) + 25) return 0;
   const i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j, A = R.a, w = R.w;
   const h = (A[j * w + i] * (1 - a) + A[j * w + i + 1] * a) * (1 - b) + (A[(j + 1) * w + i] * (1 - a) + A[(j + 1) * w + i + 1] * a) * b;
   // nas cidades o relevo de satelite conta os predios como morro: perto da praia, so vale o que for morro de verdade

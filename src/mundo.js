@@ -3,7 +3,7 @@ import { malhaIlha } from './ilha.js';
 import { C3, posto } from './coisas3d.js';
 import { construcoes } from './praia.js';
 import { curva, suave, mix } from './onda.js';
-import { LUGAR, morro, dadosDe, cobertura } from './lugares.js';
+import { LUGAR, morro, dadosDe, cobertura, areiaEm, faixaEm } from './lugares.js';
 
 const MAT = { liso: 0, predio: 0.1, rocha: 0.2, areia: 0.3, mato: 0.4, luz: 0.5, laje: 0.6 };
 export function gerador(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -137,10 +137,11 @@ const passos = (a, b, n, exp = 1) => Array.from({ length: n + 1 }, (_, i) => { c
 const ond = (x, z) => Math.sin(x * 0.061 + 1.3 * Math.sin(z * 0.05)) * 0.5 + Math.sin(x * 0.17 + z * 0.13) * 0.3 + Math.sin(z * 0.21 - x * 0.09) * 0.2;
 
 export const soloDe = praia => {
-  const larg = LUGAR[praia].areia, dunaH = LUGAR[praia].duna;
+  const dunaH = LUGAR[praia].duna;
   return (x, z) => {
     const l = z - curva(x); if (l < 0) return Math.max(-3, l * 0.03);
-    const duna = suave(larg, larg + 16, l) * (dunaH * (0.65 + 0.5 * ond(x, z))) * (1 - 0.65 * suave(larg + 30, larg + 60, l));
+    const larg = areiaEm(praia, x), fx = faixaEm(praia, x); // largura medida no satelite naquele ponto da praia
+    const duna = suave(larg, larg + 16, l) * (dunaH * (0.65 + 0.5 * ond(x, z))) * (1 - 0.65 * suave(larg + fx + 30, larg + fx + 60, l));
     const dunas = LUGAR[praia].dunas ? suave(larg + 20, larg + 140, l) * (1 - suave(larg + 380, larg + 520, l)) * 22 * (0.55 + 0.6 * ond(x * 0.35, z * 0.4)) : 0; // campo de dunas brancas
     return l * 0.028 * (1 - suave(larg, larg + 50, l) * 0.4) + duna + dunas;
   };
@@ -169,20 +170,21 @@ export function moveis(praia, tendas) {
 export function construir(praia, leve = false) {
   const m = new Malha(leve), r = gerador(LUGAR[praia].semente);
   const AREIA = LUGAR[praia].cor, MATO = [0.092, 0.115, 0.045];
-  const larg = LUGAR[praia].areia, solo = soloDe(praia);
+  const larg = LUGAR[praia].areia, solo = soloDe(praia); // larg: Torres e Cidreira, feitas a mao; as praias medidas usam areiaEm
   m.solo = solo; m.AREIA = MAT.areia; construcoes(m, praia, solo, curva);
   const cid = LUGAR[praia].cidade, urb = cid === 'arranha' || cid === 'predios' || cid === 'baixa', RESTINGA = [0.062, 0.084, 0.036];
-  const fundoCor = (x, z, l) => { // o que fica atras da areia, como nas fotos de cada praia
+  const fundoCor = (x, z, l, larg, fx) => { // o que fica atras da areia, como nas fotos de cada praia
     const o = ond(x * 3, z * 2);
     if (praia === 'praiagrande' && x > 230 && l < larg + 34) return [...[0.10, 0.16, 0.05].map(c => c * (0.85 + 0.3 * o)), MAT.mato]; // gramado do parque, perto do morro
-    if (urb) { if (l < larg + 12) return [0.52, 0.50, 0.46, MAT.laje]; if (l < larg + 26) return [0.13, 0.13, 0.135, MAT.laje]; return [...[0.36, 0.345, 0.32].map(c => c * (0.82 + 0.3 * o)), MAT.laje]; } // calcadao, avenida e quadras
+    if (fx > 0 && l < larg + fx) return o > 0.25 ? [...AREIA.map(c => c * (0.97 + 0.06 * o)), MAT.areia] : [...RESTINGA.map(c => c * (0.9 + 0.3 * o)), MAT.mato]; // dunas medidas entre a areia e a avenida
+    if (urb) { l -= fx; if (l < larg + 12) return [0.52, 0.50, 0.46, MAT.laje]; if (l < larg + 26) return [0.13, 0.13, 0.135, MAT.laje]; return [...[0.36, 0.345, 0.32].map(c => c * (0.82 + 0.3 * o)), MAT.laje]; } // calcadao, avenida e quadras
     if (cid === 'vila') { const v = 0.35 + 0.3 * suave(-0.3, 0.6, ond(x * 0.6, z * 0.6)); return [...[0.40, 0.38, 0.34].map((c, i) => mix(RESTINGA[i] * 1.2, c * (0.85 + 0.2 * o), v)), MAT.laje]; } // ruas e quintais
     if (LUGAR[praia].dunas && l < larg + 520) return [...AREIA.map(c => c * (1.04 + 0.05 * o)), MAT.areia]; // dunas da Joaquina
     if (cid) return o > 0.55 && l < larg + 60 ? [...AREIA.map(c => c * 0.92), MAT.areia] : [...RESTINGA.map(c => c * (0.85 + 0.3 * o)), MAT.mato]; // restinga com clareiras de areia
     return [...MATO.map((c, i) => c * (0.9 + 0.12 * o) + 0.02 * (i < 2)), MAT.mato];
   };
-  const cor = (x, y, z, ny) => { const l = z - curva(x), v = suave(larg + 4, larg + 20, l + 9 * ond(x * 2.3, z * 2.1)); return v > 0.5 ? fundoCor(x, z, l) : [...AREIA, MAT.areia]; };
-  const xs = passos(-3200, 3200, 90, 2.6), zs = [-62, -36, -14, -7, 0, 5, 11, 20, 32, 46, 58, 66, 74, 82, 90, 98, 108, 122, 140, 165, 200, 260, 380, 700, 1500];
+  const cor = (x, y, z, ny) => { const l = z - curva(x), larg = areiaEm(praia, x), v = suave(larg + 4, larg + 20, l + 9 * ond(x * 2.3, z * 2.1)); return v > 0.5 ? fundoCor(x, z, l, larg, faixaEm(praia, x)) : [...AREIA, MAT.areia]; };
+  const xs = passos(-3200, 3200, 90, 2.6), zs = [-62, -36, -14, -7, 0, 5, 11, 20, 32, 46, 58, 66, 74, 82, 90, 98, 108, 122, 140, 152, 165, 180, 200, 228, 260, 300, 380, 700, 1500];
   m.terreno(xs, zs.map(z => z), solo, cor);
 
   if (praia === 'torres') {
@@ -256,7 +258,7 @@ function predio(m, r, estilo, x, y, z, lx, h, lz, g = 0, leve = false, real = nu
 // Praias novas: morros do relevo real, predios do OpenStreetMap e uma cidade do tamanho de cada lugar
 function novas(m, n, r, solo, leve) {
   const L = LUGAR[n], D = dadosDe(n), c = D.curva || [0, 0, 0, 0, -1, 1], ini = c[4] * 1000, fim = c[5] * 1000;
-  const chao = (x, z) => Math.max(solo(x, z), morro(n, x, z)), frente = x => curva(x) + L.areia;
+  const chao = (x, z) => Math.max(solo(x, z), morro(n, x, z)), frente = x => curva(x) + areiaEm(n, x) + faixaEm(n, x);
   const p = leve ? 60 : 40, xs = [], zs = []; for (let x = -3000; x <= 3000; x += p) xs.push(x); for (let z = -2500; z <= 2500; z += p) zs.push(z);
   const Y = xs.map(x => zs.map(z => morro(n, x, z))), MATA = [0.040, 0.082, 0.027], CAMPO = [0.11, 0.15, 0.055], RESTINGA_M = [0.065, 0.09, 0.04], BANHADO = [0.07, 0.095, 0.05], PEDRA = [0.20, 0.185, 0.165], DUNA = L.cor.map(v => v * 1.1);
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
@@ -270,7 +272,9 @@ function novas(m, n, r, solo, leve) {
     m.quad(A, B, C, E, cor, mat);
     if (!leve && Math.min(...h) <= 0 && zs[j] - curva(xs[i]) < 30 && r() < 0.5) m.pedras(xs[i], zs[j], xs[i] + p, zs[j] + p, 3, p * 0.6, r, 3.2); // pe do costao
   }
-  const alto_ = D.predios || [], fr = (D.frente || []).filter(b => !alto_.some(q => Math.abs(q[0] - b[0]) < 8 && Math.abs(q[1] - b[1]) < 8)); // a frente real sem repetir as torres que ja tem altura
+  // o que o OpenStreetMap marca como predio em cima da areia ou da duna medida e quiosque ou clube de praia: fica baixo
+  const naAreia = b => b[1] - curva(b[0]) < areiaEm(n, b[0]) + faixaEm(n, b[0]) + 6, baixo = b => naAreia(b) ? [...b.slice(0, 4), Math.min(b[4], 4.5), ...b.slice(5)] : b;
+  const alto_ = (D.predios || []).map(baixo), fr = (D.frente || []).map(baixo).filter(b => !alto_.some(q => Math.abs(q[0] - b[0]) < 8 && Math.abs(q[1] - b[1]) < 8)); // a frente real sem repetir as torres que ja tem altura
   const pr = [...alto_, ...fr], livre = (x, z, d) => morro(n, x, z) < 3 && !pr.some(q => Math.abs(q[0] - x) < d && Math.abs(q[1] - z) < d), k = leve ? 2 : 1, temFrente = (D.frente || []).length >= 10;
   const cidade = L.cidade, urbana = cidade === 'arranha' || cidade === 'predios' || cidade === 'baixa', baixa = cidade === 'baixa';
   const est = baixa ? 'baixa' : cidade === 'arranha' ? 'arranha' : 'predios';

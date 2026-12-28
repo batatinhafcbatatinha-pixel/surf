@@ -46,9 +46,23 @@ test('nas praias novas a beira segue o contorno real e a conta e a mesma do GLSL
   for (const [p, d] of Object.entries(P)) {
     const m = mar(p, 'tipico'), base = x => 5 * Math.sin(x / 140) + 2 * Math.sin(x / 53 + 1);
     assert.deepEqual(m.praia.curva, d.curva, `${p}: curva de onda.js diferente de dados/praias.json`);
-    for (const [x, z] of d.trilha) assert.ok(Math.abs(curva(x) - base(x) - z) < 70, `${p} x=${x}: beira em ${curva(x) - base(x)}, real ${z}`);
+    // Camboriu: o contorno do OpenStreetMap e de antes do alargamento da areia (2021); la vale a agua medida no satelite
+    if (p !== 'camboriu') for (const [x, z] of d.trilha) assert.ok(Math.abs(curva(x) - base(x) - z) < 70, `${p} x=${x}: beira em ${curva(x) - base(x)}, real ${z}`);
   }
   mar('torres', 'tipico'); assert.ok(Math.abs(curva(300) - (5 * Math.sin(300 / 140) + 2 * Math.sin(300 / 53 + 1))) < 1e-9, 'Torres mudou');
+});
+
+test('a agua chega onde o satelite mostra e a areia tem a largura medida', async () => {
+  const { MEDIDO, areiaEm } = await import('../src/lugares.js');
+  const P = JSON.parse(readFileSync(new URL('../dados/praias.json', import.meta.url))), M = 111320;
+  // pontos clicados no Google Maps (dez/2026): beira da agua em cada praia
+  const AGUA = { camboriu: [[-26.97967, -48.633225], [-26.99107, -48.627632], [-27.00065, -48.618955]], capao: [[-29.75291, -50.008105], [-29.77495, -50.01953]], praiagrande: [[-29.33068, -49.714482]] };
+  for (const [p, pts] of Object.entries(AGUA)) {
+    const d = P[p], k = M * Math.cos(d.lat * Math.PI / 180), [n0, n1] = d.quadro.slice(2, 4); mar(p, 'tipico');
+    for (const [la, lo] of pts) { const e = (lo - d.lon) * k, n = (la - d.lat) * M, x = n1 * e - n0 * n, z = -(n0 * e + n1 * n); assert.ok(Math.abs(z - curva(x)) < 6, `${p} x=${x.toFixed(0)}: agua do jogo a ${(z - curva(x)).toFixed(1)} m da real`); }
+  }
+  for (const [p, m] of Object.entries(MEDIDO)) for (const [x, w] of m.areia) assert.equal(Math.round(areiaEm(p, x)), w, `${p} x=${x}`);
+  assert.ok(areiaEm('camboriu', 670) > 160 && areiaEm('garopaba', 0) < 25, 'Camboriu larga, Garopaba estreita');
 });
 
 test('vento do dia segue a frequencia real de cada praia e muda a forma da onda', async () => {

@@ -1,3 +1,4 @@
+import { areiaEm } from './lugares.js';
 // O que o veranista encontra na areia: guarita de salva-vidas, quiosque e aluguel de cadeira.
 // Formas e cores tiradas de fotos de Torres e Cidreira; os lugares, do Street View da praia da Guarita e da orla de Cidreira.
 // A frente de tudo olha para o mar (-z).
@@ -30,10 +31,15 @@ export const FEITOS = {
 // Pontos de venda na areia nos lugares do OpenStreetMap; onde ha um real a menos de 300 m, o quiosque aproximado sai
 const VENDA_REAL = {
   rosa: [{ x: 559, l: 43, letra: 'LANCHES' }],
-  capao: [{ x: -961, l: 74, letra: 'QUIOSQUE' }, { x: -1415, l: 74, letra: 'QUIOSQUE' }, { x: -1160, l: 74, letra: 'QUIOSQUE' }, { x: -1292, l: 74, letra: 'QUIOSQUE' }, { x: -1470, l: 74, letra: 'QUIOSQUE' }],
-  camboriu: [{ x: -277, l: 66, letra: 'LANCHES' }, { x: -86, l: 52, letra: 'LANCHES' }, { x: -349, l: 66, letra: 'LANCHES' }],
-  ingleses: [{ x: 748, l: 40, letra: 'LANCHES' }],
+  // l: metros da agua medida no satelite (dez/2026) ate o quiosque do OpenStreetMap
+  capao: [{ x: -961, l: 54, letra: 'QUIOSQUE' }, { x: -1415, l: 34, letra: 'QUIOSQUE' }, { x: -1160, l: 46, letra: 'QUIOSQUE' }, { x: -1292, l: 40, letra: 'QUIOSQUE' }, { x: -1470, l: 35, letra: 'QUIOSQUE' }],
+  camboriu: [{ x: -277, l: 112, letra: 'LANCHES' }, { x: -86, l: 86, letra: 'LANCHES' }, { x: -349, l: 109, letra: 'LANCHES' }],
+  ingleses: [{ x: 748, l: 27, letra: 'LANCHES' }],
 };
+const AREIA_ANTIGA = { praiagrande: 74, capao: 80, garopaba: 42, ferrugem: 58, rosa: 52, ingleses: 48, joaquina: 66, camboriu: 72 };
+for (const [p, a0] of Object.entries(AREIA_ANTIGA)) for (const f of FEITOS[p]) {
+  const a = areiaEm(p, f.x); f.l = f.t === 'guarita' ? Math.min(f.l, a * 0.55) : Math.min(f.l * a / a0, a - 4); // guarita perto da agua, o resto na proporcao
+}
 for (const [p, l] of Object.entries(VENDA_REAL)) {
   const cor = FEITOS[p].find(f => f.t === 'quiosque')?.cor || VER;
   FEITOS[p] = FEITOS[p].filter(f => f.t !== 'quiosque' || l.every(v => Math.abs(v.x - f.x) > 300));

@@ -6,6 +6,7 @@ import { Prancha, piloto } from '../src/prancha.js';
 import { ILHA, chaoIlha, ilhaPara, entrePraias } from '../src/ilha.js';
 import { FEITOS } from '../src/praia.js';
 import { curva } from '../src/onda.js';
+import { areiaEm } from '../src/lugares.js';
 const C = JSON.parse(readFileSync(new URL('../dados/cenarios.json', import.meta.url)));
 const sorte = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
@@ -48,7 +49,7 @@ for (const praia of ['torres', 'praiagrande']) test(`da para subir remando na Il
 });
 
 test('comecar na areia deixa em pe, olhando ao longo da praia, e da para ir ate as pessoas', () => {
-  for (const p of Object.keys(C)) { const m = new Mar(p, C[p].pequeno, sorte(3)), s = new Prancha(m, sorte(3)); s.irParaAreia(); assert.ok(Math.abs(s.rumo - Math.PI / 2) < 0.01); for (let i = 0; i < 720; i++) { m.passo(1 / 60); s.passo(1 / 60, { vira: 0, frente: 1, ir: 0 }); } assert.equal(s.modo, 'andando'); assert.ok(s.z > 20, `so andou ate ${s.z}`); }
+  for (const p of Object.keys(C)) { const m = new Mar(p, C[p].pequeno, sorte(3)), s = new Prancha(m, sorte(3)); s.irParaAreia(); assert.ok(Math.abs(s.rumo - Math.PI / 2) < 0.01); for (let i = 0; i < 720; i++) { m.passo(1 / 60); s.passo(1 / 60, { vira: 0, frente: 1, ir: 0 }); } assert.equal(s.modo, 'andando'); const l = s.z - curva(s.x); assert.ok(l > Math.min(19, areiaEm(p, s.x) - 7), `${p}: so andou ate ${l} m da agua`); } // Garopaba: 21 m de areia medida
 });
 
 test('na areia, ninguem atravessa quiosque nem guarita', () => {

@@ -1,5 +1,5 @@
 // Fisica do surfista. Sem desenho aqui: da para testar com node.
-import { LUGAR, morro } from './lugares.js';
+import { LUGAR, morro, areiaEm, faixaEm } from './lugares.js';
 import { chaoIlha, ILHA, temIlha } from './ilha.js';
 import { FEITOS } from './praia.js';
 import { G, clamp, mix, suave, curva } from './onda.js';
@@ -63,9 +63,9 @@ export class Prancha {
       if (b.nada) continue; const dx = this.x - b.x, dz = this.z - b.z, D = Math.hypot(dx, dz), r = 0.95 * b.esc + 0.25; if (D < r) { this.x = b.x + dx / (D || 1) * r; this.z = b.z + dz / (D || 1) * r; }
     }
     // na areia vai ate o pe das dunas; em Torres, so entre os dois morros
-    const id = this.mar.id, l = this.z - curva(this.x), mi = ilha ? -2200 : this.mar.ini + 60, x = this.x, ma = torres ? (x > 64 ? 22 : 58) : LUGAR[id].areia - 6;
+    const id = this.mar.id, l = this.z - curva(this.x), mi = ilha ? -2200 : this.mar.ini + 60, x = this.x, ma = torres ? (x > 64 ? 22 : 58) : areiaEm(id, x) + faixaEm(id, x) - 6;
     if (l > ma) { this.z -= l - ma; this.vz = Math.min(0, this.vz); } else if (l < mi) { this.z += mi - l; this.vz = Math.max(0, this.vz); }
-    if (l > 20) for (const f of FEITOS[id]) { // quiosques e guaritas sao solidos; embaixo da guarita da para passar perto
+    if (l > 3) for (const f of FEITOS[id]) { // quiosques e guaritas sao solidos; embaixo da guarita da para passar perto
       const r = f.r - 0.4, dx = this.x - f.x, dz = this.z - (f.l + curva(f.x)), D = Math.hypot(dx, dz); if (D < r) { this.x = f.x + dx / (D || 1) * r; this.z += dz / (D || 1) * (r - D); }
     }
     this.x = clamp(this.x, torres ? (l > -60 ? -108 : -2950) : ilha ? -1500 : -1200, ilha && !torres ? 1900 : 1200); // na Praia Grande se nada ate a ilha e, contornando o Farol, ate a Guarita if (this.x !== x) this.vx = 0;
