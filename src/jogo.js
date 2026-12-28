@@ -508,7 +508,7 @@ function comandos() {
   const t = (...k) => k.some(c => teclas[c]) ? 1 : 0; let x = t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), y = t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), pulo = !!t('Space') || dedoPulo;
   const g = navigator.getGamepads?.()[0]; if (g) { if (Math.abs(g.axes[0]) > 0.18) x = g.axes[0]; if (Math.abs(g.axes[1]) > 0.25) y = -g.axes[1]; if (g.buttons[0]?.pressed) pulo = true; }
   if (dedo) { x = Math.abs(dedo[0]) > 0.15 ? dedo[0] : 0; y = Math.abs(dedo[1]) > 0.3 ? -dedo[1] : 0; }
-  const corre = !!t('ShiftLeft', 'ShiftRight') || (dedo ? Math.hypot(dedo[0], dedo[1]) > 0.92 : false) || !!g?.buttons[5]?.pressed;
+  const corre = !!t('ShiftLeft', 'ShiftRight') || (dedo ? Math.hypot(dedo[0], dedo[1]) > 0.85 : false) || !!g?.buttons[5]?.pressed;
   const segura = !!t('KeyQ') || dedoDeita || !!g?.buttons[1]?.pressed, deita = segura && !deitaAntes; deitaAntes = segura; // so o aperto novo deita: botao preso nao derruba a proxima onda if (g && camModo === 1 && Math.hypot(g.axes[2] || 0, g.axes[3] || 0) > 0.18) girar(g.axes[2] * 0.045, g.axes[3] * 0.03);
   if (g) { const c = !!g.buttons[3]?.pressed; if (c && !botaoCam) trocarCamera(camModo === 0 ? 1 : 0); botaoCam = c; }
   if (surf.modo === 'surfando' || surf.modo === 'ar') return { vira: x, frente: y, pulo, deita };

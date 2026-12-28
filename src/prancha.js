@@ -78,10 +78,10 @@ export class Prancha {
     // o corpo tem peso: a virada ganha velocidade aos poucos, entao um toque curto vira pouco
     const alvo = quer !== null ? clamp(angulo(quer - this.rumo) * 4, -3.2, 3.2) : -ent.vira * Math.abs(ent.vira) * 1.9;
     this.giroPe = mix(this.giroPe || 0, alvo, 1 - Math.exp(-(Math.abs(alvo) > Math.abs(this.giroPe || 0) ? 4 : 11) * dt)); this.rumo = angulo(this.rumo + this.giroPe * dt);
-    const anda = quer !== null ? 1 : clamp(ent.frente, -0.55, 1) * (ent.frente < 0 ? 0.6 : 1), v = anda * (ent.corre && anda > 0 ? 3.5 : 1.7) * (1 - 0.55 * clamp(h / 0.8, 0, 1)), k = 1 - Math.exp(-6 * dt);
+    const anda = quer !== null ? 1 : clamp(ent.frente, -0.55, 1) * (ent.frente < 0 ? 0.6 : 1), v = anda * (ent.corre && anda > 0 ? 5.6 : 1.7) * (1 - 0.55 * clamp(h / 0.8, 0, 1)), k = 1 - Math.exp(-6 * dt);
     const leva = clamp(h / 0.9, 0, 1) * 0.35 * s.uz; // a espuma empurra as pernas
     this.vx = mix(this.vx, Math.sin(this.rumo) * v, k); this.vz = mix(this.vz, Math.cos(this.rumo) * v + leva, k); this.vy = 0;
-    this.passada += (Math.sign(anda) || 1) * Math.hypot(this.vx, this.vz - leva) * dt * 4.2; this.inclina = 0; this.fundo = 0;
+    const vp = Math.hypot(this.vx, this.vz - leva); this.passada += (Math.sign(anda) || 1) * vp * dt * 4.2 * mix(1, 0.62, clamp((vp - 1.7) / 3.9, 0, 1)); // correndo, a passada fica mais longa this.inclina = 0; this.fundo = 0;
     this.mover(dt, 0, 0); this.cerca(); this.y = mix(this.y, this.chao(this.x, this.z), 1 - Math.exp(-14 * dt));
     if (this.z < -1000 ? h > 1.05 : l < -16 || h > 0.55 && l < -6) { this.modo = 'remando'; this.tempo = 0; this.vx = Math.sin(this.rumo) * 1.2; this.vz = Math.cos(this.rumo) * 1.2; }
   }
